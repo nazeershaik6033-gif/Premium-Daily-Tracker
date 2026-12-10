@@ -1,0 +1,1 @@
+function BudgetPage({data,persist,onClose,onView}){const[spendFlt]=useState(()=>{try{const x=localStorage.getItem("etp-spend-flt");return x?JSON.parse(x):{from:"",to:""}}catch{return{from:"",to:""}}});return t(BudgetCalculator,{data,persist,cur:data.currency,spendFlt,onView,mode:"page",onClose})}

@@ -1,0 +1,250 @@
+:root{--nf:'JetBrains Mono','SF Mono',ui-monospace,monospace;--lf:'JetBrains Mono','SF Mono',ui-monospace,monospace;--tf:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display',system-ui,sans-serif;--ns:14px;--nsc:1;--fz:1}
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+:root{--hdr-h:calc(52px + max(env(safe-area-inset-top),var(--sat-fb,0px)))} /* height of the solid app header: drawers, sheets and scrims start below it so nothing covers the top of the screen */
+/* iOS 27 draws a system blur over the top of installed web apps unless something solid is fixed to the very top edge. This strip is that something:
+   fixed, full width, the page colour (inherited from <body>, so it follows the theme), and painted with background-clip:text so it shows nothing and never takes a tap.
+   Only iPhone/iPad home-screen apps get it. */
+#ios-top-strip{display:none}
+@supports (-webkit-touch-callout:none){@media (display-mode:standalone){#ios-top-strip{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),var(--sat-fb,0px),11px);background:inherit;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:56}}}
+html{height:-webkit-fill-available;height:100dvh;background:#1B1B1D}body{min-height:-webkit-fill-available;min-height:100dvh;margin:0;padding:0;background:#1B1B1D;overflow:hidden}#root{height:calc(100dvh + var(--vp-x,0px));margin:0;padding:0;overflow:hidden;background:#1B1B1D}
+body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;font-family:var(--tf)}
+[data-nz]{zoom:var(--nsc,1)}
+div,span,button,h1,h2,h3,h4,h5,h6,p,label,a{-webkit-user-select:none;user-select:none}
+button{border:none;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+input,textarea,select{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default;touch-action:auto;font-size:16px;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:none}
+.sx::-webkit-scrollbar,.sy::-webkit-scrollbar{display:none}
+.sx,.sy{scrollbar-width:none}
+.spl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1B1B1D;color:#A39B8C;font-family:'Instrument Serif','Times New Roman',serif;font-style:italic;font-size:28px;z-index:100;transition:opacity 300ms}
+.spl.hide{opacity:0;pointer-events:none}
+.grain{display:none}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fi{animation:fu 380ms cubic-bezier(.2,.9,.2,1) both}
+.st>*{animation:fu 420ms cubic-bezier(.2,.9,.2,1) backwards}
+.st>*:nth-child(1){animation-delay:0}
+.st>*:nth-child(2){animation-delay:50ms}
+.st>*:nth-child(3){animation-delay:100ms}
+.st>*:nth-child(4){animation-delay:150ms}
+.st>*:nth-child(5){animation-delay:200ms}
+.st>*:nth-child(6){animation-delay:250ms}
+.st>*:nth-child(7){animation-delay:300ms}
+.st>*:nth-child(8){animation-delay:350ms}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.mqt{display:flex;gap:36px;animation:mq 38s linear infinite;white-space:nowrap}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.shn{animation:su 440ms var(--sp-s)}
+.shn input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,.shn textarea:focus,.shn select:focus{border-color:var(--fx-ac)!important;box-shadow:0 0 0 3px var(--fx-ring)!important;background:var(--fx-bg)!important}
+.gi-fld{transition:border-color .18s,box-shadow .18s,background .18s}
+.gi-fld:focus-within{border-color:var(--fx-ac)!important;box-shadow:0 0 0 3px var(--fx-ring)!important;background:var(--fx-bg)!important}
+.shn .gi-fld input:not([type=checkbox]):not([type=radio]):not([type=range]):focus{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
+.gi-ics{scrollbar-width:none}.gi-ics::-webkit-scrollbar{display:none}
+.shn input,.shn textarea,.shn select{transition:border-color .18s,box-shadow .18s,background .18s}
+@keyframes scrimin{from{opacity:0}to{opacity:1}}
+.scrimin{animation:scrimin 300ms var(--ez) both}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(255,77,99,.45)}70%{box-shadow:0 0 0 26px rgba(255,77,99,0)}100%{box-shadow:0 0 0 0 rgba(255,77,99,0)}}
+.vpulse{animation:vpulse 1.5s ease-out infinite}
+@keyframes slin{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+.slid{animation:slin 280ms cubic-bezier(.2,.9,.2,1)}
+.act90:active{transform:scale(.9)}
+.act95:active{transform:scale(.95)}
+.act98:active{transform:scale(.98)}
+.act99:active{transform:scale(.99)}
+.tr{transition:all 200ms cubic-bezier(.4,0,.2,1)}
+.trt{transition:transform 200ms cubic-bezier(.4,0,.2,1)}
+.trc{transition:background-color 200ms,border-color 200ms,color 200ms}
+.tru{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.f{display:flex}.g{display:grid}.r{position:relative}.a{position:absolute}.fx{position:fixed}
+.f1{flex:1 1 0}.fc{flex-direction:column}.fs{flex-shrink:0}.fw{flex-wrap:wrap}
+.ia{align-items:center}.ib{align-items:baseline}.ist{align-items:flex-start}.iend{align-items:flex-end}
+.jc{justify-content:center}.jb{justify-content:space-between}.je{justify-content:flex-end}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tc{text-align:center}.tl{text-align:left}.trg{text-align:right}
+.rf{border-radius:9999px}
+.w100{width:100%}
+.minw0{min-width:0}
+.ox{overflow-x:auto}.oy{overflow-y:auto}
+@media print{
+body{background:#fff!important;color:#000!important}
+.noprint{display:none!important}
+.prpg{background:#fff!important;color:#000!important;max-width:100%!important;border:none!important}
+.prcd{background:#fff!important;border:1px solid #ddd!important;page-break-inside:avoid}
+.prtx{color:#000!important}.prdm{color:#666!important}
+}
+
+.nav-bar{
+  position:fixed;
+  left:0;right:0;bottom:calc(-1 * var(--vp-x,0px));
+  z-index:30;
+  display:flex;
+  justify-content:center;
+  /* The wrapper stays anchored to the true viewport edge (Nav() measures it
+     against visualViewport); the visible bar is the floating pill inside it.
+     The wrapper itself is click-through so content around the pill stays usable. */
+  padding:0 var(--nav-side) var(--nav-gap);
+  pointer-events:none;
+}
+body.sheet-open .nav-bar,body.kb-open .nav-bar,body.sel-open .nav-bar{display:none!important}
+/* === Motion system ===
+   One set of easings for the whole app so nothing feels hand-rolled.
+   --sp overshoots (things that should feel physical: taps, pops, indicators)
+   --sp-s settles without overshoot (things that carry content: sheets, screens) */
+:root{
+  --aw:560px;
+  --sp:cubic-bezier(.34,1.56,.64,1);
+  --sp-s:cubic-bezier(.22,1,.36,1);
+  --ez:cubic-bezier(.4,0,.2,1);
+  /* Floating bottom nav geometry. Screens scroll all the way to the bottom of
+     the display, under the pill; --nav-clear is how much room the end of a
+     scroll view leaves so its last row can come to rest above the pill. */
+  --nav-h:62px;
+  --nav-side:18px;
+  --nav-gap:max(14px,env(safe-area-inset-bottom,0px));
+  --nav-clear:calc(var(--nav-h) + var(--nav-gap) + 18px);
+  /* Neumorphic shadow tints. Overridden per theme below — these used to be
+     hardcoded dark values, which is why light mode looked like grime. */
+  --neu-d:rgba(0,0,0,.6);    --neu-l:rgba(255,255,255,.07);
+  --neu-dc:rgba(0,0,0,.65);  --neu-lc:rgba(255,255,255,.08);
+  --neu-pd:rgba(0,0,0,.65);  --neu-pl:rgba(255,255,255,.06);
+  --neu-ad:rgba(0,0,0,.6);   --neu-al:rgba(255,255,255,.04);
+}
+body[data-theme="light"],body[data-theme="parchment"]{
+  --neu-d:rgba(92,80,58,.13);  --neu-l:rgba(255,255,255,.95);
+  --neu-dc:rgba(92,80,58,.16); --neu-lc:rgba(255,255,255,1);
+  --neu-pd:rgba(92,80,58,.17); --neu-pl:rgba(255,255,255,.92);
+  --neu-ad:rgba(92,80,58,.15); --neu-al:rgba(255,255,255,.88);
+}
+/* === IPO theme: flat bordered cards, blue pill actions, orange nav === */
+body[data-theme="snow"]{--neu-d:rgba(0,0,0,.55);--neu-l:rgba(255,255,255,.03);--neu-dc:rgba(0,0,0,.6);--neu-lc:rgba(255,255,255,.04);--neu-pd:rgba(0,0,0,.6);--neu-pl:rgba(255,255,255,.03);--neu-ad:rgba(0,0,0,.55);--neu-al:rgba(255,255,255,.03)}
+body[data-theme="snow"] .neu,body[data-theme="snow"] .neu-circ{box-shadow:0 0 0 1px #2A2A2C}
+body[data-theme="snow"] .neu-flat{box-shadow:0 4px 14px rgba(58,125,254,.35)}
+body[data-theme="snow"] .neu-flat,body[data-theme="snow"] .nb-fab{border-radius:999px}
+/* === Studio theme: flat white, hairline borders, bold upright headings, blue actions === */
+body[data-theme="studio"]{--neu-d:rgba(0,0,0,0);--neu-l:rgba(255,255,255,0);--neu-dc:rgba(0,0,0,0);--neu-lc:rgba(255,255,255,0);--neu-pd:rgba(0,0,0,.06);--neu-pl:rgba(255,255,255,0);--neu-ad:rgba(0,0,0,.08);--neu-al:rgba(255,255,255,0);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body[data-theme="studio"] .neu,body[data-theme="studio"] .neu-circ{box-shadow:0 0 0 1px #D2D2D7}
+body[data-theme="studio"] .neu-flat{box-shadow:none}
+body[data-theme="studio"] .neu-flat,body[data-theme="studio"] .nb-fab{border-radius:999px}
+body[data-theme="studio"] em{font-style:normal;font-weight:700;letter-spacing:-.02em}
+body[data-theme="studio"] input,body[data-theme="studio"] select,body[data-theme="studio"] textarea{border-color:#D2D2D7}
+/* === Studio Dark: the Studio look in Apple's dark palette === */
+body[data-theme="studioDark"]{--neu-d:rgba(0,0,0,0);--neu-l:rgba(255,255,255,0);--neu-dc:rgba(0,0,0,0);--neu-lc:rgba(255,255,255,0);--neu-pd:rgba(0,0,0,.3);--neu-pl:rgba(255,255,255,0);--neu-ad:rgba(0,0,0,.35);--neu-al:rgba(255,255,255,0);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body[data-theme="studioDark"] .neu,body[data-theme="studioDark"] .neu-circ{box-shadow:0 0 0 1px #38383A}
+body[data-theme="studioDark"] .neu-flat{box-shadow:none}
+body[data-theme="studioDark"] .neu-flat,body[data-theme="studioDark"] .nb-fab{border-radius:999px}
+body[data-theme="studioDark"] em{font-style:normal;font-weight:700;letter-spacing:-.02em}
+body[data-theme="studioDark"] input,body[data-theme="studioDark"] select,body[data-theme="studioDark"] textarea{border-color:#38383A}
+/* === Synth-style neumorphic utilities === */
+.neu{box-shadow:6px 6px 14px var(--neu-d),-5px -5px 12px var(--neu-l)}
+.neu-circ{box-shadow:6px 6px 14px var(--neu-dc),-5px -5px 12px var(--neu-lc)}
+.neu-pit{box-shadow:inset 4px 4px 9px var(--neu-pd),inset -3px -3px 8px var(--neu-pl)}
+.neu-press{transition:box-shadow 140ms ease,transform 140ms ease}
+.neu-press:active{box-shadow:inset 4px 4px 9px var(--neu-ad),inset -3px -3px 8px var(--neu-al);transform:translateY(1px)}
+.neu-flat{box-shadow:0 6px 16px rgba(48,98,224,.42),inset 0 1px 0 rgba(255,255,255,.18)}
+.neu-flat.neu-press:active{box-shadow:inset 0 3px 8px rgba(0,0,0,.35);transform:translateY(1px)}
+
+/* === BOTTOM NAV ===
+   Floating glass pill, inset from the screen edges, with the page scrolling
+   underneath it. Colours come from --nb-* vars, which applyTheme() rewrites
+   on every theme change, so the bar tracks the theme. */
+.nb{
+  position:relative;width:100%;max-width:min(460px,calc(var(--aw) - 2 * var(--nav-side)));
+  display:flex;justify-content:center;
+  border-radius:999px;
+  pointer-events:auto;
+  box-shadow:var(--nb-sh);
+  transition:box-shadow 280ms var(--ez);
+}
+/* The glass lives on a pseudo-element: backdrop-filter on .nb itself would
+   become the containing block for the fixed-position scrim inside it and
+   shrink the scrim to the size of the pill. */
+.nb::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:var(--nb-glass);
+  border:1px solid var(--nb-rim);
+  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+  transition:background 280ms var(--ez),border-color 280ms var(--ez);
+}
+.nb-row{position:relative;width:100%;display:grid;grid-template-columns:repeat(5,1fr);height:var(--nav-h);padding:6px}
+/* lighter pill behind the active tab; slides between tabs */
+.nb-hl{
+  position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);
+  border-radius:999px;background:var(--nb-hl);pointer-events:none;
+  transform:translateX(calc(var(--i,0) * 100%));
+  transition:transform 420ms var(--sp-s),opacity 220ms var(--ez),background 280ms var(--ez);
+}
+.nb-hl[data-on="0"]{opacity:0}
+.nb-tab{
+  position:relative;background:transparent;border:none;padding:0;height:100%;
+  display:flex;align-items:center;justify-content:center;border-radius:999px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;
+  color:var(--nb-off);
+  transition:color 240ms var(--ez);
+}
+.nb-tab[data-on="1"]{color:var(--nb-ac)}
+.nb-ico{display:flex;transition:transform 200ms var(--ez)}
+.nb-tab:active .nb-ico{transform:scale(.84)}
+.nb-tab[data-on="1"] .nb-ico{animation:nbpop 480ms var(--sp)}
+@keyframes nbpop{0%{transform:scale(1)}36%{transform:scale(1.16)}100%{transform:scale(1)}}
+/* tap ripple */
+.nb-rip{
+  position:absolute;border-radius:999px;background:var(--nb-ac);
+  opacity:.20;pointer-events:none;transform:scale(0);
+  animation:nbrip 560ms var(--sp-s) forwards;
+}
+@keyframes nbrip{to{transform:scale(1);opacity:0}}
+/* centre add button, sitting inside the pill */
+.nb-fab{
+  position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;
+  border:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:var(--nb-ac);color:var(--nb-fabfg);
+  box-shadow:0 6px 16px var(--nb-glow),0 1px 3px rgba(0,0,0,.18);
+  transform:translate(-50%,-50%);
+  /* above the popover scrim (49) so it stays crisp and tappable as the close button */
+  z-index:51;
+  transition:transform 460ms var(--sp),background 280ms var(--ez),box-shadow 280ms var(--ez);
+}
+.nb-fab:active{transform:translate(-50%,-50%) scale(.88)}
+.sp-dot{position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:999px;background:#ef4444;border:2px solid var(--nb-bg,#111);pointer-events:none}
+.nb-fab[data-open="1"]{transform:translate(-50%,-50%) rotate(135deg)}
+.nb-fab[data-open="1"]:active{transform:translate(-50%,-50%) rotate(135deg) scale(.88)}
+/* FAB popover */
+@keyframes nbpin{from{opacity:0;transform:translateY(16px) scale(.84)}to{opacity:1;transform:translateY(0) scale(1)}}
+.nb-pop{animation:nbpin 460ms var(--sp) both}
+.nb-pop:nth-child(1){animation-delay:0ms}
+.nb-pop:nth-child(2){animation-delay:60ms}
+@keyframes nbscrim{from{opacity:0}to{opacity:1}}
+.nb-scrim{animation:nbscrim 260ms var(--ez) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:var(--nb-scrim)}
+
+/* === SCREEN TRANSITIONS — direction follows tab order === */
+@keyframes vwr{from{opacity:0;transform:translate3d(20px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes vwl{from{opacity:0;transform:translate3d(-20px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.vw-r{animation:vwr 360ms var(--sp-s) both}
+.vw-l{animation:vwl 360ms var(--sp-s) both}
+
+/* === LISTS === deeper stagger than the original 8-child cap */
+.st>*:nth-child(9){animation-delay:400ms}
+.st>*:nth-child(10){animation-delay:450ms}
+.st>*:nth-child(11){animation-delay:500ms}
+.st>*:nth-child(12){animation-delay:550ms}
+.stg>*{animation:fu 400ms var(--sp-s) both}
+.stg>*:nth-child(1){animation-delay:0ms}
+.stg>*:nth-child(2){animation-delay:30ms}
+.stg>*:nth-child(3){animation-delay:60ms}
+.stg>*:nth-child(4){animation-delay:90ms}
+.stg>*:nth-child(5){animation-delay:120ms}
+.stg>*:nth-child(6){animation-delay:150ms}
+.stg>*:nth-child(7){animation-delay:180ms}
+.stg>*:nth-child(8){animation-delay:210ms}
+.stg>*:nth-child(n+9){animation-delay:240ms}
+
+/* === REDUCED MOTION === honour the OS setting rather than ignoring it */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:1ms!important;animation-iteration-count:1!important;
+    transition-duration:1ms!important;scroll-behavior:auto!important;
+  }
+}
