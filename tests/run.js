@@ -262,14 +262,14 @@ test('Stats: month-end report and this-vs-last-month render with drivers', async
   assert.deepEqual(p.errors, []);
 });
 
-test('UPI receipt: a dot on + instead of a pop-up, the option sits in the + menu', async () => {
+test('UPI receipt: a dot on Home\'s Smart Paste instead of a pop-up; + stays plain', async () => {
   const p = await newPage({ seed: {} });
   assert.equal(await p.locator('button:has-text("Add from UPI receipt")').count(), 0, 'no floating button on open');
-  assert.equal(await p.locator('.nb-dot').count(), 1, 'dot on +');
+  assert.equal(await p.locator('button[aria-label="smart paste (UPI receipt waiting)"] .sp-dot').count(), 1, 'dot on Smart Paste');
+  assert.equal(await p.locator('.nb-dot').count(), 0, 'no dot on +');
   await p.locator('.nb-fab').click();
   await p.waitForTimeout(300);
-  assert.equal(await p.locator('.nb-pop:has-text("UPI")').count(), 1, 'UPI option in the + menu');
-  assert.equal(await p.locator('.nb-dot').count(), 0, 'dot cleared once seen');
+  assert.equal(await p.locator('.nb-pop:has-text("UPI")').count(), 0, 'no UPI option in the + menu');
   await p.locator('.nb-pop:has-text("add")').first().click();
   await p.waitForTimeout(400);
   assert.equal(await p.locator('button:has-text("From UPI receipt")').count(), 1, 'small chip on the Add screen');
