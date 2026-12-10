@@ -1,7 +1,7 @@
 {
   "name": "premium-daily-tracker",
   "private": true,
-  "description": "Tests for the single-file expense tracker PWA (index.html).",
+  "description": "Tests for the expense tracker PWA (index.html + js/ + css/).",
   "scripts": {
     "test": "node tests/run.js"
   },

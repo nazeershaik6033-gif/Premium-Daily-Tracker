@@ -13,7 +13,7 @@ const assert = require('assert/strict');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 function serve() {
   const srv = http.createServer((req, res) => {
@@ -262,14 +262,14 @@ test('Stats: month-end report and this-vs-last-month render with drivers', async
   assert.deepEqual(p.errors, []);
 });
 
-test('UPI receipt: a dot on + instead of a pop-up, the option sits in the + menu', async () => {
+test('UPI receipt: a dot on Home\'s Smart Paste instead of a pop-up; + stays plain', async () => {
   const p = await newPage({ seed: {} });
   assert.equal(await p.locator('button:has-text("Add from UPI receipt")').count(), 0, 'no floating button on open');
-  assert.equal(await p.locator('.nb-dot').count(), 1, 'dot on +');
+  assert.equal(await p.locator('button[aria-label="smart paste (UPI receipt waiting)"] .sp-dot').count(), 1, 'dot on Smart Paste');
+  assert.equal(await p.locator('.nb-dot').count(), 0, 'no dot on +');
   await p.locator('.nb-fab').click();
   await p.waitForTimeout(300);
-  assert.equal(await p.locator('.nb-pop:has-text("UPI")').count(), 1, 'UPI option in the + menu');
-  assert.equal(await p.locator('.nb-dot').count(), 0, 'dot cleared once seen');
+  assert.equal(await p.locator('.nb-pop:has-text("UPI")').count(), 0, 'no UPI option in the + menu');
   await p.locator('.nb-pop:has-text("add")').first().click();
   await p.waitForTimeout(400);
   assert.equal(await p.locator('button:has-text("From UPI receipt")').count(), 1, 'small chip on the Add screen');
@@ -1004,6 +1004,17 @@ test('offline: after one online visit the app opens without network', async () =
   await p.context().setOffline(true);
   await p.reload(); await mounted(p);
   assert.deepEqual(p.errors, []);
+});
+
+test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
+  const onDisk = [];
+  (function walk(d) { for (const f of fs.readdirSync(path.join(ROOT, d))) { const r = d + '/' + f; fs.statSync(path.join(ROOT, r)).isDirectory() ? walk(r) : onDisk.push(r); } })('js');
+  onDisk.push(...fs.readdirSync(path.join(ROOT, 'css')).map(f => 'css/' + f));
+  assert.deepEqual(onDisk.filter(f => !loaded.includes(f)), [], 'files not loaded by index.html');
+  assert.deepEqual(loaded.filter(f => !onDisk.includes(f)), [], 'index.html loads missing files');
+  assert.equal(new Set(loaded).size, loaded.length, 'a file is loaded twice');
 });
 
 // ---------- main ----------
