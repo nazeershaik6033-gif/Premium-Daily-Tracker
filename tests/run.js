@@ -1140,6 +1140,18 @@ test('no clipped or off-screen text on any screen, at 100% and 140% text size', 
   assert.deepEqual(bad, []);
 });
 
+test('Aurora Calendar: spending hero, theme-coloured busy days, compact day amounts', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('calendar')); await p.waitForTimeout(500);
+  const hero = p.locator('[data-hero="calendar"].au-hero');
+  assert.equal(await hero.count(), 1, 'calendar hero');
+  assert.match(await hero.innerText(), /Spent this month[\s\S]*₹[\d,]+[\s\S]*entr/);
+  const cells = (await p.locator('.g7 button').allInnerTexts()).join(' ');
+  assert.match(cells, /₹\d/, 'day cells show amounts');
+  assert.doesNotMatch(cells, /₹\d+\.0k/, 'day amounts drop the .0');
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);

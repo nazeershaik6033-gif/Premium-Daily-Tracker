@@ -159,7 +159,7 @@ function MonthTools({data,yr,mo,onTx,onFlt,onClose}){
           ]})
         }),document.body),
         o("div",{className:"f ia jb",style:{marginTop:14,marginBottom:8},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:results.length+" Result"+(results.length===1?"":"S")}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:results.length+" result"+(results.length===1?"":"s")}),
           o("div",{className:"f ia",style:{gap:8},children:[resSum.spend>0&&t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.co},children:"−"+fs(resSum.spend,cur)}),resSum.income>0&&t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt},children:"+"+fs(resSum.income,cur)})]})
         ]}),
         results.length===0
