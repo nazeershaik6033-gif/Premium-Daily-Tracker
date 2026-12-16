@@ -80,9 +80,10 @@ function catCapUsage(data){
   return ids.map(id=>({id,limit:cb[id].limit,spent:sp[id]||0,pct:((sp[id]||0)/cb[id].limit)*100})).sort((a,b)=>b.pct-a.pct);
 }
 // A credit-card bill payment: either a built-in card-payment settlement, or an
-// expense the user logs under a "Credit card bill" category. Excluded from Net
+// expense the user logs under a card-bill category ("Credit card bill", "CC bill",
+// "Card payment", "Cardpay"…). Excluded from Net
 // expense so paying off a card isn't double-counted against the swipes.
-const isCcBill=e=>{if(!e)return false;if(e.type==="card-payment")return true;if(e.type!=="expense")return false;const l=((co(e.category)||{}).label||"").toLowerCase();return /credit[\s-]*card[\s-]*bill/.test(l)||/\bcc[\s-]*bill\b/.test(l);};
+const isCcBill=e=>{if(!e)return false;if(e.type==="card-payment")return true;if(e.type!=="expense")return false;const l=((co(e.category)||{}).label||"").toLowerCase();return /credit[\s-]*card[\s-]*bill/.test(l)||/\bcc[\s-]*(bill|pay(ment)?)\b/.test(l)||/\bcard[\s-]*(bill|pay(ment)?)\b/.test(l)||/\bcardpay\b/.test(l);};
 
 // === TRANSFERS: collapse the out/in pair into one combined line for lists ===
 // Maps a transferId to its source (fromId) and destination (toId) accounts.
