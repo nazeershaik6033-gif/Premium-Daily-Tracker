@@ -280,7 +280,7 @@ test('Goal Investing: manual target and log, % done / left, saved', async () => 
   const p = await newPage({ seed: {} });
   await p.evaluate(() => window.__etpGo('calculators'));
   await p.waitForTimeout(400);
-  await p.locator('button:has-text("Goal Investing")').click();
+  await p.locator('[data-calc="goalInvest"]').click();
   await p.waitForTimeout(400);
   await p.locator('button:has-text("New goal")').first().click();
   await p.locator('input[placeholder="e.g. House down payment"]').fill('House');
@@ -374,7 +374,7 @@ test('bank statement: import CSV, confirm matches, add lines, link investment, u
     `${D(3)},NACH-DR-ZERODHA BROKING LTD-SIP 77821,"5,000.00",,"1,21,601.00"`,
     `${D(4)},INT.PD:01-08-2026 TO 31-10-2026,,312.50,"1,21,913.50"`].join('\n');
   await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
-  await p.locator('button:has-text("Bank Statement")').click(); await p.waitForTimeout(300);
+  await p.locator('[data-calc="bankStmt"]').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Import statement")').first().click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("HDFC Savings")').click();
   await p.locator('input[type="file"][accept*=".pdf"]').setInputFiles({ name: 'hdfc.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -481,7 +481,7 @@ test('Home header: pie chart opens Wealth Tracker (loans, reinvest, Zerodha); se
   assert.doesNotMatch(calc, /Zerodha Portfolio|Loan Tracker|Where loan money went/, 'moved out of Calculators');
   await p.locator('button').first().click(); await p.waitForTimeout(400);
   assert.doesNotMatch(await p.locator('body').innerText(), /Loan Against Securities/, 'LAS left the side menu');
-  assert.match(calc, /Bank Statement/);
+  assert.match(calc, /Bank statement/);
   assert.deepEqual(p.errors, []);
 });
 
@@ -494,7 +494,7 @@ test('Bank Statement ↔ Zerodha funds: link instead of duplicate, pull the rest
     `${Ds(4)},IMPS-ZERODHA BROKING-FUNDS,"5,000.00",,"25,000.00"`,
     `${Ds(6)},NEFT CR-ZERODHA BROKING LTD-PAYOUT,,"3,000.00","28,000.00"`].join('\n');
   await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
-  await p.locator('button:has-text("Bank Statement")').click(); await p.waitForTimeout(300);
+  await p.locator('[data-calc="bankStmt"]').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Import statement")').first().click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("HDFC Savings")').click();
   await p.locator('input[type="file"][accept*=".pdf"]').setInputFiles({ name: 'hdfc.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -601,7 +601,7 @@ test('Where it went: LAS fills in from the LAS tracker and Zerodha tags; hero + 
 test('Goal form: by-when chips give a monthly plan; sheet keeps the typed field on screen', async () => {
   const p = await newPage({ seed: {} });
   await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
-  await p.locator('button:has-text("Goal Investing")').click(); await p.waitForTimeout(400);
+  await p.locator('[data-calc="goalInvest"]').click(); await p.waitForTimeout(400);
   await p.locator('button:has-text("New goal")').first().click(); await p.waitForTimeout(300);
   await p.locator('input[placeholder="e.g. House down payment"]').fill('Car');
   await p.locator('input[inputmode="decimal"]').nth(0).fill('400000');
@@ -974,7 +974,7 @@ test('Goal investing: places per goal; Wealth statement with manual entry and se
   await p.locator('button:has-text("Zerodha")').first().click();
   assert.equal(await p.locator('[data-stmt]').evaluateAll(els => els.every(e => e.getAttribute('data-stmt') === 'zerodha')), true, 'section filter');
   await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
-  await p.locator('text=Goal Investing').first().click(); await p.locator('text=Trip').first().click();
+  await p.locator('[data-calc="goalInvest"]').click(); await p.locator('text=Trip').first().click();
   await p.locator('button:has-text("＋ Add money")').click(); await p.locator('input[inputmode="decimal"]').first().fill('5000');
   await p.locator('button:has-text("Other place")').click(); await p.locator('input[aria-label="Place name"]').fill('SBI RD');
   await p.locator('button:has-text("Save")').last().click(); await p.waitForTimeout(300);
@@ -1214,8 +1214,34 @@ test('Summary tab: deck cards, needs attention, privacy, period, customise and d
   assert.doesNotMatch(txt, /Quick look/); assert.doesNotMatch(txt, /Rent due/);
   // Calculators is one tap away from Summary, and in the side menu.
   await p.getByRole('button', { name: 'Calculators' }).first().click(); await p.waitForTimeout(400);
-  assert.match(await p.locator('#root').innerText(), /Do the\s*math/);
+  assert.match(await p.locator('#root').innerText(), /Your calculators/);
   assert.match(fs.readFileSync(path.join(ROOT, 'js/ui/header-sidebar.js'), 'utf8'), /"h:Tools","calculators"/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Calculators: budget hero, tool tiles with live numbers, EMI calculator, reorder is saved', async () => {
+  const p = await newPage({ seed: { bankStmts: [{ id: 's1', accountId: 'acc_bank', rows: [{ id: 'r1', st: 'open' }, { id: 'r2', st: 'open' }] }] } });
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-hero="budget"]').count(), 1, 'budget hero');
+  const ids = await p.locator('[data-calc]').evaluateAll(es => es.map(e => e.dataset.calc));
+  assert.deepEqual(ids, ['goalInvest', 'bankStmt', 'expPlanner', 'investCalc', 'debtPlan', 'emi']);
+  assert.match(await p.locator('[data-calc="bankStmt"]').innerText(), /2 to review/);
+  // EMI: ₹5,00,000 at 10.5% for 5 years is ₹10,746.95 a month, ₹1,44,817 interest.
+  await p.locator('[data-calc="emi"]').click(); await p.waitForTimeout(300);
+  await p.locator('input[aria-label="Loan amount"]').fill('500000');
+  await p.locator('input[aria-label="Interest rate"]').fill('10.5');
+  await p.locator('input[aria-label="Tenure"]').fill('5'); await p.waitForTimeout(200);
+  assert.match(await p.locator('[data-emi="result"]').innerText(), /₹10,746\.95[\s\S]*Interest[\s\S]*₹1,44,817/);
+  await p.getByRole('button', { name: 'Close', exact: true }).last().click(); await p.waitForTimeout(300);
+  // Side-menu tools open from here and come back here.
+  await p.locator('[data-calc="debtPlan"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('#root').innerText(), /Debt/i);
+  await p.locator('button[aria-label="back"]').first().click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-hero="budget"]').count(), 1, 'back on Calculators');
+  // Reorder.
+  await p.getByRole('button', { name: '⇅ Reorder' }).click(); await p.waitForTimeout(200);
+  await p.locator('button[aria-label="Move after Goal investing"]').click(); await p.waitForTimeout(300);
+  assert.deepEqual((await stored(p)).calculators.order.slice(0, 2), ['bankStmt', 'goalInvest']);
   assert.deepEqual(p.errors, []);
 });
 

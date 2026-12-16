@@ -103,14 +103,14 @@ function BudgetShell({mode,onOpen,onClose,cur,monthLabel,income,outTotal,leftout
   if(mode==="page")return o("div",{style:{padding:"8px 20px 140px"},children:[
     o("div",{className:"f ia jb",style:{marginBottom:14},children:[t(BB,{onClick:onClose}),t("div",{style:{fontFamily:c.hf,fontSize:24},children:t("em",{children:"Monthly Budget"})}),t("div",{style:{width:38}})]}),
     children]});
-  const used=income>0?Math.min(100,Math.max(0,outTotal/income*100)):0,over=leftout<0;
-  return t("button",{onClick:onOpen,className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${over?c.ro+"66":c.brs}`,borderRadius:18,color:"inherit"},children:[
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧮"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Monthly Budget"}),t("div",{style:{fontSize:12.5,color:c.tm,marginTop:2},children:monthLabel})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
-    income>0&&t("div",{style:{height:6,borderRadius:3,background:c.sf2,margin:"14px 0 0",overflow:"hidden"},children:t("div",{style:{width:used+"%",height:"100%",background:over?c.ro:c.mt}})}),
-    o("div",{className:"f",style:{gap:10,marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Income"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(income,cur)})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Planned"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(outTotal,cur)})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:over?"Over":"Left"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:over?c.ro:c.mt,marginTop:3},children:fm(Math.abs(leftout),cur)})]})
-    ]})
+  const used=income>0?Math.min(100,Math.max(0,outTotal/income*100)):0,over=leftout<0,AU=!!c.aurora,soft=AU?"rgba(255,255,255,.18)":c.sf2;
+  const tile=(l,v,col)=>o("div",{className:"minw0",style:{background:soft,border:AU?"1px solid rgba(255,255,255,.24)":`1px solid ${c.brs}`,borderRadius:12,padding:"8px 10px"},children:[t("div",{className:"tru",style:{fontSize:12,color:c.td},children:l}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:col||c.tx,marginTop:2},children:v})]});
+  // Calculators hero: what is left after the plan, with income and planned underneath.
+  return o("button",{onClick:onOpen,"data-hero":"budget",className:(AU?"au-hero ":"")+"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:12,padding:18,background:AU?undefined:`linear-gradient(135deg,${over?c.ro:c.mt}1f 0%,${c.sfg} 60%)`,border:AU?undefined:`1px solid ${over?c.ro+"66":c.brs}`,borderRadius:22,color:"inherit",boxShadow:AU?undefined:cardSh()},children:[
+    o("div",{className:"f ia jb",style:{gap:8},children:[t("span",{className:"tru minw0",style:{fontSize:13,fontWeight:600,color:c.td},children:"🧮 Monthly budget · "+monthLabel}),t("span",{style:{flexShrink:0,fontSize:12,fontWeight:600,padding:"4px 10px",borderRadius:999,background:soft,color:c.td},children:"Open ›"})]}),
+    o("div",{className:"f ib",style:{gap:6,flexWrap:"wrap",marginTop:6},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:34,fontWeight:700,letterSpacing:-1,lineHeight:1.1,color:over?c.ro:c.tx},children:t(Amt,{v:Math.abs(leftout),cu:cur})}),t("span",{style:{fontSize:15,fontWeight:600,color:c.td},children:over?"over":"left"})]}),
+    t("div",{style:{fontSize:13,color:c.td,marginTop:4},children:income>0?`${fm(outTotal,cur)} planned of ${fm(income,cur)} income`:"Add your income and plan to see what's left"}),
+    income>0&&t("div",{style:{height:6,borderRadius:9,background:soft,marginTop:12,overflow:"hidden"},children:t("div",{style:{width:used+"%",height:"100%",borderRadius:9,background:AU?"#fff":(over?c.ro:c.mt)}})}),
+    o("div",{className:"g",style:{gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginTop:12},children:[tile("Income",fm(income,cur)),tile("Planned",fm(outTotal,cur)),tile(over?"Over":"Left",fm(Math.abs(leftout),cur),over?c.ro:c.mt)]})
   ]});
 }
