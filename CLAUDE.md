@@ -16,6 +16,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 4. Don't read `index.html`, `js/data/lessons.js` (a text library) or `css/app.css` unless the task is about them.
 
 ## Rules when changing code
+- Visual design follows `docs/aurora-spec.md` (Aurora): one gradient hero per screen, type sizes 12/13/15/17/22/34, sentence-case labels (no spaced capitals), lakh grouping via `fm`/`numLoc`, colours only from `c.*`. Keep every feature.
 - Put new code in the file for its feature. Make a new file only for a new feature, and add its `<script src>` tag to `index.html` after every file it uses **at load time**. `tests/run.js` fails if a file in `js/` or `css/` is not loaded, or if `index.html` loads a file that doesn't exist.
 - Code that runs while a file loads (a top-level `const x = f()`, an IIFE) must use only names from that file or from earlier files. Functions called later, from components or event handlers, can live anywhere.
 - No `import`/`export`, and no top-level name may appear twice anywhere in `js/` (all files share one scope).

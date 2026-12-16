@@ -15,8 +15,8 @@ function SvgBar({data,height,acKey,acCol,baseCol,onBarClick,selectedBarStart}){
         ce("rect",{x,y:padT,width:bW,height:cH,rx:5,fill:"transparent"}),
         ce("rect",{x,y,width:bW,height:bH,rx:5,fill}),
         isSel&&ce("rect",{x:x-1,y:y-1,width:bW+2,height:bH+2,rx:6,fill:"none",stroke:c.gd,strokeWidth:1.5}),
-        lbl&&ce("text",{x:x+bW/2,y:lblY,textAnchor:"middle",fontSize:9,fontWeight:"600",fill:isSel?c.gd:isAc?(acCol||c.ac):"rgba(255,255,255,0.75)",style:{fontFamily:"var(--nf)"}},lbl),
-        ce("text",{x:x+bW/2,y:height+8,textAnchor:"middle",fontSize:9,fill:isSel?c.gd:c.tm,style:{fontFamily:"var(--nf)"}},d.label)
+        lbl&&ce("text",{x:x+bW/2,y:lblY,textAnchor:"middle",fontSize:11,fontWeight:"600",fill:isSel?c.gd:isAc?(acCol||c.ac):"rgba(255,255,255,0.75)",style:{fontFamily:"var(--nf)"}},lbl),
+        ce("text",{x:x+bW/2,y:height+8,textAnchor:"middle",fontSize:11,fill:isSel?c.gd:c.tm,style:{fontFamily:"var(--nf)"}},d.label)
       );
     })
   );
@@ -55,7 +55,7 @@ function SvgArea({data,height,lineCol,fillCol}){
     ce("polyline",{points:polyPts,fill:"none",stroke:lc,strokeWidth:2,strokeLinejoin:"round",strokeLinecap:"round"}),
     ...data.filter((_,i)=>i===0||i===data.length-1||i%step===0).map(d=>{
       const i=data.indexOf(d);
-      return ce("text",{key:i,x:scX(i),y:height-5,textAnchor:i===0?"start":i===data.length-1?"end":"middle",fontSize:9,fill:c.tm,style:{fontFamily:"var(--nf)"}},d.label);
+      return ce("text",{key:i,x:scX(i),y:height-5,textAnchor:i===0?"start":i===data.length-1?"end":"middle",fontSize:11,fill:c.tm,style:{fontFamily:"var(--nf)"}},d.label);
     })
   );
 }

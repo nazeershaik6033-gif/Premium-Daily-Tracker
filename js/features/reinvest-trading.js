@@ -51,38 +51,38 @@ function RiTradingSheet({data,onSave,onClose}){
   const setAll=on=>sT(x=>({...x,months:{...x.months,...Object.fromEntries(calc.months.map(m=>[m.mk,{...(x.months[m.mk]||{}),on}]))}}));
   const addAdj=mk=>{const a=parseFloat(aAmt);if(!isFinite(a)||a===0)return;sT(x=>({...x,adj:[...x.adj,{id:"ta_"+uid(),month:mk,amount:a,note:aNote.trim()}]}));sAAmt("");sANote("")};
   const inS={...lnInp(),padding:"10px 12px",fontSize:13.5};
-  const chip=(on,l,fn,k)=>t("button",{key:k,onClick:fn,className:"act95 trt",style:{padding:"6px 11px",borderRadius:999,fontSize:11.5,background:on?c.ac+"26":c.sf2,border:`1px solid ${on?c.ac:c.brs}`,color:on?c.tx:c.td},children:l});
+  const chip=(on,l,fn,k)=>t("button",{key:k,onClick:fn,className:"act95 trt",style:{padding:"6px 11px",borderRadius:999,fontSize:12,background:on?c.ac+"26":c.sf2,border:`1px solid ${on?c.ac:c.brs}`,color:on?c.tx:c.td},children:l});
   const sw=(on,fn,label)=>t("button",{onClick:fn,role:"switch","aria-checked":on,"aria-label":label,className:"act90",style:{width:38,height:22,borderRadius:11,border:"none",background:on?c.mt:c.sf3,position:"relative",flexShrink:0,transition:"background .2s",padding:0},children:t("span",{style:{position:"absolute",top:2,left:on?18:2,width:18,height:18,borderRadius:9,background:"#fff",transition:"left .2s"}})});
   const sg=v=>(v<0?"−":"+")+fm(Math.abs(v),cur);
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Trading profit","Money you made trading with loan funds. It's read from your “Trading profits” income entries and added to your reinvestment returns."),
     o("div",{style:{background:c.sf2,borderRadius:12,padding:"11px 13px",marginBottom:6},children:[
       o("div",{className:"f ia jb",children:[t("span",{style:{fontSize:12,color:c.td},children:"Counted"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:19,color:calc.total>=0?c.mt:c.co},children:sg(calc.total)})]}),
-      t("div",{style:{fontSize:11,color:c.tm,marginTop:3,lineHeight:1.45},children:`${calc.counted} of ${calc.months.length} month${calc.months.length===1?"":"s"}`+(calc.pool?` · shared pool ${sg(calc.pool)}`:"")+loans.filter(L=>calc.byLoan.get(L.id)).map(L=>` · ${L.lender||"Loan"} ${sg(calc.byLoan.get(L.id))}`).join("")})]}),
-    lnLbl("COUNT FROM MONTH"),
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:3,lineHeight:1.45},children:`${calc.counted} of ${calc.months.length} month${calc.months.length===1?"":"s"}`+(calc.pool?` · shared pool ${sg(calc.pool)}`:"")+loans.filter(L=>calc.byLoan.get(L.id)).map(L=>` · ${L.lender||"Loan"} ${sg(calc.byLoan.get(L.id))}`).join("")})]}),
+    lnLbl("Count from month"),
     o("div",{className:"f ia",style:{gap:8},children:[t("input",{type:"month",value:T.start||"",onChange:e=>sT(x=>({...x,start:e.target.value||null})),style:{...riDateInp(),flex:1}}),T.start&&chip(false,"From the start",()=>sT(x=>({...x,start:null})),"nostart")]}),
-    t("div",{style:{fontSize:11,color:c.tm,marginTop:6,lineHeight:1.45},children:"Months before this are ignored. Below you can still switch any later month on or off."}),
-    lnLbl("COUNT LOSSES FROM EXPENSES IN (OPTIONAL)"),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:6,lineHeight:1.45},children:"Months before this are ignored. Below you can still switch any later month on or off."}),
+    lnLbl("Count losses from expenses in (optional)"),
     o("select",{value:T.lossCat||"",onChange:e=>sT(x=>({...x,lossCat:e.target.value||null})),style:inS,children:[t("option",{key:"",value:"",children:"Don't count expenses"}),...cats.map(k=>t("option",{key:k.id,value:k.id,children:k.emoji+" "+k.label}))]}),
-    o("div",{className:"f ia jb",style:{margin:"16px 0 4px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1.2},children:"MONTHS"}),o("div",{className:"f",style:{gap:6},children:[chip(false,"All on",()=>setAll(true),"on"),chip(false,"All off",()=>setAll(false),"off")]})]}),
+    o("div",{className:"f ia jb",style:{margin:"16px 0 4px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Months"}),o("div",{className:"f",style:{gap:6},children:[chip(false,"All on",()=>setAll(true),"on"),chip(false,"All off",()=>setAll(false),"off")]})]}),
     !calc.months.length&&t("div",{style:{fontSize:12.5,color:c.tm,padding:"10px 0",lineHeight:1.5},children:"No trading profit entries yet. Log gains as income in the “Trading profits” category — or add a month manually below."}),
     ...calc.months.map(m=>{const isO=openM===m.mk,col=m.total>=0?c.mt:c.co;return o("div",{key:m.mk,style:{borderTop:`1px solid ${c.brs}`,padding:"10px 0",opacity:m.counted?1:.55},children:[
       o("div",{className:"f ia",style:{gap:10},children:[sw(m.on,()=>setMo(m.mk,{on:!m.on}),"Count "+riMonthLabel(m.mk)),
         o("button",{onClick:()=>sOpenM(isO?null:m.mk),className:"f1 minw0 f ia jb act98 trt",style:{gap:8,background:"transparent",border:"none",color:"inherit",textAlign:"left",padding:0},children:[
-          o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13.5,color:c.tx,fontWeight:500},children:riMonthLabel(m.mk)}),t("div",{className:"tru",style:{fontSize:10.5,color:c.tm,marginTop:1},children:m.before?"before start month":[m.inc.length+" profit"+(m.loss.length?" · "+m.loss.length+" loss":""),m.override!=null?"edited":null,m.adjs.length?m.adjs.length+" adj":null,m.target?"→ "+((loans.find(L=>L.id===m.target)||{}).lender||"loan"):null].filter(Boolean).join(" · ")})]}),
+          o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13.5,color:c.tx,fontWeight:500},children:riMonthLabel(m.mk)}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:m.before?"before start month":[m.inc.length+" profit"+(m.loss.length?" · "+m.loss.length+" loss":""),m.override!=null?"edited":null,m.adjs.length?m.adjs.length+" adj":null,m.target?"→ "+((loans.find(L=>L.id===m.target)||{}).lender||"loan"):null].filter(Boolean).join(" · ")})]}),
           o("div",{className:"f ia",style:{gap:8,flexShrink:0},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:col,textDecoration:m.counted?"none":"line-through"},children:sg(m.total)}),t("span",{style:{color:c.tm,transform:isO?"rotate(90deg)":"none",transition:"transform .2s"},children:"›"})]})]})]}),
       isO&&o("div",{className:"ri-in",style:{marginTop:10,paddingLeft:48},children:[
         o("div",{className:"f jb",style:{fontSize:12,color:c.td},children:[t("span",{children:"From entries"}),t("span",{style:{fontFamily:'var(--nf)'},children:`${fm(m.incSum,cur)}${m.lossSum?" − "+fm(m.lossSum,cur):""} = ${sg(m.auto)}`})]}),
-        lnLbl("OVERRIDE THIS MONTH'S AMOUNT"),
+        lnLbl("Override this month's amount"),
         o("div",{className:"f ia",style:{gap:8},children:[t("input",{key:m.mk+"_o"+(m.override==null),defaultValue:m.override==null?"":String(m.override),inputMode:"decimal",placeholder:"Auto: "+sg(m.auto),onBlur:e=>{const v=e.target.value.replace(/[^\d.\-]/g,"");if(v===""||v==="-")clearMo(m.mk,["override"]);else if(isFinite(parseFloat(v)))setMo(m.mk,{override:parseFloat(v)})},style:{...inS,flex:1}}),m.override!=null&&chip(false,"Use entries",()=>clearMo(m.mk,["override"]),"ro")]}),
-        lnLbl("ADD IT TO"),
+        lnLbl("Add IT to"),
         o("div",{className:"f fw",style:{gap:6},children:[chip(!m.target,"Shared pool",()=>clearMo(m.mk,["loanId"]),"pool"),...loans.map(L=>chip(m.target===L.id,(L.lender||"Loan"),()=>setMo(m.mk,{loanId:L.id}),L.id))]}),
-        (m.inc.length+m.loss.length)>0&&o("div",{children:[lnLbl("ENTRIES · UNTICK TO IGNORE"),...[...m.inc.map(e=>({e,l:false})),...m.loss.map(e=>({e,l:true}))].map(({e,l})=>{const on=!T.skip.includes(e.id);return o("button",{key:e.id,onClick:()=>toggleSkip(e.id),className:"w100 f ia act99 trt",style:{gap:9,padding:"7px 0",background:"transparent",border:"none",color:"inherit",textAlign:"left",opacity:on?1:.5},children:[t("span",{style:{width:18,height:18,borderRadius:5,border:`1.5px solid ${on?c.ac:c.td}`,background:on?c.ac:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:on&&t(Check,{size:12,color:"#0a0a0a"})}),o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:12.5,color:c.tx},children:e.merchant||e.payee||e.note||(l?"Loss":"Trading profit")}),t("div",{style:{fontSize:10.5,color:c.tm},children:lnFmtD(e.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,color:l?c.co:c.mt},children:(l?"−":"+")+fm(e.amount,cur)})]})})]}),
-        lnLbl("ADJUSTMENTS (BROKERAGE, TAX, CORRECTIONS…)"),
+        (m.inc.length+m.loss.length)>0&&o("div",{children:[lnLbl("Entries · untick to ignore"),...[...m.inc.map(e=>({e,l:false})),...m.loss.map(e=>({e,l:true}))].map(({e,l})=>{const on=!T.skip.includes(e.id);return o("button",{key:e.id,onClick:()=>toggleSkip(e.id),className:"w100 f ia act99 trt",style:{gap:9,padding:"7px 0",background:"transparent",border:"none",color:"inherit",textAlign:"left",opacity:on?1:.5},children:[t("span",{style:{width:18,height:18,borderRadius:5,border:`1.5px solid ${on?c.ac:c.td}`,background:on?c.ac:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:on&&t(Check,{size:12,color:"#0a0a0a"})}),o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:12.5,color:c.tx},children:e.merchant||e.payee||e.note||(l?"Loss":"Trading profit")}),t("div",{style:{fontSize:12,color:c.tm},children:lnFmtD(e.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,color:l?c.co:c.mt},children:(l?"−":"+")+fm(e.amount,cur)})]})})]}),
+        lnLbl("Adjustments (brokerage, tax, corrections…)"),
         ...m.adjs.map(a=>o("div",{key:a.id,className:"f ia jb",style:{padding:"6px 0",gap:8},children:[t("span",{className:"tru",style:{fontSize:12.5,color:c.td},children:a.note||"Adjustment"}),o("div",{className:"f ia",style:{gap:8,flexShrink:0},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,color:a.amount<0?c.co:c.mt},children:sg(a.amount)}),t("button",{onClick:()=>sT(x=>({...x,adj:x.adj.filter(q=>q.id!==a.id)})),"aria-label":"Remove adjustment",className:"act90 trt",style:{background:"transparent",border:"none",color:c.tm,fontSize:16},children:"×"})]})]})),
         o("div",{className:"f",style:{gap:8,marginTop:4},children:[t("input",{value:aAmt,inputMode:"decimal",placeholder:"± amount",onChange:e=>sAAmt(e.target.value.replace(/[^\d.\-]/g,"")),style:{...inS,width:110}}),t("input",{value:aNote,placeholder:"Note",onChange:e=>sANote(e.target.value),style:{...inS,flex:1,minWidth:0}}),lnBtn("Add",()=>addAdj(m.mk),true,{flex:"none",padding:"0 14px"})]}),
         !m.inc.length&&!m.loss.length&&!m.adjs.length&&t("button",{onClick:()=>{sT(x=>{const mm={...x.months};delete mm[m.mk];return{...x,months:mm}});sOpenM(null)},className:"act95 trt",style:{marginTop:10,background:"transparent",border:"none",color:c.ro,fontSize:12},children:"Remove this month"})]})]})}),
-    lnLbl("ADD A MONTH MANUALLY"),
+    lnLbl("Add a month manually"),
     o("div",{className:"f ia",style:{gap:8},children:[t("input",{type:"month",value:addMk,onChange:e=>sAddMk(e.target.value),style:{...riDateInp(),flex:1}}),lnBtn("Add",()=>{if(addMk&&!calc.months.some(m=>m.mk===addMk)){setMo(addMk,{override:0});sOpenM(addMk);sAddMk("")}},true,{flex:"none",padding:"0 18px",opacity:addMk?1:.5})]}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Save",()=>onSave(T),true)]})]})});
 }
@@ -112,7 +112,7 @@ function RiTradingDays({tr,loans,cur,onTx,onManage}){
   const[only,sOnly]=useState(false);
   const dd=riTradeDays(tr),sg=v=>(v<0?"−":"+")+fm(Math.abs(v),cur),yr=new Date().getFullYear();
   const dl=ts=>{const d=new Date(ts);return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",...(d.getFullYear()!==yr?{year:"numeric"}:{})})};
-  const tile=(k,v,sub,col)=>o("div",{key:k,style:{flex:1,minWidth:0,background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:8.5,color:c.tm,letterSpacing:.8},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14,color:col,marginTop:3},children:v}),t("div",{className:"tru",style:{fontSize:10,color:c.tm,marginTop:1},children:sub})]});
+  const tile=(k,v,sub,col)=>o("div",{key:k,style:{flex:1,minWidth:0,background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14,color:col,marginTop:3},children:v}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:sub})]});
   if(!tr.months.length)return lnCard([
     t("div",{key:"t",style:{fontFamily:c.hf,fontSize:16,fontWeight:600,color:c.tx,marginBottom:6},children:"📊 No trading profit logged yet"}),
     t("div",{key:"b",style:{fontSize:12.5,color:c.td,lineHeight:1.5},children:"Log what you make trading as income in the “Trading profits” category and each day shows up here with its amount. You choose the start month and which months count."}),
@@ -126,13 +126,13 @@ function RiTradingDays({tr,loans,cur,onTx,onManage}){
   }).filter(Boolean);
   return o(Fragment,{children:[
     lnCard([
-      t("div",{key:"t",style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1.5},children:"TRADING PROFIT · DAY BY DAY"}),
+      t("div",{key:"t",style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Trading profit · day by day"}),
       o("div",{key:"v",style:{margin:"6px 0 12px"},children:[t(CountUp,{v:tr.total,fmt:v=>sg(v),style:{fontFamily:'var(--nf)',fontSize:28,fontWeight:300,color:tr.total>=0?c.mt:c.co}}),t("span",{style:{fontSize:12,color:c.td},children:"  counted"})]}),
       o("div",{key:"s",className:"f",style:{gap:8},children:[
-        tile("TRADING DAYS",String(dd.live.length),dd.live.length?`${dd.up} up · ${dd.down} down`:"none counted",c.tx),
-        tile("BEST DAY",dd.best?sg(dd.best.counted):"—",dd.best?dl(dd.best.day):"",dd.best&&dd.best.counted>=0?c.mt:c.co),
-        tile("AVG / DAY",dd.live.length?sg(dd.avg):"—","per trading day",dd.avg>=0?c.mt:c.co)]}),
-      dd.worst&&dd.worst.counted<0&&t("div",{key:"w",style:{fontSize:11,color:c.co,marginTop:8},children:"Worst day "+sg(dd.worst.counted)+" · "+dl(dd.worst.day)})
+        tile("Trading days",String(dd.live.length),dd.live.length?`${dd.up} up · ${dd.down} down`:"none counted",c.tx),
+        tile("Best day",dd.best?sg(dd.best.counted):"—",dd.best?dl(dd.best.day):"",dd.best&&dd.best.counted>=0?c.mt:c.co),
+        tile("Avg / day",dd.live.length?sg(dd.avg):"—","per trading day",dd.avg>=0?c.mt:c.co)]}),
+      dd.worst&&dd.worst.counted<0&&t("div",{key:"w",style:{fontSize:12,color:c.co,marginTop:8},children:"Worst day "+sg(dd.worst.counted)+" · "+dl(dd.worst.day)})
     ],{animation:RI_ANIM}),
     o("div",{className:"f ia jb",style:{margin:"2px 0 12px",gap:8},children:[
       o("div",{className:"f",style:{gap:6},children:[riChip(!only,"All entries",()=>sOnly(false),"all"),riChip(only,"Counted only",()=>sOnly(true),"cnt")]}),
@@ -140,20 +140,20 @@ function RiTradingDays({tr,loans,cur,onTx,onManage}){
     !blocks.length&&t("div",{style:{textAlign:"center",color:c.tm,fontSize:13,padding:"26px 0"},children:"Nothing counted yet. Switch to All entries, or change the start month in Manage."}),
     ...blocks.map(({m,days,chip,lender},bi)=>o("div",{key:m.mk,className:"ri-in",style:{animationDelay:Math.min(bi,6)*60+"ms",marginBottom:16},children:[
       o("div",{className:"f ia jb",style:{margin:"0 2px 8px",gap:8},children:[
-        o("div",{className:"f ia minw0",style:{gap:8},children:[t("span",{style:{fontFamily:c.hf,fontSize:15,fontWeight:600,color:c.tx},children:riMonthLabel(m.mk)}),t("span",{style:{fontSize:9.5,color:chip[1],border:`1px solid ${chip[1]}66`,borderRadius:999,padding:"1px 7px",flexShrink:0},children:chip[0]}),lender&&t("span",{className:"tru",style:{fontSize:10.5,color:c.tm},children:"→ "+lender})]}),
+        o("div",{className:"f ia minw0",style:{gap:8},children:[t("span",{style:{fontFamily:c.hf,fontSize:15,fontWeight:600,color:c.tx},children:riMonthLabel(m.mk)}),t("span",{style:{fontSize:12,color:chip[1],border:`1px solid ${chip[1]}66`,borderRadius:999,padding:"1px 7px",flexShrink:0},children:chip[0]}),lender&&t("span",{className:"tru",style:{fontSize:12,color:c.tm},children:"→ "+lender})]}),
         t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:m.counted?(m.total>=0?c.mt:c.co):c.tm,textDecoration:m.counted?"none":"line-through",flexShrink:0},children:sg(m.total)})]}),
       o("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,overflow:"hidden",opacity:m.counted?1:.62},children:[
-        m.override!=null&&o("div",{className:"f ia jb",style:{padding:"9px 14px",background:c.sf2,gap:10,fontSize:11.5,color:c.td},children:[t("span",{children:"✎ You set this month to "+sg(m.override)}),t("span",{style:{color:c.tm},children:"entries add up to "+sg(m.auto)})]}),
+        m.override!=null&&o("div",{className:"f ia jb",style:{padding:"9px 14px",background:c.sf2,gap:10,fontSize:12,color:c.td},children:[t("span",{children:"✎ You set this month to "+sg(m.override)}),t("span",{style:{color:c.tm},children:"entries add up to "+sg(m.auto)})]}),
         ...days.map((d,i)=>{
           const dim=d.n===0,show=d.n>0?d.counted:d.all,col=show>=0?c.mt:c.co,one=d.ents.length===1;
           const entry=(x,solo)=>o("button",{key:x.e.id,onClick:()=>onTx&&onTx(x.e),className:"w100 f ia jb act98 trt",style:{background:"transparent",border:"none",color:"inherit",textAlign:"left",gap:10,padding:solo?"11px 14px":"5px 0",opacity:x.counted?1:.55},children:[
-            o("div",{className:"tl minw0",children:[solo&&t("div",{style:{fontSize:13,color:c.tx,fontWeight:500},children:dl(d.day)}),t("div",{className:"tru",style:{fontSize:11.5,color:c.tm,marginTop:solo?2:0},children:(x.e.merchant||x.e.payee||x.e.note||(x.loss?"Trading loss":"Trading profit"))+(x.e.hasTime?" · "+new Date(x.e.date).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"")+(x.why?" · "+x.why:"")})]}),
+            o("div",{className:"tl minw0",children:[solo&&t("div",{style:{fontSize:13,color:c.tx,fontWeight:500},children:dl(d.day)}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:solo?2:0},children:(x.e.merchant||x.e.payee||x.e.note||(x.loss?"Trading loss":"Trading profit"))+(x.e.hasTime?" · "+new Date(x.e.date).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"")+(x.why?" · "+x.why:"")})]}),
             t("span",{style:{fontFamily:'var(--nf)',fontSize:solo?14:12.5,color:x.amt>=0?c.mt:c.co,flexShrink:0,textDecoration:x.counted?"none":"line-through"},children:sg(x.amt)})]});
           return o("div",{key:d.day,style:{borderTop:i||m.override!=null?`1px solid ${c.brs}`:"none"},children:one?entry(d.ents[0],true):o("div",{style:{padding:"11px 14px"},children:[
             o("div",{className:"f ia jb",style:{marginBottom:3},children:[t("span",{style:{fontSize:13,color:c.tx,fontWeight:500},children:dl(d.day)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:col,opacity:dim?.55:1,textDecoration:dim?"line-through":"none"},children:sg(show)})]}),
             ...d.ents.map(x=>entry(x,false))]})});
         }),
-        ...m.adjs.map((a,i)=>o("div",{key:a.id,className:"f ia jb",style:{padding:"10px 14px",gap:10,borderTop:days.length||m.override!=null||i?`1px solid ${c.brs}`:"none"},children:[o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:"± Adjustment"}),t("div",{className:"tru",style:{fontSize:11.5,color:c.tm,marginTop:2},children:a.note||"Added by you for "+riMonthLabel(m.mk)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:a.amount>=0?c.mt:c.co,flexShrink:0},children:sg(Number(a.amount)||0)})]})),
+        ...m.adjs.map((a,i)=>o("div",{key:a.id,className:"f ia jb",style:{padding:"10px 14px",gap:10,borderTop:days.length||m.override!=null||i?`1px solid ${c.brs}`:"none"},children:[o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:"± Adjustment"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:a.note||"Added by you for "+riMonthLabel(m.mk)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:a.amount>=0?c.mt:c.co,flexShrink:0},children:sg(Number(a.amount)||0)})]})),
         !days.length&&!m.adjs.length&&m.override==null&&t("div",{style:{padding:"12px 14px",fontSize:12,color:c.tm},children:"No entries this month."})]})]}))]});
 }
 
@@ -164,9 +164,9 @@ function RiTradingCard({tr,loans,cur,onManage,onDays}){
     o("div",{key:"h",className:"f ia jb",children:[t("span",{style:{fontFamily:c.hf,fontSize:16,fontWeight:600,color:c.tx},children:"📊 Trading profit"}),o("div",{className:"f ia",style:{gap:6},children:[tr.months.length>0&&onDays&&t("button",{onClick:onDays,className:"act95 trt",style:{background:"transparent",border:`1px solid ${c.brs}`,borderRadius:8,color:c.ac,fontSize:12,padding:"4px 10px"},children:"Day by day ›"}),t("button",{onClick:onManage,className:"act95 trt",style:{background:"transparent",border:`1px solid ${c.brs}`,borderRadius:8,color:c.ac,fontSize:12,padding:"4px 10px"},children:"Manage"})]})]}),
     tr.months.length?o("div",{key:"b",children:[
       o("div",{style:{margin:"8px 0 4px"},children:[t(CountUp,{v:tr.total,fmt:v=>sg(v),style:{fontFamily:'var(--nf)',fontSize:26,fontWeight:300,color:tr.total>=0?c.mt:c.co}}),t("span",{style:{fontSize:12,color:c.td},children:"  added to returns"})]}),
-      t("div",{style:{fontSize:11,color:c.tm,lineHeight:1.45},children:`${tr.counted} of ${tr.months.length} month${tr.months.length===1?"":"s"} counted`+(tr.T.start?" · from "+riMonthLabel(tr.T.start):" · from the start")+(tr.pool&&loans.some(L=>tr.byLoan.get(L.id))?` · pool ${sg(tr.pool)}`:"")}),
+      t("div",{style:{fontSize:12,color:c.tm,lineHeight:1.45},children:`${tr.counted} of ${tr.months.length} month${tr.months.length===1?"":"s"} counted`+(tr.T.start?" · from "+riMonthLabel(tr.T.start):" · from the start")+(tr.pool&&loans.some(L=>tr.byLoan.get(L.id))?` · pool ${sg(tr.pool)}`:"")}),
       shown.length>0&&o("div",{className:"f",style:{gap:4,alignItems:"flex-end",height:62,marginTop:12},children:shown.map(x=>t("div",{key:x.mk,title:riMonthLabel(x.mk)+" "+sg(x.total),style:{flex:1,height:m?Math.max(3,Math.abs(x.total)/mx*58):3,background:x.total>=0?c.mt:c.co,borderRadius:3,transition:"height .8s cubic-bezier(.2,.8,.2,1)",opacity:.9}}))}),
-      shown.length>1&&o("div",{className:"f jb",style:{fontSize:9.5,color:c.tm,marginTop:4,fontFamily:'var(--nf)'},children:[t("span",{children:riMonthLabel(shown[0].mk)}),t("span",{children:riMonthLabel(shown[shown.length-1].mk)})]})]})
+      shown.length>1&&o("div",{className:"f jb",style:{fontSize:12,color:c.tm,marginTop:4,fontFamily:'var(--nf)'},children:[t("span",{children:riMonthLabel(shown[0].mk)}),t("span",{children:riMonthLabel(shown[shown.length-1].mk)})]})]})
     :t("div",{key:"e",style:{fontSize:12.5,color:c.td,lineHeight:1.5,marginTop:6},children:"Made money trading with your loan funds? Log it as income in the “Trading profits” category, then choose the month it starts and which months count. It's added to your reinvestment returns."})
   ],{animation:RI_ANIM});
 }
@@ -200,7 +200,7 @@ function RiFormSheet({L,data,inv,onClose,onSave}){
   // What is typed so far, as a gain or loss in words (value + payouts − invested).
   const P0=parseFloat(f.invested)||0,paid0=iE?(inv.payouts||[]).reduce((a,p)=>a+(Number(p.amount)||0),0):0,cv0=f.current!==""?(parseFloat(f.current)||0):null,ev0=parseFloat(f.exit)||0;
   const pnl=P0>0&&(hasExit||cv0!=null||paid0>0||(f.type==="fd"&&rv))?riPnlNote(P0,hasExit?ev0:invCurrent({type:f.type,invested:P0,startDate:lnFromYMD(f.date),rate:rv,current:cv0}),paid0,hasExit,mkt,data.currency):null;
-  const hint=x=>t("div",{style:{fontSize:11,color:c.tm,marginTop:5,lineHeight:1.4},children:x});
+  const hint=x=>t("div",{style:{fontSize:12,color:c.tm,marginTop:5,lineHeight:1.4},children:x});
   const save=()=>{if(!ok)return;let cv=f.current!==""?parseFloat(f.current)||0:null;
     // Selling sets the holding's value to the exit value so My Investments shows the realised figure; clearing the exit restores the last known value.
     const ev=hasExit?parseFloat(f.exit)||0:null;
@@ -211,20 +211,20 @@ function RiFormSheet({L,data,inv,onClose,onSave}){
     onSave(patch)};
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(iE?"Edit reinvestment":"Add reinvestment",`Money from ${L.lender||"this loan"} put into an investment. It also shows in My Investments.`),
-    lnLbl("TYPE"),t("div",{className:"f fw",style:{gap:6},children:INV_TYPES.map(x=>t("button",{key:x.id,onClick:()=>set("type",x.id),className:"act95 tr",style:{padding:"7px 12px",borderRadius:999,fontSize:12,background:f.type===x.id?c.sf3:"transparent",border:`1px solid ${f.type===x.id?x.color:c.brs}`,color:f.type===x.id?c.tx:c.td},children:x.emoji+" "+x.label}))}),
-    lnLbl("NAME (E.G., SGB 2026 SERIES I, BANK FD)"),t("input",{value:f.name,autoFocus:!iE,onChange:e=>set("name",e.target.value),style:lnInp()}),
-    lnLbl("AMOUNT INVESTED ("+data.currency+")"),num("invested","0"),
-    lnLbl(mkt?"BUY DATE":"DATE INVESTED"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
-    !mkt&&lnLbl("EXPECTED RETURN % YEARLY (OPTIONAL)"),!mkt&&t(SgnInp,{value:f.rate,onChange:v=>set("rate",v),placeholder:"e.g. 8",style:lnInp()}),
-    !mkt&&(rateBad?t("div",{style:{fontSize:11.5,color:c.ro,marginTop:5,lineHeight:1.4},children:"A yearly return can't be below −100%."}):hint(rv!=null&&rv<0?`Recorded as losing ${Math.abs(rv)}% a year. Tap “− Loss” to switch it back to a gain.`:`${L.lender||"The loan"} charges ${riPct(lnCurRate(L))} a year. Losing money on this one? Tap “+ Gain” to switch it to a loss.`)),
-    !hasExit&&lnLbl(mkt?"CURRENT MARKET VALUE (OPTIONAL)":"CURRENT VALUE (OPTIONAL)"),!hasExit&&num("current",f.type==="fd"?"Leave empty to grow at the expected rate":"Leave empty if unchanged"),
+    lnLbl("Type"),t("div",{className:"f fw",style:{gap:6},children:INV_TYPES.map(x=>t("button",{key:x.id,onClick:()=>set("type",x.id),className:"act95 tr",style:{padding:"7px 12px",borderRadius:999,fontSize:12,background:f.type===x.id?c.sf3:"transparent",border:`1px solid ${f.type===x.id?x.color:c.brs}`,color:f.type===x.id?c.tx:c.td},children:x.emoji+" "+x.label}))}),
+    lnLbl("Name (e.g., SGB 2026 series I, bank FD)"),t("input",{value:f.name,autoFocus:!iE,onChange:e=>set("name",e.target.value),style:lnInp()}),
+    lnLbl("Amount invested ("+data.currency+")"),num("invested","0"),
+    lnLbl(mkt?"Buy date":"Date invested"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
+    !mkt&&lnLbl("Expected return % yearly (optional)"),!mkt&&t(SgnInp,{value:f.rate,onChange:v=>set("rate",v),placeholder:"e.g. 8",style:lnInp()}),
+    !mkt&&(rateBad?t("div",{style:{fontSize:12,color:c.ro,marginTop:5,lineHeight:1.4},children:"A yearly return can't be below −100%."}):hint(rv!=null&&rv<0?`Recorded as losing ${Math.abs(rv)}% a year. Tap “− Loss” to switch it back to a gain.`:`${L.lender||"The loan"} charges ${riPct(lnCurRate(L))} a year. Losing money on this one? Tap “+ Gain” to switch it to a loss.`)),
+    !hasExit&&lnLbl(mkt?"Current market value (optional)":"Current value (optional)"),!hasExit&&num("current",f.type==="fd"?"Leave empty to grow at the expected rate":"Leave empty if unchanged"),
     !hasExit&&(pnl||hint("Worth less than you invested? Enter the lower value and it's recorded as a loss.")),
-    !mkt&&lnLbl("MATURITY DATE (OPTIONAL)"),!mkt&&t("input",{type:"date",value:f.maturity,onChange:e=>set("maturity",e.target.value),style:riDateInp()}),
-    !mkt&&lnLbl("PAYOUT FREQUENCY (FOR REMINDERS)"),!mkt&&t("div",{className:"f fw",style:{gap:6},children:RI_FREQ.map(([k,l])=>t("button",{key:k,onClick:()=>set("freq",k),className:"act95 tr",style:{padding:"7px 12px",borderRadius:999,fontSize:12,background:f.freq===k?c.sf3:"transparent",border:`1px solid ${f.freq===k?c.ac:c.brs}`,color:f.freq===k?c.tx:c.td},children:l}))}),
-    lnLbl(mkt?"SOLD FOR / EXIT VALUE (OPTIONAL)":"EXIT / REDEEMED VALUE (OPTIONAL)"),num("exit","Fill in once you sell to lock in the P&L"),
+    !mkt&&lnLbl("Maturity date (optional)"),!mkt&&t("input",{type:"date",value:f.maturity,onChange:e=>set("maturity",e.target.value),style:riDateInp()}),
+    !mkt&&lnLbl("Payout frequency (for reminders)"),!mkt&&t("div",{className:"f fw",style:{gap:6},children:RI_FREQ.map(([k,l])=>t("button",{key:k,onClick:()=>set("freq",k),className:"act95 tr",style:{padding:"7px 12px",borderRadius:999,fontSize:12,background:f.freq===k?c.sf3:"transparent",border:`1px solid ${f.freq===k?c.ac:c.brs}`,color:f.freq===k?c.tx:c.td},children:l}))}),
+    lnLbl(mkt?"Sold for / exit value (optional)":"Exit / redeemed value (optional)"),num("exit","Fill in once you sell to lock in the P&L"),
     hasExit&&pnl,
-    hasExit&&lnLbl(mkt?"SELL DATE":"EXIT DATE"),hasExit&&t("input",{type:"date",value:f.exitDate,onChange:e=>set("exitDate",e.target.value),style:riDateInp()}),
-    lnLbl("NOTE (OPTIONAL)"),t("input",{value:f.note,onChange:e=>set("note",e.target.value),style:lnInp()}),
+    hasExit&&lnLbl(mkt?"Sell date":"Exit date"),hasExit&&t("input",{type:"date",value:f.exitDate,onChange:e=>set("exitDate",e.target.value),style:riDateInp()}),
+    lnLbl("Note (optional)"),t("input",{value:f.note,onChange:e=>set("note",e.target.value),style:lnInp()}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn(iE?"Save":"Add",save,true,ok?null:{opacity:.5})]})
   ]})});
 }
@@ -235,13 +235,13 @@ function RiEntrySheet({data,inv,kind,entry,onClose,onSave,onDelete}){
   const ok=parseFloat(amt)>=(pay?0.01:0)&&amt!==""&&lnFromYMD(date);
   // A value below what was invested is a loss: say so as it's typed (value + payouts − invested).
   const P=Number(inv.invested)||0,paid=(inv.payouts||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),av=parseFloat(amt);
-  const gl=!pay&&(amt!==""&&isFinite(av)?riPnlNote(P,av,paid,false,riMarket(inv.type),data.currency):t("div",{style:{fontSize:11,color:c.tm,marginTop:5,lineHeight:1.4},children:`Worth less than the ${fm(P,data.currency)} you invested? Enter the lower value and it's recorded as a loss.`}));
+  const gl=!pay&&(amt!==""&&isFinite(av)?riPnlNote(P,av,paid,false,riMarket(inv.type),data.currency):t("div",{style:{fontSize:12,color:c.tm,marginTop:5,lineHeight:1.4},children:`Worth less than the ${fm(P,data.currency)} you invested? Enter the lower value and it's recorded as a loss.`}));
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(pay?(entry?"Edit payout":"Payout received"):(entry?"Edit value update":"Update value"),pay?"Interest, dividend, coupon or part redemption you received from "+inv.name+".":"What "+inv.name+" is worth on this date. The latest update is used as its current value."),
-    lnLbl((pay?"AMOUNT RECEIVED":"VALUE")+" ("+data.currency+")"),t("input",{value:amt,inputMode:"decimal",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
+    lnLbl((pay?"Amount received":"Value")+" ("+data.currency+")"),t("input",{value:amt,inputMode:"decimal",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
     gl,
-    lnLbl("DATE"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:riDateInp()}),
-    pay&&lnLbl("NOTE (OPTIONAL)"),pay&&t("input",{value:note,placeholder:"e.g., Half-yearly interest",onChange:e=>sNote(e.target.value),style:lnInp()}),
+    lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:riDateInp()}),
+    pay&&lnLbl("Note (optional)"),pay&&t("input",{value:note,placeholder:"e.g., Half-yearly interest",onChange:e=>sNote(e.target.value),style:lnInp()}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[entry?lnBtn("Delete",onDelete,false,{color:c.ro}):lnBtn("Cancel",onClose),lnBtn("Save",()=>{if(!ok)return;const d=lnFromYMD(date),a=parseFloat(amt);onSave(pay?{id:entry?entry.id:"rp_"+uid(),date:d,amount:a,note:note.trim()}:{id:entry?entry.id:"rv_"+uid(),date:d,value:a})},true,ok?null:{opacity:.5})]})
   ]})});
 }
@@ -250,11 +250,11 @@ function RiEntrySheet({data,inv,kind,entry,onClose,onSave,onDelete}){
 function RiDupCard({data,loanId,onOpen,onNotSame}){
   const list=riDupsOf(data,loanId),cur=data.currency;if(!list.length)return null;
   return o("div",{style:{padding:"14px 16px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12},children:[
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.2},children:"ALSO IN ZERODHA · COUNTED ONCE"}),
-    t("div",{style:{fontSize:11.5,color:c.td,margin:"4px 0 4px",lineHeight:1.45},children:`${list.length===1?"This holding is":"These holdings are"} in Zerodha Portfolio too, so ${list.length===1?"it is":"they are"} counted there, not added again.`}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Also in Zerodha · counted once"}),
+    t("div",{style:{fontSize:12,color:c.td,margin:"4px 0 4px",lineHeight:1.45},children:`${list.length===1?"This holding is":"These holdings are"} in Zerodha Portfolio too, so ${list.length===1?"it is":"they are"} counted there, not added again.`}),
     ...list.map(({inv,m})=>o("div",{key:inv.id,className:"f ia jb",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
-      o("button",{onClick:onOpen?()=>onOpen(inv):undefined,className:"tl minw0 act98",style:{flex:1,background:"transparent",border:"none",padding:0,color:"inherit",textAlign:"left"},children:[t("div",{className:"tru",style:{fontSize:13.5,fontWeight:600,color:c.tx},children:inv.name}),t("div",{className:"tru",style:{fontSize:11,color:c.tm,marginTop:2},children:fs(+inv.invested||0,cur)+" · same as "+m.label+(m.how==="hand"?" (linked by you)":"")})]}),
-      onNotSame&&t("button",{onClick:()=>onNotSame(inv),className:"act95 trt",style:{flexShrink:0,padding:"6px 10px",borderRadius:999,background:"transparent",border:`1px solid ${c.brs}`,color:c.td,fontSize:11.5},children:"Not the same"})]}))]});
+      o("button",{onClick:onOpen?()=>onOpen(inv):undefined,className:"tl minw0 act98",style:{flex:1,background:"transparent",border:"none",padding:0,color:"inherit",textAlign:"left"},children:[t("div",{className:"tru",style:{fontSize:13.5,fontWeight:600,color:c.tx},children:inv.name}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:fs(+inv.invested||0,cur)+" · same as "+m.label+(m.how==="hand"?" (linked by you)":"")})]}),
+      onNotSame&&t("button",{onClick:()=>onNotSame(inv),className:"act95 trt",style:{flexShrink:0,padding:"6px 10px",borderRadius:999,background:"transparent",border:`1px solid ${c.brs}`,color:c.td,fontSize:12},children:"Not the same"})]}))]});
 }
 // On a reinvestment: link it to (or unlink it from) the same holding in Zerodha.
 function RiZjLink({data,inv,onSet}){
@@ -281,15 +281,15 @@ function RiDetailSheet({L,data,inv,onClose,onAct,onSet}){
     o("div",{style:{background:(good?c.mt:c.co)+"18",border:`1px solid ${(good?c.mt:c.co)}55`,borderRadius:12,padding:"12px 14px",marginBottom:12},children:[
       t("div",{style:{fontSize:12,color:c.td},children:good?"Ahead of the loan by":"Behind the loan by"}),
       t("div",{style:{fontFamily:'var(--nf)',fontSize:24,color:good?c.mt:c.co,marginTop:2},children:fm(Math.abs(s.net),cur)}),
-      t("div",{style:{fontSize:11,color:c.tm,marginTop:2},children:`${pl} ${riSigned(s.ret,cur)}${s.pnlPct!=null?" ("+(s.pnlPct>=0?"+":"−")+Math.abs(s.pnlPct).toFixed(1)+"%)":""} minus ${fm(s.cost,cur)} the loan charges for ${fm(s.P,cur)} over ${s.yrs<1?Math.max(0,Math.round(s.yrs*12))+" mo":s.yrs.toFixed(1)+" yrs"}`})]}),
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:`${pl} ${riSigned(s.ret,cur)}${s.pnlPct!=null?" ("+(s.pnlPct>=0?"+":"−")+Math.abs(s.pnlPct).toFixed(1)+"%)":""} minus ${fm(s.cost,cur)} the loan charges for ${fm(s.P,cur)} over ${s.yrs<1?Math.max(0,Math.round(s.yrs*12))+" mo":s.yrs.toFixed(1)+" yrs"}`})]}),
     riRateBars(s.annual,lnCurRate(L)),
-    !mkt&&inv.rate!=null&&t("div",{style:{fontSize:11.5,color:c.tm,margin:"-2px 0 8px"},children:`Expected ${riPct(inv.rate)} / yr`+(s.annual!=null?` · actual ${riPct(s.annual)}`:"")}),
+    !mkt&&inv.rate!=null&&t("div",{style:{fontSize:12,color:c.tm,margin:"-2px 0 8px"},children:`Expected ${riPct(inv.rate)} / yr`+(s.annual!=null?` · actual ${riPct(s.annual)}`:"")}),
     kv(mkt?"Buy value":"Invested",fm(s.P,cur)),kv(s.closed?(mkt?"Exit (sell) value":"Exit value"):"Current value",fm(s.value,cur)),kv(mkt?"Dividends received":"Payouts received",fm(s.payouts,cur),c.mt),kv(pl,riSigned(s.ret,cur)+(s.pnlPct!=null?" · "+(s.pnlPct>=0?"+":"−")+Math.abs(s.pnlPct).toFixed(1)+"%":""),s.ret>=0?c.mt:c.co),kv("Loan cost for this money",fm(s.cost,cur),c.gd),
     o("div",{className:"f",style:{gap:8,marginTop:14},children:[act(mkt?"+ Dividend":"+ Payout",()=>onAct("pay"),true),!s.closed&&act("Update value",()=>onAct("val"))]}),
     o("div",{className:"f",style:{gap:8,marginTop:8},children:[act("✏️ Edit",()=>onAct("edit")),act("Remove",()=>onAct("del"),false)]}),
     t(RiZjLink,{data,inv,onSet}),
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1,margin:"18px 0 4px"},children:"HISTORY · TAP AN ENTRY TO EDIT"}),
-    ...hist.map((h,i)=>t("button",{key:h.k+(h.e?h.e.id:i),onClick:()=>h.e&&onAct(h.k==="pay"?"pay":"val",h.e),className:"w100 f ia jb act99 trt",style:{padding:"9px 0",background:"transparent",border:"none",borderBottom:`1px solid ${c.brs}`,color:"inherit",textAlign:"left",gap:10},children:[o("div",{className:"tl minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:h.l}),t("div",{style:{fontSize:11,color:c.tm},children:lnFmtD(h.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:h.col,flexShrink:0},children:h.v})]}))
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,margin:"18px 0 4px"},children:"History · tap an entry to edit"}),
+    ...hist.map((h,i)=>t("button",{key:h.k+(h.e?h.e.id:i),onClick:()=>h.e&&onAct(h.k==="pay"?"pay":"val",h.e),className:"w100 f ia jb act99 trt",style:{padding:"9px 0",background:"transparent",border:"none",borderBottom:`1px solid ${c.brs}`,color:"inherit",textAlign:"left",gap:10},children:[o("div",{className:"tl minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:h.l}),t("div",{style:{fontSize:12,color:c.tm},children:lnFmtD(h.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:h.col,flexShrink:0},children:h.v})]}))
   ]})});
 }
 function RiLinkSheet({L,data,onClose,onLink}){
@@ -313,7 +313,7 @@ function riSummaryCard(sm,cur,onTap,onFlow){
       t("div",{style:{height:6,borderRadius:3,background:c.sf2,overflow:"hidden",marginBottom:8},children:t("div",{style:{width:sm.deployed+"%",height:"100%",background:c.ac}})}),
       onFlow&&sm.deployed<99.5&&t("button",{onClick:onFlow,className:"act95 trt",style:{background:"transparent",border:"none",color:c.ac,fontSize:12,padding:"0 0 8px"},children:`Where did the other ${Math.max(0,100-Math.round(sm.deployed))}% go? ›`})]}),
     kv("Current value",fm(sm.value,cur)),kv("Payouts received",fm(sm.payouts,cur),c.mt),sm.trade!==0&&kv("Trading profit",riSigned(sm.trade,cur),sm.trade>=0?c.mt:c.co),kv("Total return",riSigned(sm.ret,cur),sm.ret>=0?c.mt:c.co),kv("Loan interest so far",fm(sm.cost,cur),c.gd),
-    t("div",{key:"n",style:{fontSize:10.5,color:c.tm,marginTop:8,lineHeight:1.45},children:"Return = current value + payouts + trading profit − invested. Loan interest = interest on EMIs due up to today plus charges."}),
+    t("div",{key:"n",style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.45},children:"Return = current value + payouts + trading profit − invested. Loan interest = interest on EMIs due up to today plus charges."}),
     onTap&&t("button",{key:"go",onClick:onTap,className:"w100 act95 trt",style:{marginTop:10,background:"transparent",border:"none",color:c.ac,fontSize:13,padding:"4px 0"},children:"See each reinvestment ›"})
   ]);
 }

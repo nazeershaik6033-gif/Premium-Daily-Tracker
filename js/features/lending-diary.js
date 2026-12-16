@@ -2,7 +2,7 @@
 function Avatar({photo,name,size=40,radius=11,fontSize}){
   const getSrc=usePhotoSrc(photo?[photo]:[]);
   const src=photo?getSrc(photo):null;
-  return src?t("img",{src,alt:"",style:{width:size,height:size,borderRadius:radius,objectFit:"cover",flexShrink:0,border:`1px solid ${c.brs}`}}):t("div",{style:{width:size,height:size,borderRadius:radius,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:fontSize||size*0.4,fontWeight:600,color:c.td,flexShrink:0},children:(name||"?").slice(0,1).toUpperCase()});
+  return src?t("img",{src,alt:"",style:{width:size,height:size,borderRadius:radius,objectFit:"cover",flexShrink:0,border:`1px solid ${c.brs}`}}):t("div",{style:{width:size,height:size,borderRadius:radius,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:fontSize||size*0.4,fontWeight:600,color:c.td,flexShrink:0},children:(name||"?").slice(0,1)});
 }
 function PhotoThumb({photos,size=38,onClick}){
   const getSrc=usePhotoSrc(photos||[]);
@@ -11,7 +11,7 @@ function PhotoThumb({photos,size=38,onClick}){
   const src=getSrc(first);
   return o("div",{onClick,style:{position:"relative",width:size,height:size,borderRadius:8,flexShrink:0,cursor:"pointer"},children:[
     src?t("img",{src,alt:"",style:{width:"100%",height:"100%",borderRadius:8,objectFit:"cover",border:`1px solid ${c.brs}`}}):t("div",{style:{width:"100%",height:"100%",borderRadius:8,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*0.4},children:"📷"}),
-    photos.length>1&&t("div",{style:{position:"absolute",bottom:-2,right:-2,background:c.ac,color:(c.onAc||"#0a0a0a"),fontSize:8.5,fontWeight:700,borderRadius:999,padding:"1px 4px",fontFamily:'var(--nf)',border:`1px solid ${c.bg}`},children:"+"+(photos.length-1)})
+    photos.length>1&&t("div",{style:{position:"absolute",bottom:-2,right:-2,background:c.ac,color:(c.onAc||"#0a0a0a"),fontSize:12,fontWeight:700,borderRadius:999,padding:"1px 4px",fontFamily:'var(--nf)',border:`1px solid ${c.bg}`},children:"+"+(photos.length-1)})
   ]})
 }
 function GalleryViewer({photos,idx,onClose,onNav}){
@@ -86,8 +86,8 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
       o("div",{className:"minw0",children:[
         t("div",{className:"tru",style:{fontSize:15,fontWeight:600,color:c.tx},children:p.name}),
         o("div",{className:"f ia",style:{gap:6,marginTop:2},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:11,color:bl.col},children:bl.txt}),
-          p.dueDate&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:od?c.co:c.tm},children:"· "+(od?"⚠ ":"")+dueLabel(p)})
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:bl.col},children:bl.txt}),
+          p.dueDate&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:od?c.co:c.tm},children:"· "+(od?"⚠ ":"")+dueLabel(p)})
         ]})
       ]})
     ]}),
@@ -111,32 +111,32 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
         t("button",{onClick:()=>sDelP(selP),style:{background:"transparent",border:"none",color:c.tm,display:"flex",padding:6},children:t(Trash2,{size:15})})
       ]})}),
       o("div",{style:{background:`linear-gradient(135deg,${(b<-0.005?c.co:c.mt)}1f 0%,${c.sfg} 60%)`,borderRadius:20,border:`1px solid ${od?c.co:c.brs}`,padding:18,marginBottom:14},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.5},children:b<-0.005?"YOU OWE":"OWES YOU"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:b<-0.005?"You owe":"Owes you"}),
         t("div",{style:{fontFamily:"var(--nf)",fontSize:34,fontWeight:300,marginTop:4,color:bl.col,letterSpacing:-1,lineHeight:1},children:fm(Math.abs(b),currency)}),
         o("div",{className:"f ia",style:{gap:8,marginTop:10,flexWrap:"wrap"},children:[
-          selP.dueDate&&t(Pl,{col:od?c.co:c.td,children:(od?"⚠ ":"")+dueLabel(selP).toUpperCase()}),
-          selP.note&&t("div",{style:{fontSize:11,color:c.td},children:selP.note})
+          selP.dueDate&&t(Pl,{col:od?c.co:c.td,children:(od?"⚠ ":"")+dueLabel(selP)}),
+          selP.note&&t("div",{style:{fontSize:12,color:c.td},children:selP.note})
         ]})
       ]}),
       o("div",{style:{marginBottom:16},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1.2,marginBottom:8},children:"LENDING · THEY OWE YOU"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Lending · they owe you"}),
         o("div",{className:"g g2",style:{gap:10,marginBottom:12},children:[
           t("button",{onClick:()=>openEntry(selP.id,"gave"),className:"act98 tr",style:{padding:"13px 0",background:c.co+"22",color:c.co,border:`1px solid ${c.co}55`,borderRadius:12,fontWeight:600,fontSize:13},children:"− Lent"}),
           t("button",{onClick:()=>openEntry(selP.id,"got"),className:"act98 tr",style:{padding:"13px 0",background:c.mt+"22",color:c.mt,border:`1px solid ${c.mt}55`,borderRadius:12,fontWeight:600,fontSize:13},children:"+ Received"})
         ]}),
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1.2,marginBottom:8},children:"BORROWING · YOU OWE THEM"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Borrowing · you owe them"}),
         o("div",{className:"g g2",style:{gap:10},children:[
           t("button",{onClick:()=>openEntry(selP.id,"borrow"),className:"act98 tr",style:{padding:"13px 0",background:c.mt+"22",color:c.mt,border:`1px solid ${c.mt}55`,borderRadius:12,fontWeight:600,fontSize:13},children:"+ Borrowed"}),
           t("button",{onClick:()=>openEntry(selP.id,"repaid"),className:"act98 tr",style:{padding:"13px 0",background:c.co+"22",color:c.co,border:`1px solid ${c.co}55`,borderRadius:12,fontWeight:600,fontSize:13},children:"− Repaid"})
         ]})
       ]}),
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.5,marginBottom:10},children:"HISTORY"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"History"}),
       (selP.entries||[]).length===0?t("div",{style:{fontSize:13,color:c.tm,textAlign:"center",padding:"24px 0",background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`},children:"No entries yet. Use the buttons above."}):t("div",{style:{display:"flex",flexDirection:"column",gap:8},children:[...(selP.entries||[])].sort((a,b2)=>b2.date-a.date).map(en=>o("div",{key:en.id,className:"f ia jb",style:{background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,padding:"12px 14px",gap:8},children:[
         o("div",{className:"f1 f ia minw0",style:{gap:10},children:[
           (en.photos&&en.photos.length>0)&&t(PhotoThumb,{photos:en.photos,size:38,onClick:()=>sGallery({photos:en.photos,idx:0})}),
           o("div",{className:"minw0",children:[
             t("div",{style:{fontSize:13,color:c.tx,fontWeight:500},children:kindLabel(en.kind)}),
-            t("div",{style:{fontSize:11,color:c.tm,marginTop:2},children:new Date(en.date).toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"})+(en.note?" · "+en.note:"")})
+            t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:new Date(en.date).toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"})+(en.note?" · "+en.note:"")})
           ]})
         ]}),
         o("div",{className:"f ia",style:{gap:2,flexShrink:0},children:[
@@ -155,23 +155,23 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
         // with no grouping is exactly the kind of thing that's easy to get wrong, especially
         // when re-selecting a kind while editing an entry you didn't create moments ago.
         o("div",{style:{marginBottom:12},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1.2,marginBottom:6},children:"LENDING · THEY OWE YOU"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Lending · they owe you"}),
           o("div",{className:"g g2",style:{gap:8,marginBottom:10},children:[["gave","Lent (−)",c.co],["got","Received (+)",c.mt]].map(([k,lbl,col])=>t("button",{key:k,onClick:()=>sEKind(k),className:"act95 tr",style:{padding:"11px 0",background:eKind===k?col+"22":c.sf2,color:eKind===k?col:c.td,border:`1px solid ${eKind===k?col:c.brs}`,borderRadius:10,fontSize:13,fontWeight:600},children:lbl}))}),
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1.2,marginBottom:6},children:"BORROWING · YOU OWE THEM"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Borrowing · you owe them"}),
           o("div",{className:"g g2",style:{gap:8},children:[["borrow","Borrowed (+)",c.mt],["repaid","Repaid (−)",c.co]].map(([k,lbl,col])=>t("button",{key:k,onClick:()=>sEKind(k),className:"act95 tr",style:{padding:"11px 0",background:eKind===k?col+"22":c.sf2,color:eKind===k?col:c.td,border:`1px solid ${eKind===k?col:c.brs}`,borderRadius:10,fontSize:13,fontWeight:600},children:lbl}))}),
         ]}),
-        t("div",{style:{fontSize:11,color:c.tm,textAlign:"center",marginBottom:14,lineHeight:1.5},children:eKind==="gave"?"Money you lent / paid them → increases what they owe you":eKind==="got"?"Money they paid back → decreases what they owe you":eKind==="borrow"?"Money you borrowed from them → increases what you owe them":"Money you paid back to them → decreases what you owe them"}),
+        t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",marginBottom:14,lineHeight:1.5},children:eKind==="gave"?"Money you lent / paid them → increases what they owe you":eKind==="got"?"Money they paid back → decreases what they owe you":eKind==="borrow"?"Money you borrowed from them → increases what you owe them":"Money you paid back to them → decreases what you owe them"}),
         o("div",{style:{marginBottom:14,textAlign:"center"},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"AMOUNT"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Amount"}),
           o("div",{className:"f ib jc",style:{gap:4},children:[
             t("span",{style:{fontFamily:'var(--nf)',fontSize:20,color:c.td},children:currency}),
             t("input",{type:"text",inputMode:"decimal",value:eAmt,onChange:e=>sEAmt(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0.00",style:{fontFamily:'var(--nf)',fontSize:38,fontWeight:300,background:"transparent",border:"none",outline:"none",color:c.tx,textAlign:"center",width:"60%",letterSpacing:-1,caretColor:c.ac}})
           ]})
         ]}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:eNote,onChange:sENote,placeholder:"e.g., lunch, cash"})}),
-        o("div",{style:{marginBottom:16},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,display:"block",marginBottom:6},children:"DATE"}),t("input",{type:"date",value:eDate,max:today(),onChange:e=>sEDate(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+        o("div",{style:{marginBottom:16},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Date"}),t("input",{type:"date",value:eDate,max:today(),onChange:e=>sEDate(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
         o("div",{style:{marginBottom:18},children:[
-          o("div",{className:"f jb",style:{marginBottom:6,fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1},children:[t("span",{children:"PROOF PHOTOS (OPTIONAL)"}),t("span",{children:ePhotos.length>0&&`${ePhotos.length} attached`})]}),
+          o("div",{className:"f jb",style:{marginBottom:6,fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:[t("span",{children:"Proof photos (optional)"}),t("span",{children:ePhotos.length>0&&`${ePhotos.length} attached`})]}),
           t("input",{ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:e=>{addEntryPhotos(Array.from(e.target.files||[]));e.target.value=""}}),
           ePhotos.length===0?o("button",{onClick:()=>photoRef.current?.click(),className:"w100 f ia jc act98 trt",style:{gap:8,padding:"16px 0",border:`1px dashed ${c.br}`,borderRadius:12,color:c.td,fontSize:13,background:"transparent"},children:[t(Camera,{size:14})," Tap to add photo(s)"]}):t("div",{className:"f sx",style:{gap:8,paddingBottom:4,overflowX:"auto"},children:[...ePhotos.map((p,pi)=>o("div",{key:p.id,style:{flexShrink:0,position:"relative",width:80,height:80,borderRadius:10,overflow:"hidden",border:`1px solid ${c.brs}`},children:[entryPhotoSrc(p)?t("img",{src:entryPhotoSrc(p),alt:"",onClick:()=>sGallery({photos:ePhotos,idx:pi}),style:{width:"100%",height:"100%",objectFit:"cover",cursor:"pointer"}}):t("div",{style:{width:"100%",height:"100%",display:"flex",alignItems:"center",justifyContent:"center",background:c.sf2,fontSize:20},children:"📷"}),t("button",{onClick:()=>removeEntryPhoto(p.id),style:{position:"absolute",top:3,right:3,width:20,height:20,borderRadius:6,background:"rgba(0,0,0,.7)",border:"none",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff"},children:t(X,{size:11})})]})),t("button",{key:"add",onClick:()=>photoRef.current?.click(),className:"act95 trt",style:{flexShrink:0,width:80,height:80,borderRadius:10,border:`1px dashed ${c.br}`,background:"transparent",display:"flex",alignItems:"center",justifyContent:"center",color:c.tm},children:t(Plus,{size:20})})]})
         ]}),
@@ -187,7 +187,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
         ]}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Name",value:edName,onChange:sEdName,placeholder:"Name"})}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:edNote,onChange:sEdNote,placeholder:"e.g., colleague"})}),
-        o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,display:"block",marginBottom:6},children:"REMIND ME BY (OPTIONAL)"}),t("input",{type:"date",value:edDue,onChange:e=>sEdDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+        o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:edDue,onChange:e=>sEdDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
         t("button",{onClick:()=>{onUpdatePerson(editP.id,{name:edName,note:edNote,dueDate:edDue?new Date(edDue).getTime():null,photo:photoPayload(edPhoto)});sEditP(null)},className:"w100 act98 tr",style:{padding:"14px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:12,fontWeight:600,fontSize:15,border:"none"},children:"Save changes"})
       ]})}),
       delP&&t(Sht,{onClose:()=>sDelP(null),children:o(Fragment,{children:[
@@ -215,21 +215,21 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
     ledger.length===0?t(ES,{title:t("em",{children:"your diary is empty"}),subtitle:"Track who owes you and who you owe. Add a person, then log money you lend, borrow, or pay back — the running balance does the rest.",cta:"Add a person",onCta:()=>{sAddP(true);sPName("");sPNote("");sPDue("");sPPhoto(null)}}):o(Fragment,{children:[
       o("div",{className:"g g2",style:{gap:10,marginBottom:16},children:[
         o("div",{style:{background:`linear-gradient(135deg,${c.mt}1f 0%,${c.sfg} 60%)`,borderRadius:16,border:`1px solid ${c.brs}`,padding:16},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1.2},children:"OWED TO YOU"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Owed to you"}),
           t("div",{style:{fontFamily:"var(--nf)",fontSize:26,fontWeight:300,marginTop:4,color:c.mt,letterSpacing:-.5,lineHeight:1},children:fm(totOwed,currency)})
         ]}),
         o("div",{style:{background:`linear-gradient(135deg,${c.co}1f 0%,${c.sfg} 60%)`,borderRadius:16,border:`1px solid ${c.brs}`,padding:16},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1.2},children:"YOU OWE"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"You owe"}),
           t("div",{style:{fontFamily:"var(--nf)",fontSize:26,fontWeight:300,marginTop:4,color:c.co,letterSpacing:-.5,lineHeight:1},children:fm(totYouOwe,currency)})
         ]})
       ]}),
-      toSettle.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.5,marginBottom:8},children:`TO BE SETTLED · ${toSettle.length}`}),
+      toSettle.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:`To be settled · ${toSettle.length}`}),
       toSettle.length>0&&t("div",{style:{display:"flex",flexDirection:"column",gap:10,marginBottom:settledUp.length>0?22:0},children:toSettle.map(personRow)}),
       settledUp.length>0&&o(Fragment,{children:[
-        t("button",{onClick:()=>sSettledCollapsed(v=>!v),className:"act95 tr",style:{background:"transparent",border:"none",color:c.tm,fontFamily:'var(--nf)',fontSize:10,letterSpacing:1.5,marginBottom:8,padding:0,display:"flex",alignItems:"center",gap:6},children:`✓ SETTLED UP · ${settledUp.length} ${settledCollapsed?"▶":"▼"}`}),
+        t("button",{onClick:()=>sSettledCollapsed(v=>!v),className:"act95 tr",style:{background:"transparent",border:"none",color:c.tm,fontFamily:'var(--nf)',fontSize:12,marginBottom:8,padding:0,display:"flex",alignItems:"center",gap:6},children:`✓ Settled up · ${settledUp.length} ${settledCollapsed?"▶":"▼"}`}),
         !settledCollapsed&&t("div",{style:{display:"flex",flexDirection:"column",gap:10,opacity:.7},children:settledUp.map(personRow)}),
       ]}),
-      t("div",{style:{fontSize:11,color:c.tm,marginTop:14,lineHeight:1.5,textAlign:"center"},children:"Record-only — this diary doesn't change your account balances."})
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:14,lineHeight:1.5,textAlign:"center"},children:"Record-only — this diary doesn't change your account balances."})
     ]}),
     addP&&t(Sht,{onClose:()=>sAddP(false),children:o(Fragment,{children:[
       t("div",{style:{fontFamily:c.hf,fontSize:22,marginBottom:14},children:"Add a person"}),
@@ -242,7 +242,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
       ]}),
       o("div",{style:{marginBottom:14},children:t(FI,{label:"Name",value:pName,onChange:sPName,placeholder:"e.g., Rahul"})}),
       o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:pNote,onChange:sPNote,placeholder:"e.g., flatmate"})}),
-      o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,display:"block",marginBottom:6},children:"REMIND ME BY (OPTIONAL)"}),t("input",{type:"date",value:pDue,onChange:e=>sPDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+      o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:pDue,onChange:e=>sPDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
       t("button",{disabled:!pName.trim(),onClick:()=>{const id=onAddPerson({name:pName,note:pNote,dueDate:pDue?new Date(pDue).getTime():null,photo:photoPayload(pPhoto)});sAddP(false);sPPhoto(null);if(id)sSel(id)},className:"w100 act98 tr",style:{padding:"14px 0",background:pName.trim()?c.ac:c.sf2,color:pName.trim()?(c.onAc||"#0a0a0a"):c.tm,borderRadius:12,fontWeight:600,fontSize:15,border:"none"},children:"Add person"})
     ]})})
   ]});

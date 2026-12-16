@@ -145,7 +145,7 @@ function _dlBlob(blob,name){const url=URL.createObjectURL(blob);const a=document
 function exportTxnsImage(title,items,accounts,currency){
   const rows=_txnExportRows(items,accounts,currency);
   let total=0;for(const r of rows)total+=r.amount;
-  const fmt=n=>(currency||"")+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmt=n=>(currency||"")+Number(n||0).toLocaleString(numLoc(currency),{minimumFractionDigits:2,maximumFractionDigits:2});
   const W=720,PAD=28,ROWH=42,HEADH=124,FOOTH=56;
   const H=HEADH+Math.max(rows.length,1)*ROWH+FOOTH;
   const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -198,10 +198,10 @@ function MsgActions({text}){
   const[done,sDone]=useState(false);
   const copy=()=>{cpTxt(text);sDone(true);setTimeout(()=>sDone(false),1400)};
   const dl=()=>dlTxt("ai-response-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".txt",text);
-  const bs={background:"transparent",border:"none",color:c.tm,display:"flex",alignItems:"center",gap:4,padding:"2px 4px",fontSize:10.5,fontFamily:'var(--nf)',letterSpacing:.3,cursor:"pointer"};
+  const bs={background:"transparent",border:"none",color:c.tm,display:"flex",alignItems:"center",gap:4,padding:"2px 4px",fontSize:12,fontFamily:'var(--nf)',letterSpacing:.3,cursor:"pointer"};
   return o("div",{className:"f ia",style:{gap:10,marginTop:2,marginLeft:2},children:[
     t("button",{onClick:copy,style:{...bs,color:done?c.mt:c.tm},children:done?"✓ COPIED":"COPY"}),
-    t("button",{onClick:dl,style:bs,children:"DOWNLOAD"})
+    t("button",{onClick:dl,style:bs,children:"Download"})
   ]})
 }
 function exportCardTxns(card,txns,currency,label){const header=["Date","Merchant / Payee","Category","Type","Amount","Currency","Note"];const rows=[header];let spend=0,pay=0;for(const e of txns){const cat=co(e.category);const isPay=e.type==="card-payment"||e.type==="reimbursement";if(isPay)pay+=e.amount;else spend+=e.amount;rows.push([new Date(e.date).toLocaleDateString("en-CA")+(e.hasTime?" "+fmT(e.date):""),e.merchant||e.payee||cat.label||"",cat.label||e.category||"",e.type==="card-payment"?"payment":(e.type||"expense"),(isPay?-e.amount:e.amount).toFixed(2),e.currency||currency,e.note||""])}rows.push([]);rows.push(["","","","Total spend",spend.toFixed(2),currency,""]);rows.push(["","","","Total payments",(-pay).toFixed(2),currency,""]);const safe=(card.name||"card").replace(/[^a-zA-Z0-9]+/g,"_")+(label?"_"+label.replace(/[^a-zA-Z0-9]+/g,"_"):"");dlCSV(safe+".csv",rows)}

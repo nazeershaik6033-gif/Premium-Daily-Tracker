@@ -270,7 +270,7 @@ function bsBuildStmt(data,accountId,r,name){
 function BankStmtCard({data,onView}){
   const ss=data.bankStmts||[],open=ss.reduce((a,s)=>a+(s.rows||[]).filter(r=>r.st==="open").length,0);
   return t("button",{onClick:()=>onView&&onView("bankStmt"),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${open?c.ac+"55":c.brs}`,borderRadius:18,color:"inherit"},children:
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧾"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Bank Statement"}),t("div",{style:{fontSize:11.5,color:c.tm,marginTop:2},children:ss.length?`${ss.length} statement${ss.length===1?"":"s"}${open?` · ${open} line${open===1?"":"s"} to review`:" · all reviewed"}`:"Match your savings account statement, line by line"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]})});
+    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧾"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Bank Statement"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:ss.length?`${ss.length} statement${ss.length===1?"":"s"}${open?` · ${open} line${open===1?"":"s"} to review`:" · all reviewed"}`:"Match your savings account statement, line by line"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]})});
 }
 function BankStmt({data,persist,onClose,onTx,onView}){
   const ss=data.bankStmts||[];
@@ -287,7 +287,7 @@ function BankStmt({data,persist,onClose,onTx,onView}){
     ss.length===0?t("div",{style:{padding:"26px 0",textAlign:"center",color:c.tm,fontSize:13},children:"No statements yet."}):
     t("div",{children:ss.map(s=>{const a=acc(s.accountId),op=s.rows.filter(r=>r.st==="open").length,dn=s.rows.length-op;return t("button",{key:s.id,onClick:()=>sV({n:"review",id:s.id}),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginBottom:10,padding:14,background:c.sfg,border:`1px solid ${op?c.ac+"55":c.brs}`,borderRadius:14,color:"inherit"},children:[
       o("div",{className:"f ia jb",style:{gap:8},children:[t("span",{className:"tru",style:{fontSize:14.5,fontWeight:600,color:c.tx},children:(a?a.emoji+" "+a.name:"Account")+(s.bank?" · "+s.bank:"")}),t("span",{style:{fontSize:12,color:op?c.ac:c.mt,flexShrink:0},children:op?op+" to review":"✓ Done"})]}),
-      t("div",{style:{fontSize:11.5,color:c.tm,marginTop:4},children:(s.from?lnFmtD(s.from)+" → "+lnFmtD(s.to):"")+" · "+s.rows.length+" lines · "+dn+" done"}),
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:4},children:(s.from?lnFmtD(s.from)+" → "+lnFmtD(s.to):"")+" · "+s.rows.length+" lines · "+dn+" done"}),
       t("div",{style:{height:5,borderRadius:999,background:c.sf2,marginTop:8,overflow:"hidden"},children:t("div",{style:{width:(s.rows.length?dn/s.rows.length*100:0)+"%",height:"100%",background:op?c.ac:c.mt}})})]})})})
   ]});
 }
@@ -323,16 +323,16 @@ function BsImport({data,onCancel,onDone}){
   return o("div",{style:{padding:"8px 20px 150px"},children:[
     o("div",{className:"f ia jb",style:{marginBottom:14},children:[t(BB,{onClick:onCancel}),t("div",{style:{fontFamily:c.hf,fontSize:22},children:"Import statement"}),t("div",{style:{width:38}})]}),
     accts.length===0?t("div",{style:{padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,fontSize:13,color:c.td,lineHeight:1.5},children:"Add your savings or current account first (Accounts → Add account), then import its statement here."}):o(Fragment,{children:[
-    lnLbl("WHICH ACCOUNT IS THIS STATEMENT FOR?"),
+    lnLbl("Which account is this statement for?"),
     t("div",{className:"f fw",style:{gap:6},children:accts.map(x=>t("button",{key:x.id,onClick:()=>sAccId(x.id),className:"act95 tr",style:{padding:"8px 12px",borderRadius:999,fontSize:13,background:accId===x.id?c.sf3:"transparent",border:`1px solid ${accId===x.id?c.ac:c.brs}`,color:accId===x.id?c.tx:c.td},children:(x.emoji||"🏦")+" "+x.name}))}),
-    lnLbl("STATEMENT FILE"),
+    lnLbl("Statement file"),
     o("div",{className:"f",style:{gap:10},children:[lnBtn("📄 PDF / Excel / CSV",()=>fileRef.current&&fileRef.current.click(),true),lnBtn("📷 Photos (AI)",()=>photoRef.current&&photoRef.current.click())]}),
     t("input",{ref:fileRef,type:"file",accept:".pdf,.xlsx,.xls,.csv,application/pdf",style:{display:"none"},onChange:onFile}),
     t("input",{ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:onPhotos}),
-    t("div",{style:{fontSize:11.5,color:c.tm,marginTop:8,lineHeight:1.5},children:"Works with SBI, HDFC, ICICI, Axis and IDFC FIRST statements, and most others with Date / Narration / Debit / Credit / Balance columns. The file is read on this phone and never uploaded. Photos are sent to your AI provider."}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:"Works with SBI, HDFC, ICICI, Axis and IDFC FIRST statements, and most others with Date / Narration / Debit / Credit / Balance columns. The file is read on this phone and never uploaded. Photos are sent to your AI provider."}),
     needPw&&o("div",{style:{marginTop:14,padding:14,background:c.sfg,border:`1px solid ${needPw.bad?c.ro+"88":c.ac+"55"}`,borderRadius:14},children:[
       t("div",{style:{fontSize:13.5,fontWeight:600,color:c.tx,marginBottom:4},children:needPw.bad?"Wrong password, try again":"🔒 This PDF is password-protected"}),
-      t("div",{style:{fontSize:11.5,color:c.tm,marginBottom:8,lineHeight:1.45},children:"Banks usually use part of your name and date of birth, or your customer ID. It's only used to open the file here."}),
+      t("div",{style:{fontSize:12,color:c.tm,marginBottom:8,lineHeight:1.45},children:"Banks usually use part of your name and date of birth, or your customer ID. It's only used to open the file here."}),
       t("input",{type:"password",value:pw,autoFocus:true,onChange:e=>sPw(e.target.value),onKeyDown:e=>{if(e.key==="Enter"&&pw)readPdf(needPw.name)},placeholder:"Statement password",style:lnInp()}),
       t("div",{className:"f",style:{marginTop:10},children:lnBtn("Open PDF",()=>pw&&readPdf(needPw.name),true,pw?undefined:{opacity:.45})})]}),
     busy&&t("div",{style:{marginTop:14,fontSize:13,color:c.td},children:"⏳ "+busy}),
@@ -341,8 +341,8 @@ function BsImport({data,onCancel,onDone}){
       t("div",{style:{fontSize:14.5,fontWeight:600,color:c.tx},children:(res.bank?res.bank+" · ":"")+res.tx.length+" transactions found"}),
       t("div",{style:{fontSize:12,color:c.td,marginTop:4},children:lnFmtD(Math.min(...res.tx.map(x=>x.date)))+" → "+lnFmtD(Math.max(...res.tx.map(x=>x.date)))}),
       o("div",{className:"f",style:{gap:10,marginTop:12},children:[giStat("MONEY OUT · "+dr.length,fm(sum(dr),data.currency),c.co),giStat("MONEY IN · "+cr.length,fm(sum(cr),data.currency),c.mt)]}),
-      res.closing!=null&&t("div",{style:{fontSize:11.5,color:c.tm,marginTop:8},children:"Closing balance on the statement: "+fm(res.closing,data.currency)}),
-      res.tx.some(x=>x.guess)&&t("div",{style:{fontSize:11.5,color:c.cr,marginTop:8,lineHeight:1.4},children:res.tx.filter(x=>x.guess).length+" line(s) had no clear debit/credit column and no balance to check against; they're marked as money out. You can flip them in the review."}),
+      res.closing!=null&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"Closing balance on the statement: "+fm(res.closing,data.currency)}),
+      res.tx.some(x=>x.guess)&&t("div",{style:{fontSize:12,color:c.cr,marginTop:8,lineHeight:1.4},children:res.tx.filter(x=>x.guess).length+" line(s) had no clear debit/credit column and no balance to check against; they're marked as money out. You can flip them in the review."}),
       t("div",{className:"f",style:{marginTop:14},children:lnBtn("Review "+res.tx.length+" lines →",()=>onDone(bsBuildStmt(data,accId,res,(a?a.name:"Account")+" · "+(res.name||"Statement"))),true)})]})
     ]})
   ]});
@@ -417,11 +417,11 @@ function BsReview({data,persist,st,onBack,onTx,onView,focusRow}){
   const rowEl=r=>{const k=BS_KINDS[r.kind]||BS_KINDS.spend,s=r.st==="open"&&!nope.has(r.id)?sugg[r.id]:null,zc=r.st==="open"&&ZJ_BANK_RE.test(r.nar)?zjFundCand(zjOf(data),r):null,isOpen=openRow===r.id,a=ACT[r.kind]||ACT.spend;
     return o("div",{key:r.id,"data-bsrow":r.st,"data-bsid":r.id,style:{padding:"12px 14px",borderBottom:`1px solid ${c.brs}`,opacity:r.st==="ignored"?.55:1},children:[
       o("button",{onClick:()=>sOpenRow(isOpen?null:r.id),className:"w100 act99",style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10,background:"transparent",border:"none",padding:0,color:"inherit",textAlign:"left"},children:[
-        o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:r.payee}),t("div",{style:{fontSize:11,color:c.tm,marginTop:2},children:lnFmtD(r.date)+(r.bal!=null?" · bal "+fs(r.bal,cur):"")})]}),
-        o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5,color:r.dir==="cr"?c.mt:c.tx},children:(r.dir==="cr"?"+ ":"− ")+fm(r.amount,cur)}),r.guess&&t("div",{style:{fontSize:10,color:c.cr},children:"direction guessed"})]})]}),
-      isOpen&&t("div",{style:{fontSize:11,color:c.td,marginTop:6,lineHeight:1.4,wordBreak:"break-word",fontFamily:"ui-monospace,Menlo,monospace"},children:r.nar}),
+        o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:r.payee}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:lnFmtD(r.date)+(r.bal!=null?" · bal "+fs(r.bal,cur):"")})]}),
+        o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5,color:r.dir==="cr"?c.mt:c.tx},children:(r.dir==="cr"?"+ ":"− ")+fm(r.amount,cur)}),r.guess&&t("div",{style:{fontSize:12,color:c.cr},children:"direction guessed"})]})]}),
+      isOpen&&t("div",{style:{fontSize:12,color:c.td,marginTop:6,lineHeight:1.4,wordBreak:"break-word",fontFamily:"ui-monospace,Menlo,monospace"},children:r.nar}),
       o("div",{className:"f ia fw",style:{gap:6,marginTop:8},children:[
-        t("button",{onClick:()=>r.st==="open"&&sSh({k:"kind",r}),className:"act95 tr",style:{padding:"4px 9px",borderRadius:999,fontSize:11,background:c.sf2,border:`1px solid ${c.brs}`,color:c.td},children:k.e+" "+k.l+(r.st==="open"?" ▾":"")}),
+        t("button",{onClick:()=>r.st==="open"&&sSh({k:"kind",r}),className:"act95 tr",style:{padding:"4px 9px",borderRadius:999,fontSize:12,background:c.sf2,border:`1px solid ${c.brs}`,color:c.td},children:k.e+" "+k.l+(r.st==="open"?" ▾":"")}),
         r.st==="open"&&isOpen&&small("⇅ Flip in/out",()=>flip(r))]}),
       r.st==="done"&&o("div",{className:"f ia jb",style:{gap:8,marginTop:8},children:[t("button",{onClick:()=>{if(r.how==="zfund"&&onView){_zjJump="funds";onView("zerodha");return}const e=r.eid&&byId[r.eid];if(e&&onTx)onTx(e)},className:"act99 tru",style:{background:"transparent",border:"none",padding:0,fontSize:12,color:c.mt,textAlign:"left",minWidth:0},children:"✓ "+doneText(r)}),r.how!=="dup"&&small("Undo",()=>undo(r))]}),
       r.st==="ignored"&&o("div",{className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Ignored"}),small("Undo",()=>save({[r.id]:{st:"open"}}))]}),
@@ -445,13 +445,13 @@ function BsReview({data,persist,st,onBack,onTx,onView,focusRow}){
       lastBal!=null&&appBal!=null&&(()=>{const diff=_r2(appBal-lastBal);return t("div",{style:{fontSize:12,color:Math.abs(diff)<0.01?c.mt:c.td,marginTop:10,lineHeight:1.5},children:Math.abs(diff)<0.01?`✓ App balance matches the statement (${fm(lastBal,cur)}) on ${lnFmtD(st.to)}.`:`Statement balance on ${lnFmtD(st.to)}: ${fm(lastBal,cur)} · in the app: ${fm(appBal,cur)} (${diff>0?"+":"−"}${fm(Math.abs(diff),cur)}).${nOpen?" Review the open lines first.":" Use Reconcile to correct the opening balance if it's still off."}`})})()]}),
     nSugg>0&&t("button",{onClick:confirmAll,className:"w100 act98 tr",style:{marginBottom:12,padding:"12px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),border:"none",borderRadius:12,fontWeight:700,fontSize:13.5},children:`✓ Confirm all ${nSugg} suggested match${nSugg===1?"":"es"}`}),
     o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,marginBottom:8},children:[chip("open","To review",nOpen),chip("done","Done",nDone),chip("ignored","Ignored",nIgn),chip("all","All")]}),
-    kinds.length>1&&t("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:6,marginBottom:6},children:[null,...kinds].map(k=>t("button",{key:k||"all",onClick:()=>sKf(k),className:"act95 tr",style:{padding:"5px 10px",borderRadius:999,fontSize:11.5,whiteSpace:"nowrap",background:kf===k?c.sf3:"transparent",border:`1px solid ${kf===k?c.ac:c.brs}`,color:kf===k?c.tx:c.td},children:k?BS_KINDS[k].e+" "+BS_KINDS[k].l+" · "+st.rows.filter(r=>r.kind===k&&(flt==="all"||r.st===flt)).length:"All types"}))}),
+    kinds.length>1&&t("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:6,marginBottom:6},children:[null,...kinds].map(k=>t("button",{key:k||"all",onClick:()=>sKf(k),className:"act95 tr",style:{padding:"5px 10px",borderRadius:999,fontSize:12,whiteSpace:"nowrap",background:kf===k?c.sf3:"transparent",border:`1px solid ${kf===k?c.ac:c.brs}`,color:kf===k?c.tx:c.td},children:k?BS_KINDS[k].e+" "+BS_KINDS[k].l+" · "+st.rows.filter(r=>r.kind===k&&(flt==="all"||r.st===flt)).length:"All types"}))}),
     rows.length===0?t("div",{style:{padding:"24px 0",textAlign:"center",color:c.tm,fontSize:13},children:flt==="open"?"🎉 Nothing left to review.":"Nothing here."}):
     t("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:rows.map(rowEl)}),
     notOnStmt.length>0&&o("div",{style:{marginTop:18},children:[
       t("button",{onClick:()=>sShowExtra(!showExtra),className:"w100 f ia jb act98 trt",style:{padding:"12px 14px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:showExtra?"14px 14px 0 0":14,color:c.tx,fontSize:13},children:[t("span",{children:"In the app, not on this statement · "+notOnStmt.length}),t("span",{style:{color:c.tm},children:showExtra?"▴":"▾"})]}),
-      showExtra&&o("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderTop:"none",borderRadius:"0 0 14px 14px",overflow:"hidden"},children:[t("div",{style:{fontSize:11.5,color:c.tm,padding:"8px 14px",lineHeight:1.4},children:"Logged against this account in the statement period, but no line matches. Maybe the wrong account, amount or date, or a duplicate. Tap one to fix it."}),
-        ...notOnStmt.map(e=>t("button",{key:e.id,onClick:()=>onTx&&onTx(e),className:"w100 f ia jb act98 trt",style:{gap:10,padding:"10px 14px",background:"transparent",border:"none",borderTop:`1px solid ${c.brs}`,color:"inherit",textAlign:"left"},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:e.merchant||e.payee||e.note||co(e.category).label}),t("div",{style:{fontSize:11,color:c.tm},children:lnFmtD(e.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:bsDirOf(e)==="cr"?c.mt:c.tx},children:(bsDirOf(e)==="cr"?"+ ":"− ")+fm(e.amount,cur)})]}))]})]}),
+      showExtra&&o("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderTop:"none",borderRadius:"0 0 14px 14px",overflow:"hidden"},children:[t("div",{style:{fontSize:12,color:c.tm,padding:"8px 14px",lineHeight:1.4},children:"Logged against this account in the statement period, but no line matches. Maybe the wrong account, amount or date, or a duplicate. Tap one to fix it."}),
+        ...notOnStmt.map(e=>t("button",{key:e.id,onClick:()=>onTx&&onTx(e),className:"w100 f ia jb act98 trt",style:{gap:10,padding:"10px 14px",background:"transparent",border:"none",borderTop:`1px solid ${c.brs}`,color:"inherit",textAlign:"left"},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:e.merchant||e.payee||e.note||co(e.category).label}),t("div",{style:{fontSize:12,color:c.tm},children:lnFmtD(e.date)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:bsDirOf(e)==="cr"?c.mt:c.tx},children:(bsDirOf(e)==="cr"?"+ ":"− ")+fm(e.amount,cur)})]}))]})]}),
     toast&&t("div",{style:{position:"fixed",left:"50%",transform:"translateX(-50%)",bottom:"calc(var(--nav-clear) + 10px)",zIndex:60,background:c.sfg,border:`1px solid ${c.ac}66`,borderRadius:999,padding:"9px 16px",fontSize:13,color:c.tx,boxShadow:"0 8px 24px rgba(0,0,0,.3)"},children:"✓ "+toast}),
     sheet
   ]});
@@ -469,26 +469,26 @@ function BsActSheet({data,st,r,mode,onClose,onMatch,onExpense,onIncome,onTransfe
     const list=(data.expenses||[]).filter(e=>!e.archived&&e.accountId===st.accountId&&bsDirOf(e)===r.dir&&!used.has(e.id)&&Math.abs(e.date-r.date)<=20*864e5&&(q?((e.merchant||"")+" "+(e.note||"")+" "+e.amount).toLowerCase().includes(q):Math.abs(e.amount-r.amount)<=Math.max(1,r.amount*0.1))).sort((a,b)=>Math.abs(a.amount-r.amount)-Math.abs(b.amount-r.amount)||Math.abs(a.date-r.date)-Math.abs(b.date-r.date)).slice(0,40);
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
       t("input",{value:f.q,onChange:e=>set("q",e.target.value),placeholder:"Search merchant, note or amount",style:lnInp()}),
-      t("div",{style:{fontSize:11,color:c.tm,margin:"6px 0 8px"},children:q?"Searching this account, ±20 days":"Same account, similar amount, ±20 days"}),
+      t("div",{style:{fontSize:12,color:c.tm,margin:"6px 0 8px"},children:q?"Searching this account, ±20 days":"Same account, similar amount, ±20 days"}),
       list.length===0?t("div",{style:{padding:"18px 0",textAlign:"center",fontSize:13,color:c.tm},children:"No entry fits. Add it instead."}):
-      t("div",{style:{maxHeight:"46vh",overflowY:"auto",border:`1px solid ${c.brs}`,borderRadius:12},children:list.map(e=>t("button",{key:e.id,onClick:()=>onMatch(e),className:"w100 f ia jb act98 trt",style:{gap:10,padding:"10px 12px",background:"transparent",border:"none",borderBottom:`1px solid ${c.brs}`,color:"inherit",textAlign:"left"},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:e.merchant||e.payee||e.note||co(e.category).label}),t("div",{style:{fontSize:11,color:c.tm},children:lnFmtD(e.date)+(Math.abs(e.amount-r.amount)>=0.01?" · differs by "+fm(Math.abs(e.amount-r.amount),cur):"")})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13},children:fm(e.amount,cur)})]}))}),
+      t("div",{style:{maxHeight:"46vh",overflowY:"auto",border:`1px solid ${c.brs}`,borderRadius:12},children:list.map(e=>t("button",{key:e.id,onClick:()=>onMatch(e),className:"w100 f ia jb act98 trt",style:{gap:10,padding:"10px 12px",background:"transparent",border:"none",borderBottom:`1px solid ${c.brs}`,color:"inherit",textAlign:"left"},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:e.merchant||e.payee||e.note||co(e.category).label}),t("div",{style:{fontSize:12,color:c.tm},children:lnFmtD(e.date)+(Math.abs(e.amount-r.amount)>=0.01?" · differs by "+fm(Math.abs(e.amount-r.amount),cur):"")})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13},children:fm(e.amount,cur)})]}))}),
       t("div",{className:"f",style:{marginTop:14},children:lnBtn("Cancel",onClose)})]})});
   }
   if(mode==="expense"||mode==="income"){
     const cats=mode==="income"?[...CI,...(data.customIncomeCategories||[])]:[...CE,...(data.customExpenseCategories||[])];
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
-      lnLbl(mode==="income"?"FROM":"MERCHANT"),t("input",{value:f.merchant,onChange:e=>set("merchant",e.target.value),style:lnInp()}),
-      lnLbl("CATEGORY"),t("select",{value:f.category,onChange:e=>set("category",e.target.value),style:lnInp(),children:cats.map(x=>t("option",{key:x.id,value:x.id,children:(x.emoji||"")+" "+x.label}))}),
-      lnLbl("NOTE (OPTIONAL)"),t("input",{value:f.note,onChange:e=>set("note",e.target.value),placeholder:"e.g. dinner with family",style:lnInp()}),
-      t("div",{style:{fontSize:11,color:c.tm,marginTop:8,lineHeight:1.4},children:`Logged on ${lnFmtD(r.date)} from your ${((data.accounts||[]).find(a=>a.id===st.accountId)||{}).name||"bank"} account.`}),
+      lnLbl(mode==="income"?"From":"Merchant"),t("input",{value:f.merchant,onChange:e=>set("merchant",e.target.value),style:lnInp()}),
+      lnLbl("Category"),t("select",{value:f.category,onChange:e=>set("category",e.target.value),style:lnInp(),children:cats.map(x=>t("option",{key:x.id,value:x.id,children:(x.emoji||"")+" "+x.label}))}),
+      lnLbl("Note (optional)"),t("input",{value:f.note,onChange:e=>set("note",e.target.value),placeholder:"e.g. dinner with family",style:lnInp()}),
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.4},children:`Logged on ${lnFmtD(r.date)} from your ${((data.accounts||[]).find(a=>a.id===st.accountId)||{}).name||"bank"} account.`}),
       foot(mode==="income"?"Add income":"Add expense",!!f.merchant.trim(),()=>(mode==="income"?onIncome:onExpense)({merchant:f.merchant.trim(),category:f.category,note:f.note.trim()}))]})});
   }
   if(mode==="transfer"){
     const accts=(data.accounts||[]).filter(a=>a.id!==st.accountId),cards=r.dir==="dr"?(data.cards||[]):[];
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
       t("div",{style:{fontSize:12,color:c.td,marginBottom:10,lineHeight:1.45},children:r.dir==="dr"?"Where did the money go? It won't count as spending.":"Which of your accounts did it come from? It won't count as income."}),
-      cards.length>0&&lnLbl("CREDIT CARD BILL"),cards.length>0&&t("div",{className:"f fw",style:{gap:6},children:cards.map(cd=>pill(f.dest==="card:"+cd.id,"💳 "+cd.name+(cd.last4?" ··"+cd.last4:""),()=>set("dest","card:"+cd.id),cd.id))}),
-      lnLbl(r.dir==="dr"?"TO ACCOUNT":"FROM ACCOUNT"),accts.length?t("div",{className:"f fw",style:{gap:6},children:accts.map(a=>pill(f.dest==="acc:"+a.id,(a.emoji||"🏦")+" "+a.name,()=>set("dest","acc:"+a.id),a.id))}):t("div",{style:{fontSize:12,color:c.tm},children:"No other accounts."}),
+      cards.length>0&&lnLbl("Credit card bill"),cards.length>0&&t("div",{className:"f fw",style:{gap:6},children:cards.map(cd=>pill(f.dest==="card:"+cd.id,"💳 "+cd.name+(cd.last4?" ··"+cd.last4:""),()=>set("dest","card:"+cd.id),cd.id))}),
+      lnLbl(r.dir==="dr"?"To account":"From account"),accts.length?t("div",{className:"f fw",style:{gap:6},children:accts.map(a=>pill(f.dest==="acc:"+a.id,(a.emoji||"🏦")+" "+a.name,()=>set("dest","acc:"+a.id),a.id))}):t("div",{style:{fontSize:12,color:c.tm},children:"No other accounts."}),
       foot("Save transfer",!!f.dest,()=>onTransfer(f.dest))]})});
   }
   if(mode==="emi"){
@@ -498,10 +498,10 @@ function BsActSheet({data,st,r,mode,onClose,onMatch,onExpense,onIncome,onTransfe
     const n=f.n!=null&&unpaid.some(x=>x.n===f.n)?f.n:(near?near.n:null),row=unpaid.find(x=>x.n===n);
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
       loans.length===0?o("div",{children:[t("div",{style:{fontSize:13,color:c.td,lineHeight:1.5,marginBottom:12},children:"No open EMI loans in Loan Tracker. Add the loan there first (Calculators → Loan Tracker), or log this line as an expense."}),lnBtn("Add as expense instead",()=>onSwitch("expense"),true,{flex:"none",width:"100%"})]}):o(Fragment,{children:[
-      lnLbl("WHICH LOAN?"),t("div",{className:"f fw",style:{gap:6},children:loans.map(x=>{const s2=loanState(x);return pill(L&&L.id===x.id,(x.lender||"Loan")+(x.purpose?" · "+x.purpose:"")+" · EMI "+fs(s2.next?s2.next.emi:0,cur),()=>{set("loanId",x.id);set("n",null)},x.id)})}),
-      L&&lnLbl("INSTALMENT"),L&&t("select",{value:n??"",onChange:e=>set("n",+e.target.value),style:lnInp(),children:unpaid.slice(0,60).map(x=>t("option",{key:x.n,value:x.n,children:`#${x.n} · due ${lnFmtD(x.due)} · ${fm(x.emi,cur)}`}))}),
-      row&&Math.abs(row.emi-r.amount)>0.01&&t("div",{style:{fontSize:11.5,color:c.td,marginTop:6,lineHeight:1.45},children:r.amount>row.emi?`The EMI is ${fm(row.emi,cur)}. The extra ${fm(r.amount-row.emi,cur)} is recorded as a part payment.`:`Less than the EMI of ${fm(row.emi,cur)}. The instalment is still marked paid with ${fm(r.amount,cur)}.`}),
-      L&&t("div",{style:{fontSize:11,color:c.tm,marginTop:8,lineHeight:1.4},children:"Also logs an expense (Bills · EMI) from this account, like paying it in Loan Tracker."}),
+      lnLbl("Which loan?"),t("div",{className:"f fw",style:{gap:6},children:loans.map(x=>{const s2=loanState(x);return pill(L&&L.id===x.id,(x.lender||"Loan")+(x.purpose?" · "+x.purpose:"")+" · EMI "+fs(s2.next?s2.next.emi:0,cur),()=>{set("loanId",x.id);set("n",null)},x.id)})}),
+      L&&lnLbl("Instalment"),L&&t("select",{value:n??"",onChange:e=>set("n",+e.target.value),style:lnInp(),children:unpaid.slice(0,60).map(x=>t("option",{key:x.n,value:x.n,children:`#${x.n} · due ${lnFmtD(x.due)} · ${fm(x.emi,cur)}`}))}),
+      row&&Math.abs(row.emi-r.amount)>0.01&&t("div",{style:{fontSize:12,color:c.td,marginTop:6,lineHeight:1.45},children:r.amount>row.emi?`The EMI is ${fm(row.emi,cur)}. The extra ${fm(r.amount-row.emi,cur)} is recorded as a part payment.`:`Less than the EMI of ${fm(row.emi,cur)}. The instalment is still marked paid with ${fm(r.amount,cur)}.`}),
+      L&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.4},children:"Also logs an expense (Bills · EMI) from this account, like paying it in Loan Tracker."}),
       foot("Log EMI",!!(L&&row),()=>onEmi({loanId:L.id,n}))]})]})});
   }
   if(mode==="loanin"){
@@ -509,14 +509,14 @@ function BsActSheet({data,st,r,mode,onClose,onMatch,onExpense,onIncome,onTransfe
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
       t("div",{style:{fontSize:12,color:c.td,marginBottom:10,lineHeight:1.45},children:"Money from a loan you took (disbursal), or a repayment from someone you lent to. It's recorded on this account but not counted as income."}),
       loans.length===0?t("div",{style:{fontSize:13,color:c.tm},children:"No loans in Loan Tracker yet."}):t("div",{className:"f fw",style:{gap:6},children:loans.map(x=>pill(f.loanId===x.id,(x.direction==="lent"?"🤝 Lent to ":"🏦 ")+(x.lender||"Loan")+(x.purpose?" · "+x.purpose:""),()=>set("loanId",x.id),x.id))}),
-      L&&L.direction==="lent"&&t("div",{style:{fontSize:11.5,color:c.td,marginTop:8},children:"The next instalment on this loan is marked received."}),
+      L&&L.direction==="lent"&&t("div",{style:{fontSize:12,color:c.td,marginTop:8},children:"The next instalment on this loan is marked received."}),
       foot("Save",!!L,()=>onLoanIn({loanId:L.id}))]})});
   }
   if(mode==="invest"){
     const invs=(data.investments||[]).filter(x=>x.exitValue==null);
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
-      lnLbl("ADD TO A HOLDING"),invs.length?t("div",{className:"f fw",style:{gap:6,maxHeight:"28vh",overflowY:"auto"},children:invs.map(x=>pill(f.invId===x.id,(x.emoji||invType(x.type).emoji)+" "+x.name,()=>set("invId",f.invId===x.id?null:x.id),x.id))}):t("div",{style:{fontSize:12,color:c.tm},children:"No holdings yet."}),
-      !f.invId&&o(Fragment,{children:[lnLbl("OR CREATE A NEW ONE"),t("input",{value:f.name,onChange:e=>set("name",e.target.value),placeholder:"e.g. Nifty 50 index fund",style:lnInp()}),
+      lnLbl("Add to a holding"),invs.length?t("div",{className:"f fw",style:{gap:6,maxHeight:"28vh",overflowY:"auto"},children:invs.map(x=>pill(f.invId===x.id,(x.emoji||invType(x.type).emoji)+" "+x.name,()=>set("invId",f.invId===x.id?null:x.id),x.id))}):t("div",{style:{fontSize:12,color:c.tm},children:"No holdings yet."}),
+      !f.invId&&o(Fragment,{children:[lnLbl("Or create a new one"),t("input",{value:f.name,onChange:e=>set("name",e.target.value),placeholder:"e.g. Nifty 50 index fund",style:lnInp()}),
         t("div",{className:"f fw",style:{gap:6,marginTop:8},children:INV_TYPES.map(x=>pill(f.type===x.id,x.emoji+" "+x.label,()=>set("type",x.id),x.id))})]}),
       lnToggle(f.log,()=>set("log",!f.log),"Also take it out of this account","A transfer out of the account, not counted as spending"),
       foot(f.invId?"Add to holding":"Create holding",!!(f.invId||f.name.trim()),()=>onInvest({invId:f.invId,name:f.name.trim(),type:f.type,log:f.log}))]})});
@@ -524,7 +524,7 @@ function BsActSheet({data,st,r,mode,onClose,onMatch,onExpense,onIncome,onTransfe
   if(mode==="payout"){
     const invs=data.investments||[];
     return t(Sht,{onClose,children:o(Fragment,{children:[head,
-      lnLbl("WHICH HOLDING PAID OUT?"),invs.length?t("div",{className:"f fw",style:{gap:6,maxHeight:"30vh",overflowY:"auto"},children:invs.map(x=>pill(f.invId===x.id,(x.emoji||invType(x.type).emoji)+" "+x.name,()=>set("invId",x.id),x.id))}):o("div",{children:[t("div",{style:{fontSize:12.5,color:c.tm,marginBottom:10},children:"No holdings yet. Add it as income instead."}),lnBtn("Add as income instead",()=>onSwitch("income"),true,{flex:"none",width:"100%"})]}),
+      lnLbl("Which holding paid out?"),invs.length?t("div",{className:"f fw",style:{gap:6,maxHeight:"30vh",overflowY:"auto"},children:invs.map(x=>pill(f.invId===x.id,(x.emoji||invType(x.type).emoji)+" "+x.name,()=>set("invId",x.id),x.id))}):o("div",{children:[t("div",{style:{fontSize:12.5,color:c.tm,marginBottom:10},children:"No holdings yet. Add it as income instead."}),lnBtn("Add as income instead",()=>onSwitch("income"),true,{flex:"none",width:"100%"})]}),
       invs.length>0&&lnToggle(f.log,()=>set("log",!f.log),"Also add to this account as income","Dividend / interest / redemption counted as income"),
       invs.length>0&&foot("Record payout",!!f.invId,()=>onPayout({invId:f.invId,log:f.log,category:/INT/i.test(r.nar)?"interest":"trading"}))]})});
   }

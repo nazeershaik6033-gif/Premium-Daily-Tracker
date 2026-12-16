@@ -74,28 +74,28 @@ function BudLineSheet({line,kind,secLabel,cur,monthLabel,value,auto,linkedIds,ca
   const activeIds=linkedIds.filter(cid=>catAmt(cid)!==0),idleIds=linkedIds.filter(cid=>catAmt(cid)===0);
   const catRow=cid=>{const cc=co(cid);return o("div",{key:cid,className:"f ia jb",style:{padding:"9px 0",borderBottom:`1px solid ${c.brs}`,gap:8},children:[t("span",{className:"tru",style:{fontSize:13.5,color:c.tx,flex:1,minWidth:0},children:(cc?cc.emoji+" "+cc.label:cid)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.td,flexShrink:0},children:fm(catAmt(cid),cur)}),t("button",{onClick:()=>onToggleLink(cid),"aria-label":"Unlink",className:"act90 trt",style:{background:"transparent",border:"none",color:c.tm,fontSize:16,padding:"0 4px"},children:"×"})]})};
   const eff=value!=null?value:(auto!=null?auto:0);
-  const mode=value!=null?"MANUAL":(linked?"AUTO":"NOT SET");
+  const mode=value!=null?"Manual":(linked?"Auto":"Not set");
   const modeCol=value!=null?c.gd:(linked?c.mt:c.tm);
   const dn=parseFloat(draft);
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(line.label,secLabel+" · "+monthLabel),
-    o("div",{className:"f ia jb",style:{padding:"12px 14px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:14},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:24,fontWeight:300,color:c.tx},children:fm(eff,cur)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:10,letterSpacing:1,color:modeCol,border:`1px solid ${modeCol}66`,borderRadius:999,padding:"3px 9px"},children:mode})]}),
-    value!=null&&auto!=null&&auto!==value&&t("div",{style:{fontSize:11.5,color:c.tm,marginTop:8},children:"Your categories add up to "+fm(auto,cur)+" this month, but your own amount is being used."}),
-    lnLbl("SET YOUR OWN AMOUNT"),
+    o("div",{className:"f ia jb",style:{padding:"12px 14px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:14},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:24,fontWeight:300,color:c.tx},children:fm(eff,cur)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:modeCol,border:`1px solid ${modeCol}66`,borderRadius:999,padding:"3px 9px"},children:mode})]}),
+    value!=null&&auto!=null&&auto!==value&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"Your categories add up to "+fm(auto,cur)+" this month, but your own amount is being used."}),
+    lnLbl("Set your own amount"),
     t("input",{value:draft,inputMode:"decimal",placeholder:linked?String(auto||0)+" (auto)":"0",onChange:e=>sDraft(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
     o("div",{className:"f",style:{gap:10,marginTop:12},children:[
       (value!=null)&&lnBtn(linked?"Back to auto":"Clear",()=>{onSetVal(null);sDraft("")},false),
       lnBtn("Save amount",()=>{if(draft===""){onSetVal(null)}else if(dn>=0){onSetVal(dn)}onClose()},true)]}),
-    lnLbl("LINKED CATEGORIES"),
-    t("div",{style:{fontSize:11.5,color:c.tm,lineHeight:1.5,marginBottom:8},children:linked?"This line adds up your transactions in these categories for the month, unless you type your own amount above. Categories with nothing this month are hidden.":"Link categories so this line fills itself from your transactions."}),
+    lnLbl("Linked categories"),
+    t("div",{style:{fontSize:12,color:c.tm,lineHeight:1.5,marginBottom:8},children:linked?"This line adds up your transactions in these categories for the month, unless you type your own amount above. Categories with nothing this month are hidden.":"Link categories so this line fills itself from your transactions."}),
     ...activeIds.map(catRow),
     linked&&activeIds.length===0&&t("div",{style:{fontSize:12,color:c.tm,padding:"8px 0"},children:"None of the linked categories have a transaction in "+monthLabel+"."}),
-    idleIds.length>0&&t("button",{onClick:()=>sShowZero(v=>!v),className:"act95 trt",style:{background:"transparent",border:"none",color:c.tm,fontSize:11.5,padding:"9px 0 2px",fontFamily:'var(--nf)'},children:(showZero?"Hide ":"Show ")+idleIds.length+" linked with no activity this month"}),
+    idleIds.length>0&&t("button",{onClick:()=>sShowZero(v=>!v),className:"act95 trt",style:{background:"transparent",border:"none",color:c.tm,fontSize:12,padding:"9px 0 2px",fontFamily:'var(--nf)'},children:(showZero?"Hide ":"Show ")+idleIds.length+" linked with no activity this month"}),
     ...(showZero?idleIds.map(catRow):[]),
     t("button",{onClick:()=>sPick(v=>!v),className:"w100 act95 trt",style:{marginTop:10,padding:"11px 0",background:"transparent",border:`1px solid ${c.brs}`,borderRadius:12,color:c.ac,fontSize:13},children:pick?"Done adding":"＋ Add categories"}),
     pick&&o("div",{style:{marginTop:10},children:[
       cats.length>9&&t("input",{value:q,onChange:e=>sQ(e.target.value),placeholder:"Search category…",style:{...lnInp(),marginBottom:8}}),
-      t("div",{className:"g g3",style:{gap:6},children:cats.filter(cc=>!q.trim()||cc.label.toLowerCase().includes(q.trim().toLowerCase())).map(cc=>{const on=linkedIds.includes(cc.id);return o("button",{key:cc.id,onClick:()=>onToggleLink(cc.id),className:"act95 trt",style:{padding:"9px 4px",background:on?c.ac+"26":c.sf2,border:`1px solid ${on?c.ac:c.brs}`,borderRadius:10,color:on?c.tx:c.td,fontSize:11.5,textAlign:"center"},children:[t("div",{style:{fontSize:17},children:cc.emoji}),t("div",{className:"tru",children:cc.label})]})})})]}),
+      t("div",{className:"g g3",style:{gap:6},children:cats.filter(cc=>!q.trim()||cc.label.toLowerCase().includes(q.trim().toLowerCase())).map(cc=>{const on=linkedIds.includes(cc.id);return o("button",{key:cc.id,onClick:()=>onToggleLink(cc.id),className:"act95 trt",style:{padding:"9px 4px",background:on?c.ac+"26":c.sf2,border:`1px solid ${on?c.ac:c.brs}`,borderRadius:10,color:on?c.tx:c.td,fontSize:12,textAlign:"center"},children:[t("div",{style:{fontSize:17},children:cc.emoji}),t("div",{className:"tru",children:cc.label})]})})})]}),
     o("div",{className:"f",style:{marginTop:18},children:lnBtn("Close",onClose)})
   ]})});
 }
@@ -108,9 +108,9 @@ function BudgetShell({mode,onOpen,onClose,cur,monthLabel,income,outTotal,leftout
     o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧮"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Monthly Budget"}),t("div",{style:{fontSize:12.5,color:c.tm,marginTop:2},children:monthLabel})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
     income>0&&t("div",{style:{height:6,borderRadius:3,background:c.sf2,margin:"14px 0 0",overflow:"hidden"},children:t("div",{style:{width:used+"%",height:"100%",background:over?c.ro:c.mt}})}),
     o("div",{className:"f",style:{gap:10,marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"INCOME"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(income,cur)})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"PLANNED"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(outTotal,cur)})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:over?"OVER":"LEFT"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:over?c.ro:c.mt,marginTop:3},children:fm(Math.abs(leftout),cur)})]})
+      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Income"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(income,cur)})]}),
+      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Planned"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fm(outTotal,cur)})]}),
+      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:over?"Over":"Left"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:over?c.ro:c.mt,marginTop:3},children:fm(Math.abs(leftout),cur)})]})
     ]})
   ]});
 }

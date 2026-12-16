@@ -4,7 +4,7 @@ const Logo=()=>ce("svg",{width:36,height:36,viewBox:"0 0 36 36",fill:"none",styl
   ce("path",{d:"M13 2 L19 8 L13 8 Z",fill:"#F59E0B",stroke:"#1a1a1a",strokeWidth:1.3,strokeLinejoin:"round"}),
   ce("line",{x1:4,y1:11,x2:14,y2:11,stroke:"#444",strokeWidth:.9}),
   ce("line",{x1:4,y1:14,x2:14,y2:14,stroke:"#444",strokeWidth:.9}),
-  ce("text",{x:"9",y:"21",textAnchor:"middle",fontSize:"8",fontWeight:"bold",fill:"#222",fontFamily:"sans-serif"},"₹"),
+  ce("text",{x:"9",y:"21",textAnchor:"middle",fontSize:"11",fontWeight:"bold",fill:"#222",fontFamily:"sans-serif"},"₹"),
   ce("rect",{x:16,y:10,width:19,height:23,rx:3,fill:"#4ade80",stroke:"#1a1a1a",strokeWidth:1.3}),
   ce("rect",{x:18,y:12,width:15,height:5.5,rx:1.5,fill:"#93c5fd"}),
   ce("rect",{x:18,y:20,width:4,height:3.2,rx:.8,fill:"#15803d"}),
@@ -19,17 +19,17 @@ const Logo=()=>ce("svg",{width:36,height:36,viewBox:"0 0 36 36",fill:"none",styl
   ce("text",{x:"9.5",y:"30.5",textAnchor:"middle",fontSize:"5",fontWeight:"bold",fill:"#78350f",fontFamily:"sans-serif"},"₹")
 );
 function AppHeader({onMenu,onSearch,onToggleTheme,isDark,theme,onHome,onThreads,onDiary,showPie,onWealth,onUndo,onRedo,canUndo,canRedo}){
-  const btnStyle={width:34,height:34,borderRadius:10,background:isDark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)",border:`1px solid ${isDark?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.10)"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0};
+  const btnStyle=c.aurora?{width:38,height:38,borderRadius:999,background:c.sfg,border:"none",boxShadow:cardSh(),display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}:{width:34,height:34,borderRadius:10,background:isDark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)",border:`1px solid ${isDark?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.10)"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0};
   const now=new Date();
-  const dayStr=now.toLocaleDateString("en-US",{weekday:"short"}).toUpperCase();
-  const dateStr=now.toLocaleDateString("en-US",{day:"numeric",month:"short"}).toUpperCase();
-  return t("div",{className:"fx f jc",style:{top:0,left:0,right:0,zIndex:55,background:c.bg,borderBottom:`1px solid ${theme==="navy"?"rgba(99,102,241,0.20)":isDark?"rgba(255,255,255,0.07)":"rgba(92,80,58,0.09)"}`,paddingTop:"max(env(safe-area-inset-top),var(--sat-fb,0px))"},children:o("div",{className:"f ia jb",style:{width:"100%",maxWidth:AW,padding:"8px 14px"},children:[
+  const dayStr=now.toLocaleDateString("en-US",{weekday:"short"});
+  const dateStr=now.toLocaleDateString("en-US",{day:"numeric",month:"short"});
+  return t("div",{className:"fx f jc",style:{top:0,left:0,right:0,zIndex:55,background:c.bg,borderBottom:c.aurora?"1px solid transparent":`1px solid ${theme==="navy"?"rgba(99,102,241,0.20)":isDark?"rgba(255,255,255,0.07)":"rgba(92,80,58,0.09)"}`,paddingTop:"max(env(safe-area-inset-top),var(--sat-fb,0px))"},children:o("div",{className:"f ia jb",style:{width:"100%",maxWidth:AW,padding:"8px 14px"},children:[
     t("button",{onClick:onMenu,className:"act90 trt",style:btnStyle,children:t(Menu,{size:18,color:c.tx})}),
     t("button",{onClick:onHome,className:"act90 trt f ia",style:{gap:8,background:"transparent",border:"none",color:"inherit",minWidth:0,flex:"0 1 auto",overflow:"hidden"},children:[
       t(Logo,{}),
       o("div",{style:{minWidth:0,textAlign:"left"},children:[
         t("div",{style:{fontFamily:c.hf,fontSize:"clamp(12.5px,3.7vw,15px)",fontWeight:600,lineHeight:1.1,color:c.tx,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",letterSpacing:-.1},children:"Expense Tracker Pro"}),
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,letterSpacing:1,color:c.td,lineHeight:1,marginTop:4,whiteSpace:"nowrap"},children:dayStr+" · "+dateStr})
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td,lineHeight:1,marginTop:4,whiteSpace:"nowrap"},children:dayStr+" · "+dateStr})
       ]})
     ]}),
     o("div",{className:"f ia",style:{gap:6},children:[
@@ -160,8 +160,8 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
                 children: "Expense Tracker Pro"
               }),
               t("div", {
-                style: { fontFamily: "var(--nf)", fontSize: 9, color: c.ac, letterSpacing: 1.5, marginTop: 2 },
-                children: "PREMIUM"
+                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac, marginTop: 2 },
+                children: "Premium"
               })
             ]
           }),
@@ -212,12 +212,11 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
                     t("div", {
                       style: {
                         fontFamily: "var(--nf)",
-                        fontSize: 8,
+                        fontSize: 12,
                         color: c.ac,
-                        letterSpacing: 1.5,
                         marginBottom: 1
                       },
-                      children: "ACTIVE PROFILE"
+                      children: "Active profile"
                     }),
                     t("div", {
                       className: "tru",
@@ -263,8 +262,8 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
             children: [
               t("span", { style: { fontSize: 20 }, children: "🛒" }),
               t("span", {
-                style: { fontFamily: "var(--nf)", fontSize: 8.5, color: c.mt, letterSpacing: 0.4 },
-                children: "GROCERIES"
+                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.mt, letterSpacing: 0.4 },
+                children: "Groceries"
               })
             ]
           }),
@@ -287,7 +286,7 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
             children: [
               t("span", { style: { fontSize: 20 }, children: "✨" }),
               t("span", {
-                style: { fontFamily: "var(--nf)", fontSize: 8.5, color: c.ac, letterSpacing: 0.4 },
+                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac, letterSpacing: 0.4 },
                 children: "AI"
               })
             ]
@@ -307,8 +306,8 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
             children: [
               t(Gear, { size: 20, color: c.td }),
               t("span", {
-                style: { fontFamily: "var(--nf)", fontSize: 8.5, color: c.td, letterSpacing: 0.4 },
-                children: "SETTINGS"
+                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.td, letterSpacing: 0.4 },
+                children: "Settings"
               })
             ]
           })
@@ -343,14 +342,14 @@ function Sidebar({data,onClose,onView,activeUser,onUpdateUser,focusSection}){
       style: { padding: i === 0 ? "4px 16px 6px" : "16px 16px 6px" },
       children: [
         t("div", {
-          style: { fontFamily: "var(--nf)", fontSize: 9.5, letterSpacing: 1.5, color: c.tm, fontWeight: 600 },
-          children: item.hdr.toUpperCase()
+          style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm, fontWeight: 600 },
+          children: item.hdr
         })
       ]
     });return o("div",{key:item.id,"data-item-idx":i,className:"f ia",style:{gap:0,opacity:editing&&dragIdx===i?0.5:1,background:editing&&overIdx===i&&dragIdx!==i?c.ac+"15":"transparent",transition:"background 0.15s"},children:[
   o("button",{onClick:()=>editing?null:go(item.id),className:"f1 f ia trc",style:{gap:12,padding:"11px 16px",background:"transparent",border:"none",cursor:editing?"default":"pointer"},children:[
     t("div",{style:{width:36,height:36,borderRadius:10,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:17,flexShrink:0,border:"none"},children:item.e}),
-    o("div",{className:"f1 tl",children:[t("div",{style:{fontSize:14,color:c.tx,fontWeight:400},children:item.l}),item.s&&t("div",{style:{fontSize:11,color:c.tm,marginTop:1},children:item.s})]}),
+    o("div",{className:"f1 tl",children:[t("div",{style:{fontSize:14,color:c.tx,fontWeight:400},children:item.l}),item.s&&t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:item.s})]}),
     !editing&&t(CR,{size:14,color:c.tm}),
   ]}),
   editing&&t("div",{"data-grip-idx":i,style:{paddingRight:12,paddingLeft:4,color:c.td,cursor:"grab",display:"flex",alignItems:"center",userSelect:"none",touchAction:"none"},children:t(GripV,{size:18})}),

@@ -149,7 +149,7 @@ async function cAPI(p){
     try{
       if(pc.fmt==="anthropic"){
         const r=await fetch(pc.url,{method:"POST",headers:{"Content-Type":"application/json","x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({...p,model}),signal:ac.signal});
-        if(!r.ok){const tx=await r.text();let m=`API error ${r.status}`;try{const j=JSON.parse(tx);if(j?.error?.message)m=j.error.message}catch{m+=": "+tx.slice(0,200)}const e=new Error(m);e.status=r.status;if(r.status===401)e.code="INVALID_KEY";if(r.status===429)e.code="RATE_LIMITED";if(r.status===403)e.code="FORBIDDEN";throw e}
+        if(!r.ok){const tx=await r.text();let m=`API error ${r.status}`;try{const j=JSON.parse(tx);if(j?.error?.message)m=j.error.message}catch{m+=": "+tx.slice(0,200)}const e=new Error(m);e.status=r.status;if(r.status===401)e.code="INVALID_KEY";if(r.status===429)e.code="RATE_LIMITED";if(r.status===403)e.code="Forbidden";throw e}
         return r.json();
       }
       const msgs=[];
@@ -163,7 +163,7 @@ async function cAPI(p){
       const isReasoner=/(^|\/)deepseek-r|r1|reason|o[134]-|qwq/i.test(model);
       const maxTok=isReasoner?Math.max(p.max_tokens||1024,6000):p.max_tokens;
       const r=await fetch(pc.url,{method:"POST",headers:hdrs,body:JSON.stringify({model,max_tokens:maxTok,messages:msgs}),signal:ac.signal});
-      if(!r.ok){const tx=await r.text();let m=`API error ${r.status}`;try{const j=JSON.parse(tx);if(j?.error?.message)m=j.error.message}catch{m+=": "+tx.slice(0,200)}if(/no endpoints|not a valid model|does not exist|model_not_found|no allowed providers/i.test(m))m+=` — set a different model for ${pc.name} in Settings → AI Assistant.`;const e=new Error(m);e.status=r.status;if(r.status===401)e.code="INVALID_KEY";if(r.status===429)e.code="RATE_LIMITED";if(r.status===403)e.code="FORBIDDEN";throw e}
+      if(!r.ok){const tx=await r.text();let m=`API error ${r.status}`;try{const j=JSON.parse(tx);if(j?.error?.message)m=j.error.message}catch{m+=": "+tx.slice(0,200)}if(/no endpoints|not a valid model|does not exist|model_not_found|no allowed providers/i.test(m))m+=` — set a different model for ${pc.name} in Settings → AI Assistant.`;const e=new Error(m);e.status=r.status;if(r.status===401)e.code="INVALID_KEY";if(r.status===429)e.code="RATE_LIMITED";if(r.status===403)e.code="Forbidden";throw e}
       const j=await r.json();
       return{content:[{type:"text",text:j.choices?.[0]?.message?.content||""}]};
     }catch(err){

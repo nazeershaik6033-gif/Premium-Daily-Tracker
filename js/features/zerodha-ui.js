@@ -1,8 +1,8 @@
 function ZerodhaCard({data,onView}){
   const zj=zjOf(data),cur=data.currency,has=zj.fills.length||zj.funds.length||zj.mf.length,S=has?zjSummary(zj):null;
   return t("button",{onClick:()=>onView&&onView("zerodha"),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:18,color:"inherit"},children:[
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"💹"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Zerodha Portfolio"}),t("div",{style:{fontSize:11.5,color:c.tm,marginTop:2},children:S?`${S.open.length} holding${S.open.length===1?"":"s"} · ${S.closed.length} closed trade${S.closed.length===1?"":"s"}`:"Funds added, investments and positional trades"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
-    S&&o("div",{className:"f",style:{gap:10,marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[giStat("CAPITAL",zjMoney(S.capital,cur)),giStat("INVESTED",zjMoney(S.cost+S.mfInv,cur)),giStat("RETURN",S.roc!=null?zjSign(S.total,cur):"Add funds",S.roc!=null?zjCol(S.total):c.tm)]})
+    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"💹"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Zerodha Portfolio"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:S?`${S.open.length} holding${S.open.length===1?"":"s"} · ${S.closed.length} closed trade${S.closed.length===1?"":"s"}`:"Funds added, investments and positional trades"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
+    S&&o("div",{className:"f",style:{gap:10,marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[giStat("Capital",zjMoney(S.capital,cur)),giStat("Invested",zjMoney(S.cost+S.mfInv,cur)),giStat("Return",S.roc!=null?zjSign(S.total,cur):"Add funds",S.roc!=null?zjCol(S.total):c.tm)]})
   ]});
 }
 // --- Zerodha Portfolio: filters, sort, group, saved views, bulk actions, export, AI (per tab) ---
@@ -107,27 +107,27 @@ function ZjFilterSheet({tab,f,setF,data,zj,onClose,onSave}){
   const chips=(list,isOn,onT)=>o("div",{className:"f fw",style:{gap:6},children:list.map(([v,l])=>riChip(isOn(v),l,()=>onT(v),String(v)))});
   const range=(l,a,b,ph)=>sec(l,o("div",{className:"f ia",style:{gap:8},children:[t("input",{value:f[a],inputMode:"decimal",placeholder:ph?ph[0]:"Min",onChange:e=>one(a,e.target.value.replace(/[^\d.\-]/g,"")),style:inp}),t("span",{style:{color:c.tm},children:"–"}),t("input",{value:f[b],inputMode:"decimal",placeholder:ph?ph[1]:"Max",onChange:e=>one(b,e.target.value.replace(/[^\d.\-]/g,"")),style:inp})]}));
   const loans=(data.loanTracker||[]).filter(L=>L.direction!=="lent").map(L=>[L.id,"🏦 "+(L.lender||"Loan")]);
-  const per=sec(tab==="holdings"?"BOUGHT":tab==="trades"?"SOLD":"DATE",o(Fragment,{children:[chips(ZJ_PER,v=>f.per===v,v=>one("per",v)),f.per==="custom"&&o("div",{className:"f ia",style:{gap:8,marginTop:8},children:[t("input",{type:"date",value:f.from,onChange:e=>one("from",e.target.value),style:riDateInp()}),t("input",{type:"date",value:f.to,onChange:e=>one("to",e.target.value),style:riDateInp()})]})]}));
-  const loanSec=sec("WHOSE MONEY",chips([["own","💰 Own money"],...loans],v=>(f.loans||[]).includes(v),v=>tog("loans",v)));
+  const per=sec(tab==="holdings"?"Bought":tab==="trades"?"Sold":"Date",o(Fragment,{children:[chips(ZJ_PER,v=>f.per===v,v=>one("per",v)),f.per==="custom"&&o("div",{className:"f ia",style:{gap:8,marginTop:8},children:[t("input",{type:"date",value:f.from,onChange:e=>one("from",e.target.value),style:riDateInp()}),t("input",{type:"date",value:f.to,onChange:e=>one("to",e.target.value),style:riDateInp()})]})]}));
+  const loanSec=sec("Whose money",chips([["own","💰 Own money"],...loans],v=>(f.loans||[]).includes(v),v=>tog("loans",v)));
   const body=tab==="holdings"?[
-      sec("TYPE",chips([["invest","Investments"],["swing","Positional"],["mf","Mutual funds"]],v=>f.types.includes(v),v=>tog("types",v))),
-      sec("PROFIT / LOSS",chips([["all","All"],["profit","In profit"],["loss","In loss"]],v=>f.pnl===v,v=>one("pnl",v))),
-      range("RETURN %","retMin","retMax",["e.g. -10","e.g. 20"]),
-      sec("POSITIONAL ALERTS",o(Fragment,{children:[chips(ZJ_ALERTS,v=>f.alerts.includes(v),v=>tog("alerts",v)),o("div",{className:"f ia",style:{gap:8,marginTop:8,fontSize:12,color:c.td},children:["“Near” means within",t("input",{value:f.near,inputMode:"decimal",onChange:e=>one("near",e.target.value.replace(/[^\d.]/g,"")),style:{...inp,width:64,flex:"none"}}),"%"]})]})),
-      range("DAYS HELD","daysMin","daysMax"),per,range("INVESTED ("+data.currency+")","invMin","invMax"),loanSec,
-      sec("SOURCE",chips([["tradebook","📄 Tradebook"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))]
+      sec("Type",chips([["invest","Investments"],["swing","Positional"],["mf","Mutual funds"]],v=>f.types.includes(v),v=>tog("types",v))),
+      sec("Profit / loss",chips([["all","All"],["profit","In profit"],["loss","In loss"]],v=>f.pnl===v,v=>one("pnl",v))),
+      range("Return %","retMin","retMax",["e.g. -10","e.g. 20"]),
+      sec("Positional alerts",o(Fragment,{children:[chips(ZJ_ALERTS,v=>f.alerts.includes(v),v=>tog("alerts",v)),o("div",{className:"f ia",style:{gap:8,marginTop:8,fontSize:12,color:c.td},children:["“Near” means within",t("input",{value:f.near,inputMode:"decimal",onChange:e=>one("near",e.target.value.replace(/[^\d.]/g,"")),style:{...inp,width:64,flex:"none"}}),"%"]})]})),
+      range("Days held","daysMin","daysMax"),per,range("Invested ("+data.currency+")","invMin","invMax"),loanSec,
+      sec("Source",chips([["tradebook","📄 Tradebook"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))]
     :tab==="trades"?[
-      sec("PROFIT / LOSS",chips([["all","All"],["profit","Winners"],["loss","Losers"]],v=>f.pnl===v,v=>one("pnl",v))),
-      range("RETURN %","retMin","retMax"),range("NET P&L ("+data.currency+")","amtMin","amtMax"),range("DAYS HELD","daysMin","daysMax"),per,
-      sec("TAGS",chips(ZJ_TAGS.map(x=>[x,x]),v=>f.tags.includes(v),v=>tog("tags",v))),
-      sec("MISTAKES",chips(ZJ_MISTAKES.map(x=>[x,"⚠ "+x]),v=>f.mistakes.includes(v),v=>tog("mistakes",v))),
+      sec("Profit / loss",chips([["all","All"],["profit","Winners"],["loss","Losers"]],v=>f.pnl===v,v=>one("pnl",v))),
+      range("Return %","retMin","retMax"),range("Net P&L ("+data.currency+")","amtMin","amtMax"),range("Days held","daysMin","daysMax"),per,
+      sec("Tags",chips(ZJ_TAGS.map(x=>[x,x]),v=>f.tags.includes(v),v=>tog("tags",v))),
+      sec("Mistakes",chips(ZJ_MISTAKES.map(x=>[x,"⚠ "+x]),v=>f.mistakes.includes(v),v=>tog("mistakes",v))),
       sec("",chips([[1,"Only trades with no tags yet"]],()=>f.untagged,()=>one("untagged",!f.untagged)),"untag"),loanSec,
-      sec("SOURCE",chips([["tradebook","📄 Tradebook"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))]
-    :[sec("KIND",chips([["all","All"],["in","Added"],["out","Withdrawn"]],v=>f.kind===v,v=>one("kind",v))),per,range("AMOUNT ("+data.currency+")","amtMin","amtMax"),loanSec,
-      sec("SOURCE",chips([["bank","🧾 From bank statement"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))];
+      sec("Source",chips([["tradebook","📄 Tradebook"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))]
+    :[sec("Kind",chips([["all","All"],["in","Added"],["out","Withdrawn"]],v=>f.kind===v,v=>one("kind",v))),per,range("Amount ("+data.currency+")","amtMin","amtMax"),loanSec,
+      sec("Source",chips([["bank","🧾 From bank statement"],["manual","✍️ Typed in"]],v=>f.src.includes(v),v=>tog("src",v)))];
   return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle("Filters & sort"),...body,
-    sec("SORT BY",chips(Object.entries(ZJ_SORTS[tab]).map(([k,v])=>[k,v[0]]),v=>f.sort===v,v=>one("sort",v))),
-    sec("GROUP BY",chips(ZJ_GROUPS[tab],v=>f.group===v,v=>one("group",v))),
+    sec("Sort by",chips(Object.entries(ZJ_SORTS[tab]).map(([k,v])=>[k,v[0]]),v=>f.sort===v,v=>one("sort",v))),
+    sec("Group by",chips(ZJ_GROUPS[tab],v=>f.group===v,v=>one("group",v))),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Clear",()=>setF(p=>({...ZJ_FD[tab],sort:p.sort,group:p.group}))),lnBtn("★ Save view",onSave),lnBtn("Done",onClose,true)]})]})});
 }
 // AI: ask about the rows on this tab, or ask it to change them. It returns a filter and/or a list of
@@ -153,7 +153,7 @@ function ZjAiSheet({data,tab,rows,loanName,onClose,onFilter,onSelect,onApply}){
     err&&t("div",{style:{marginTop:10,fontSize:12.5,color:c.co},children:err}),
     res&&o("div",{style:{marginTop:14,padding:12,background:c.sf2,borderRadius:12},children:[t("div",{style:{fontSize:13.5,color:c.tx,lineHeight:1.5},children:res.answer||""}),
       res.show&&res.show.length>0&&t("button",{onClick:()=>{onSelect(res.show);onClose()},className:"w100 act98 tr",style:{marginTop:10,padding:"9px 0",borderRadius:10,border:`1px solid ${c.ac}`,background:"transparent",color:c.ac,fontSize:13},children:"Show these "+res.show.length}),
-      res.ops&&res.ops.length>0&&o(Fragment,{children:[lnLbl("SUGGESTED CHANGES"),...res.ops.map((o2,i)=>lnToggle(!!chk[i],()=>sChk(p=>({...p,[i]:!p[i]})),opText(o2),null)),
+      res.ops&&res.ops.length>0&&o(Fragment,{children:[lnLbl("Suggested changes"),...res.ops.map((o2,i)=>lnToggle(!!chk[i],()=>sChk(p=>({...p,[i]:!p[i]})),opText(o2),null)),
         o("div",{className:"f",style:{marginTop:10},children:lnBtn("Apply ticked changes",()=>{onApply(res.ops.filter((_,i)=>chk[i]));onClose()},true)})]})]})]})});
 }
 function ZjNameSheet({onClose,onSave}){const[n,sN]=useState("");const ok=n.trim().length>0;
@@ -187,7 +187,7 @@ function Zerodha({data,persist,onClose,onView}){
       t("button",{onClick:()=>sSh({k:"ai"}),"aria-label":"Ask AI",className:"act95 tr",style:{padding:"9px 11px",borderRadius:12,fontSize:13,border:`1px solid ${c.brs}`,background:c.sfg,color:c.tx},children:"✨"})]}),
     (views.length>0||n>0)&&o("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:6,marginBottom:4},children:[...views.map(vw=>o("span",{key:vw.id,className:"f ia",style:{flexShrink:0,borderRadius:999,border:`1px solid ${c.brs}`,background:c.sf2},children:[t("button",{onClick:()=>setFt({...ZJ_FD[tb],...vw.f}),className:"act95",style:{background:"transparent",border:"none",padding:"6px 4px 6px 12px",fontSize:12,color:c.tx},children:"★ "+vw.name}),t("button",{onClick:()=>put({views:{...(zj.views||{}),[tb]:views.filter(x=>x.id!==vw.id)}}),"aria-label":"Delete view "+vw.name,className:"act90",style:{background:"transparent",border:"none",padding:"6px 10px 6px 4px",fontSize:12,color:c.tm},children:"✕"})]})),
       n>0&&t("button",{onClick:()=>setFt(p=>({...ZJ_FD[tb],sort:p.sort,group:p.group})),className:"act95",style:{flexShrink:0,padding:"6px 12px",borderRadius:999,fontSize:12,border:`1px dashed ${c.brs}`,background:"transparent",color:c.td},children:"Clear filters"})]}),
-    o("div",{className:"f ia jb",style:{marginBottom:8,fontSize:11.5,color:c.tm},children:[t("span",{children:v.rows.length+" of "+v.all.length+" shown · "+ZJ_SORTS[tb][fs[tb].sort][0]+(fs[tb].group!=="none"?" · grouped by "+(ZJ_GROUPS[tb].find(g=>g[0]===fs[tb].group)||[0,""])[1].toLowerCase():"")}),
+    o("div",{className:"f ia jb",style:{marginBottom:8,fontSize:12,color:c.tm},children:[t("span",{children:v.rows.length+" of "+v.all.length+" shown · "+ZJ_SORTS[tb][fs[tb].sort][0]+(fs[tb].group!=="none"?" · grouped by "+(ZJ_GROUPS[tb].find(g=>g[0]===fs[tb].group)||[0,""])[1].toLowerCase():"")}),
       o("span",{className:"f ia",style:{gap:12},children:[t("button",{onClick:()=>{sSelMode(!selMode);sSel(new Set())},className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:12,padding:0},children:selMode?"Cancel":"Select"}),v.rows.length>0&&t("button",{onClick:()=>sSh({k:"export",v}),className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:12,padding:0},children:"⤓ Export"})]})]})]})};
   const ghead=(g,tb)=>g.label?o("div",{key:"g"+g.key,className:"f ia jb",style:{padding:"9px 12px",marginTop:10,marginBottom:6,background:c.sf2,borderRadius:10,fontSize:12.5,fontWeight:700},children:[t("span",{className:"tru",children:g.label+" · "+g.rows.length}),t("span",{style:{fontFamily:'var(--nf)',color:zjCol(zjGTotal(g.rows))},children:tb==="holdings"?zjSign(zjGTotal(g.rows),cur)+" P&L":zjSign(zjGTotal(g.rows),cur)})]}):null;
   const flash=m=>{sMsg(m);setTimeout(()=>sMsg(null),3500)};
@@ -202,7 +202,7 @@ function Zerodha({data,persist,onClose,onView}){
     }catch(e2){flash("⚠️ Couldn't read this file: "+(e2&&e2.message||e2))}};
   const tabBtn=(k,l)=>t("button",{key:k,onClick:()=>sTab(k),className:"act95 tr",style:{flex:1,padding:"9px 0",borderRadius:10,fontSize:12.5,fontWeight:600,border:"none",background:tab===k?c.sf3:"transparent",color:tab===k?c.tx:c.td},children:l});
   const card=(children,extra)=>t("div",{style:{padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12,...extra},children});
-  const lbl=x=>t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.2,marginBottom:8},children:x});
+  const lbl=x=>t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:x});
   const px=s=>zj.prices[s]&&zj.prices[s].ltp>0?+zj.prices[s].ltp:null;
   // ---- overview ----
   const overview=()=>{
@@ -214,22 +214,22 @@ function Zerodha({data,persist,onClose,onView}){
     const pc=S.closed.filter(t2=>inP(t2.closeTs)),pst=zjStats(pc),pIn=zj.funds.filter(f=>f.kind!=="out"&&inP(f.date)).reduce((a,f)=>a+(+f.amount||0),0),pOut=zj.funds.filter(f=>f.kind==="out"&&inP(f.date)).reduce((a,f)=>a+(+f.amount||0),0);
     return o(Fragment,{children:[
       t("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:8,marginBottom:4},children:ZJ_PER.filter(p2=>p2[0]!=="custom").map(([k,l])=>riChip(ovPer===k,l,()=>sOvPer(k),k))}),
-      ovPer!=="all"&&card([lbl("IN THIS PERIOD · "+(ZJ_PER.find(p2=>p2[0]===ovPer)||[0,""])[1].toUpperCase()),
+      ovPer!=="all"&&card([lbl("In this period · "+(ZJ_PER.find(p2=>p2[0]===ovPer)||[0,""])[1].toUpperCase()),
         o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("ADDED",zjMoney(_r2(pIn),cur),c.mt),giStat("WITHDRAWN",zjMoney(_r2(pOut),cur),pOut?c.co:null),giStat("BOOKED (NET)",zjSign(pst.net,cur),zjCol(pst.net))]}),
         o("div",{className:"f",style:{gap:10},children:[giStat("TRADES CLOSED",String(pst.n)),giStat("WIN RATE",pst.n?Math.round(pst.winRate)+"%":"—"),giStat("CHARGES",zjMoney(_r2(pc.reduce((a,t2)=>a+t2.charges,0)),cur))]})]),
-      card([lbl("YOUR ZERODHA MONEY"),
+      card([lbl("Your Zerodha money"),
         o("div",{className:"f ia jb",style:{marginBottom:4},children:[t("span",{style:{fontFamily:c.hf,fontSize:28,fontWeight:700,color:zjCol(S.total)},children:zjSign(S.total,cur)}),S.roc!=null&&t("span",{style:{fontSize:13,color:zjCol(S.total)},children:(S.roc>=0?"+":"")+S.roc.toFixed(1)+"% on capital"})]}),
-        t("div",{style:{fontSize:11.5,color:c.tm,marginBottom:12},children:"Booked profit after charges + unrealised on holdings + mutual funds"}),
+        t("div",{style:{fontSize:12,color:c.tm,marginBottom:12},children:"Booked profit after charges + unrealised on holdings + mutual funds"}),
         o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("CAPITAL",zjMoney(S.capital,cur)),giStat("INVESTED NOW",zjMoney(S.cost+S.mfInv,cur)),giStat("VALUE NOW",zjMoney(S.value+S.mfVal,cur))]}),
         o("div",{className:"f",style:{gap:10},children:[giStat("BOOKED (NET)",zjSign(S.netRealized,cur),zjCol(S.netRealized)),giStat("UNREALISED",zjSign(S.unreal+(S.mfVal-S.mfInv),cur),zjCol(S.unreal+(S.mfVal-S.mfInv))),giStat("FREE CASH ≈",zjMoney(S.cash,cur),S.cash<0?c.co:null)]}),
         S.open.length>0&&S.priced<S.open.length&&t("button",{onClick:()=>sSh({k:"prices"}),className:"w100 act98 tr",style:{marginTop:12,padding:"9px 0",background:c.sf2,border:`1px solid ${c.cr}66`,borderRadius:10,color:c.tx,fontSize:12.5},children:`Enter today's price for ${S.open.length-S.priced} holding${S.open.length-S.priced===1?"":"s"} to see the real value`}),
-        S.cash<0&&t("div",{style:{fontSize:11.5,color:c.co,marginTop:10,lineHeight:1.45},children:"Free cash is below zero: some money you added isn't in the Funds log yet, or an MF was paid straight from your bank (mark it so in Mutual funds)."})]),
-      tot>0&&card([lbl("WHERE IT IS"),t("div",{className:"f",style:{height:10,borderRadius:999,overflow:"hidden",background:c.sf2,marginBottom:10},children:parts.filter(p=>p[1]>0).map(p=>t("div",{key:p[0],style:{width:p[1]/tot*100+"%",background:p[2]}}))}),
+        S.cash<0&&t("div",{style:{fontSize:12,color:c.co,marginTop:10,lineHeight:1.45},children:"Free cash is below zero: some money you added isn't in the Funds log yet, or an MF was paid straight from your bank (mark it so in Mutual funds)."})]),
+      tot>0&&card([lbl("Where IT is"),t("div",{className:"f",style:{height:10,borderRadius:999,overflow:"hidden",background:c.sf2,marginBottom:10},children:parts.filter(p=>p[1]>0).map(p=>t("div",{key:p[0],style:{width:p[1]/tot*100+"%",background:p[2]}}))}),
         ...parts.map(p=>o("div",{key:p[0],className:"f ia jb",style:{fontSize:12.5,padding:"3px 0"},children:[o("span",{className:"f ia",style:{gap:8,color:c.td},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:p[2]}}),p[0]]}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx},children:zjMoney(p[1],cur)+(tot?" · "+Math.round(p[1]/tot*100)+"%":"")})]}))]),
-      mk.length>0&&card([lbl("MONTH BY MONTH"),...mk.map(k=>{const m=months[k];return o("div",{key:k,style:{padding:"7px 0",borderTop:`1px solid ${c.brs}`},children:[
+      mk.length>0&&card([lbl("Month by month"),...mk.map(k=>{const m=months[k];return o("div",{key:k,style:{padding:"7px 0",borderTop:`1px solid ${c.brs}`},children:[
         o("div",{className:"f ia jb",style:{fontSize:12.5},children:[t("span",{style:{color:c.tx},children:riMonthLabel(k)}),t("span",{style:{fontFamily:'var(--nf)',color:zjCol(m.pnl)},children:m.pnl?zjSign(m.pnl,cur):"—"})]}),
         m.pnl!==0&&t("div",{style:{height:4,borderRadius:999,background:c.sf2,marginTop:5,overflow:"hidden"},children:t("div",{style:{width:Math.abs(m.pnl)/mx*100+"%",height:"100%",background:zjCol(m.pnl)}})}),
-        (m.in||m.out)?t("div",{style:{fontSize:11,color:c.tm,marginTop:4},children:(m.in?"Added "+zjMoney(m.in,cur):"")+(m.in&&m.out?" · ":"")+(m.out?"Withdrew "+zjMoney(m.out,cur):"")}):null]})})]),
+        (m.in||m.out)?t("div",{style:{fontSize:12,color:c.tm,marginTop:4},children:(m.in?"Added "+zjMoney(m.in,cur):"")+(m.in&&m.out?" · ":"")+(m.out?"Withdrew "+zjMoney(m.out,cur):"")}):null]})})]),
       !zj.fills.length&&!zj.funds.length&&!zj.mf.length&&card([t("div",{style:{fontSize:13.5,fontWeight:600,color:c.tx,marginBottom:6},children:"Get started"}),
         t("div",{style:{fontSize:12.5,color:c.td,lineHeight:1.6},children:"1. Funds: log each time you add money to Zerodha (or tap it on a ZERODHA line in Bank Statement).\n2. Holdings: import Console → Reports → Tradebook (Equity) CSV, or add a buy by hand.\n3. Mutual funds: add what you've invested.".split("\n").map((x,i)=>t("div",{key:i,children:x}))})])
     ]})};
@@ -237,15 +237,15 @@ function Zerodha({data,persist,onClose,onView}){
   const stockCard=(r,key)=>{const t2=r.ref,m=zj.meta[t2.sym]||{},p=px(t2.sym),val=p!=null?p*t2.qty:null,un=val!=null?val-t2.cost:null,sw=m.type==="swing";
     const tgt=sw&&m.target>0&&p!=null?(p-t2.avg)/(m.target-t2.avg):null,slHit=r.alerts.includes("slhit"),tgHit=r.alerts.includes("tghit");
     return t("button",{key,...pressRow(r.id,()=>sSh({k:"pos",sym:t2.sym})),className:"w100 act98 trt",style:{display:"flex",alignItems:"flex-start",textAlign:"left",marginBottom:10,padding:14,background:sel.has(r.id)?c.ac+"14":c.sfg,border:`1px solid ${sel.has(r.id)?c.ac:slHit?c.co+"aa":tgHit?c.mt+"aa":c.brs}`,borderRadius:14,color:"inherit"},children:[tick(r.id),o("div",{className:"f1 minw0",children:[
-      o("div",{className:"f ia jb",style:{gap:8},children:[o("div",{className:"minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{style:{fontSize:15,fontWeight:700,color:c.tx},children:t2.sym}),t("span",{style:{fontSize:10,padding:"2px 7px",borderRadius:999,background:sw?c.ac+"26":c.sf2,color:sw?c.ac:c.td},children:sw?"Positional":"Investment"}),m.loanId&&t("span",{style:{fontSize:10,color:c.tm},children:"🏦"})]}),
-        t("div",{style:{fontSize:11.5,color:c.tm,marginTop:3},children:`${t2.qty} @ ${zjMoney(_r2(t2.avg),cur)} · ${zjDays(t2.openTs)}d held`})]}),
-        o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5,color:c.tx},children:zjMoney(val!=null?val:t2.cost,cur)}),t("div",{style:{fontSize:11.5,color:un!=null?zjCol(un):c.tm,marginTop:2},children:un!=null?zjSign(_r2(un),cur)+" ("+(un/t2.cost*100).toFixed(1)+"%)":"tap to add price"})]})]}),
-      sw&&(m.target||m.sl)?o("div",{style:{marginTop:8,fontSize:11.5,color:c.td},children:[(slHit?"🛑 Stop-loss hit · ":tgHit?"🎯 Target reached · ":r.alerts.includes("nearsl")?"⚠ Near stop-loss · ":r.alerts.includes("neartg")?"Near target · ":"")+(m.sl?"SL "+zjMoney(m.sl,cur):"")+(m.sl&&m.target?" · ":"")+(m.target?"Target "+zjMoney(m.target,cur):""),
+      o("div",{className:"f ia jb",style:{gap:8},children:[o("div",{className:"minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{style:{fontSize:15,fontWeight:700,color:c.tx},children:t2.sym}),t("span",{style:{fontSize:12,padding:"2px 7px",borderRadius:999,background:sw?c.ac+"26":c.sf2,color:sw?c.ac:c.td},children:sw?"Positional":"Investment"}),m.loanId&&t("span",{style:{fontSize:12,color:c.tm},children:"🏦"})]}),
+        t("div",{style:{fontSize:12,color:c.tm,marginTop:3},children:`${t2.qty} @ ${zjMoney(_r2(t2.avg),cur)} · ${zjDays(t2.openTs)}d held`})]}),
+        o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5,color:c.tx},children:zjMoney(val!=null?val:t2.cost,cur)}),t("div",{style:{fontSize:12,color:un!=null?zjCol(un):c.tm,marginTop:2},children:un!=null?zjSign(_r2(un),cur)+" ("+(un/t2.cost*100).toFixed(1)+"%)":"tap to add price"})]})]}),
+      sw&&(m.target||m.sl)?o("div",{style:{marginTop:8,fontSize:12,color:c.td},children:[(slHit?"🛑 Stop-loss hit · ":tgHit?"🎯 Target reached · ":r.alerts.includes("nearsl")?"⚠ Near stop-loss · ":r.alerts.includes("neartg")?"Near target · ":"")+(m.sl?"SL "+zjMoney(m.sl,cur):"")+(m.sl&&m.target?" · ":"")+(m.target?"Target "+zjMoney(m.target,cur):""),
         tgt!=null&&!slHit&&t("div",{style:{height:4,borderRadius:999,background:c.sf2,marginTop:6,overflow:"hidden"},children:t("div",{style:{width:Math.max(0,Math.min(100,tgt*100))+"%",height:"100%",background:c.mt}})})]}):null,
-      t2.booked!==0&&t("div",{style:{fontSize:11,color:c.tm,marginTop:6},children:"Booked on partial sells: "+zjSign(t2.booked,cur)})]})]})};
+      t2.booked!==0&&t("div",{style:{fontSize:12,color:c.tm,marginTop:6},children:"Booked on partial sells: "+zjSign(t2.booked,cur)})]})]})};
   const mfCard=(r,key)=>{const m=r.ref,cv=m.current!=null&&m.current!==""?+m.current:null,g=cv!=null?cv-m.invested:null;return t("button",{key,...pressRow(r.id,()=>sSh({k:"mf",mf:m})),className:"w100 act98 trt f ia",style:{gap:10,marginBottom:10,padding:14,background:sel.has(r.id)?c.ac+"14":c.sfg,border:`1px solid ${sel.has(r.id)?c.ac:c.brs}`,borderRadius:14,color:"inherit",textAlign:"left"},children:[tick(r.id),
-    o("div",{className:"f1 minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:m.name}),t("span",{style:{fontSize:10,padding:"2px 7px",borderRadius:999,background:c.sf2,color:c.td,flexShrink:0},children:"MF"})]}),t("div",{style:{fontSize:11.5,color:c.tm,marginTop:3},children:"Invested "+zjMoney(m.invested,cur)+(m.viaZ===false?" · paid from bank":"")+(m.loanId?" · 🏦 "+loanName(m.loanId):"")})]}),
-    o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5},children:zjMoney(cv!=null?cv:m.invested,cur)}),t("div",{style:{fontSize:11.5,color:g!=null?zjCol(g):c.tm},children:g!=null?zjSign(_r2(g),cur)+" ("+(m.invested?(g/m.invested*100).toFixed(1):"0")+"%)":"add current value"})]})]})};
+    o("div",{className:"f1 minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:m.name}),t("span",{style:{fontSize:12,padding:"2px 7px",borderRadius:999,background:c.sf2,color:c.td,flexShrink:0},children:"MF"})]}),t("div",{style:{fontSize:12,color:c.tm,marginTop:3},children:"Invested "+zjMoney(m.invested,cur)+(m.viaZ===false?" · paid from bank":"")+(m.loanId?" · 🏦 "+loanName(m.loanId):"")})]}),
+    o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14.5},children:zjMoney(cv!=null?cv:m.invested,cur)}),t("div",{style:{fontSize:12,color:g!=null?zjCol(g):c.tm},children:g!=null?zjSign(_r2(g),cur)+" ("+(m.invested?(g/m.invested*100).toFixed(1):"0")+"%)":"add current value"})]})]})};
   const holdings=()=>{const v=view("holdings");
     const tot={inv:v.rows.reduce((a,r)=>a+r.inv,0),val:v.rows.reduce((a,r)=>a+r.val,0)};
     return o(Fragment,{children:[
@@ -265,8 +265,8 @@ function Zerodha({data,persist,onClose,onView}){
     v.rows.length===0?t("div",{style:{padding:"20px 0",textAlign:"center",color:c.tm,fontSize:13},children:"Nothing matches these filters."}):
     o(Fragment,{children:v.groups.flatMap(g=>[ghead(g,"trades"),t("div",{key:"l"+g.key,style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:g.rows.map((r,i)=>{const t2=r.ref;return t("button",{key:g.key+r.id,...pressRow(r.id,()=>sSh({k:"trip",id:t2.id})),className:"w100 act98 trt",style:{display:"flex",alignItems:"flex-start",textAlign:"left",padding:"12px 14px",background:sel.has(r.id)?c.ac+"14":"transparent",border:"none",borderBottom:i<g.rows.length-1?`1px solid ${c.brs}`:"none",color:"inherit"},children:[tick(r.id),o("div",{className:"f1 minw0",children:[
       o("div",{className:"f ia jb",style:{gap:8},children:[t("span",{style:{fontSize:14,fontWeight:600,color:c.tx},children:t2.sym+(r.loanId?" 🏦":"")}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:zjCol(t2.net)},children:zjSign(t2.net,cur)})]}),
-      t("div",{style:{fontSize:11.5,color:c.tm,marginTop:3},children:`${lnFmtD(t2.openTs)} → ${lnFmtD(t2.closeTs)} · ${r.days}d · ${r.pct.toFixed(1)}%`}),
-      (r.tags.length||r.mistakes.length)?t("div",{style:{fontSize:11,color:c.td,marginTop:4},children:[...r.tags,...r.mistakes.map(x=>"⚠ "+x)].join(" · ")}):null]})]})})})])})]})};
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:3},children:`${lnFmtD(t2.openTs)} → ${lnFmtD(t2.closeTs)} · ${r.days}d · ${r.pct.toFixed(1)}%`}),
+      (r.tags.length||r.mistakes.length)?t("div",{style:{fontSize:12,color:c.td,marginTop:4},children:[...r.tags,...r.mistakes.map(x=>"⚠ "+x)].join(" · ")}):null]})]})})})])})]})};
   // ---- funds ----
   const funds=()=>{const v=view("funds");
     const lines=zjBankLines(data),pend=lines.filter(x=>x.r.st==="open"),acN=id=>((data.accounts||[]).find(a=>a.id===id)||{}).name||"Bank";
@@ -280,11 +280,11 @@ function Zerodha({data,persist,onClose,onView}){
     return o(Fragment,{children:[
     card(o("div",{className:"f",style:{gap:10},children:[giStat("ADDED",zjMoney(S.fin,cur),c.mt),giStat("WITHDRAWN",zjMoney(S.fout,cur),c.co),giStat("CAPITAL",zjMoney(S.capital,cur))]})),
     lnBtn("＋ Add funds / withdrawal",()=>sSh({k:"fund"}),true,{flex:"none",width:"100%",marginBottom:10}),
-    pend.length>0&&card([o("div",{className:"f ia jb",style:{marginBottom:8},children:[lbl("FROM YOUR BANK STATEMENTS · "+pend.length+" NOT IN THE LOG"),t("button",{onClick:()=>{persist(zjApplyBank(data,pend));flash("✓ "+pend.length+" bank line"+(pend.length===1?"":"s")+" added or linked")},className:"act95 tr",style:{padding:"6px 12px",borderRadius:999,fontSize:12,fontWeight:700,border:"none",background:c.ac,color:(c.onAc||"#0a0a0a"),marginTop:-8},children:"Add all"})]}),
+    pend.length>0&&card([o("div",{className:"f ia jb",style:{marginBottom:8},children:[lbl("From your bank statements · "+pend.length+" Not in the log"),t("button",{onClick:()=>{persist(zjApplyBank(data,pend));flash("✓ "+pend.length+" bank line"+(pend.length===1?"":"s")+" added or linked")},className:"act95 tr",style:{padding:"6px 12px",borderRadius:999,fontSize:12,fontWeight:700,border:"none",background:c.ac,color:(c.onAc||"#0a0a0a"),marginTop:-8},children:"Add all"})]}),
       ...pend.map(({s:s2,r})=>{const cand=zjFundCand(zj,r);return o("div",{key:r.id,className:"f ia jb",style:{gap:8,padding:"8px 0",borderTop:`1px solid ${c.brs}`},children:[
-        o("div",{className:"minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:(r.dir==="dr"?"Added · ":"Withdrawn · ")+giM(r.amount,cur)}),t("div",{className:"tru",style:{fontSize:11,color:c.tm},children:lnFmtD(r.date)+" · "+acN(s2.accountId)+(cand?" · matches your entry of "+lnFmtD(cand.date):"")})]}),
+        o("div",{className:"minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:(r.dir==="dr"?"Added · ":"Withdrawn · ")+giM(r.amount,cur)}),t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:lnFmtD(r.date)+" · "+acN(s2.accountId)+(cand?" · matches your entry of "+lnFmtD(cand.date):"")})]}),
         t("button",{onClick:()=>persist(zjApplyBank(data,[{s:s2,r}])),className:"act95 tr",style:{padding:"6px 12px",borderRadius:999,fontSize:12,fontWeight:600,border:`1px solid ${c.ac}`,background:"transparent",color:c.ac,flexShrink:0},children:cand?"Link":"Add"})]})})]),
-    cov.length>0&&card([lbl("CHECK AGAINST BANK STATEMENTS · "+lnFmtD(from)+" → "+lnFmtD(to)),
+    cov.length>0&&card([lbl("Check against bank statements · "+lnFmtD(from)+" → "+lnFmtD(to)),
       o("div",{style:{fontSize:12.5,lineHeight:1.7,color:c.td},children:[o("div",{className:"f jb",children:[t("span",{children:"Added per bank"}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx},children:giM(bIn,cur)})]}),o("div",{className:"f jb",children:[t("span",{children:"Added per your log"}),t("span",{style:{fontFamily:'var(--nf)',color:Math.abs(bIn-lIn)<0.01?c.tx:c.co},children:giM(lIn,cur)})]}),
         o("div",{className:"f jb",children:[t("span",{children:"Withdrawn per bank"}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx},children:giM(bOut,cur)})]}),o("div",{className:"f jb",children:[t("span",{children:"Withdrawn per your log"}),t("span",{style:{fontFamily:'var(--nf)',color:Math.abs(bOut-lOut)<0.01?c.tx:c.co},children:giM(lOut,cur)})]})]}),
       t("div",{style:{fontSize:12,marginTop:8,lineHeight:1.45,color:okAll?c.mt:c.td},children:okAll?"✓ Your funds log matches your bank statements.":(pend.length?pend.length+" bank line(s) above aren't in the log yet. ":"")+(noSrc?noSrc+" log entr"+(noSrc===1?"y isn't":"ies aren't")+" on any imported statement (maybe from a bank you haven't imported).":"")})]),
@@ -292,8 +292,8 @@ function Zerodha({data,persist,onClose,onView}){
     v.all.length===0?t("div",{style:{padding:"20px 0",textAlign:"center",color:c.tm,fontSize:13},children:"Nothing logged yet."}):
     v.rows.length===0?t("div",{style:{padding:"20px 0",textAlign:"center",color:c.tm,fontSize:13},children:"Nothing matches these filters."}):
     o(Fragment,{children:v.groups.flatMap(g=>[ghead(g,"funds"),t("div",{key:"l"+g.key,style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:g.rows.map((r,i)=>{const f=r.ref;return t("button",{key:g.key+f.id,...pressRow(f.id,()=>sSh({k:"fund",f})),className:"w100 f ia jb act98 trt",style:{gap:10,padding:"12px 14px",background:sel.has(f.id)?c.ac+"14":"transparent",border:"none",borderBottom:i<g.rows.length-1?`1px solid ${c.brs}`:"none",color:"inherit",textAlign:"left"},children:[tick(f.id),
-      o("div",{className:"minw0 f1",children:[t("div",{style:{fontSize:13.5,color:c.tx},children:f.kind==="out"?"Withdrawn to bank":"Added to Zerodha"}),t("div",{className:"tru",style:{fontSize:11,color:c.tm,marginTop:2},children:lnFmtD(f.date)+(f.loanId?" · 🏦 "+(((data.loanTracker||[]).find(L=>L.id===f.loanId)||{}).lender||"loan"):"")+(f.note?" · "+f.note:"")}),
-        f.src&&stOf(f.stmt)&&t("span",{role:"link",onClick:e=>{e.stopPropagation();goRow(f)},style:{display:"inline-block",marginTop:4,fontSize:11,padding:"2px 8px",borderRadius:999,background:c.sf2,color:c.ac},children:"🧾 "+acN(stOf(f.stmt).accountId)+" statement ›"})]}),
+      o("div",{className:"minw0 f1",children:[t("div",{style:{fontSize:13.5,color:c.tx},children:f.kind==="out"?"Withdrawn to bank":"Added to Zerodha"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:lnFmtD(f.date)+(f.loanId?" · 🏦 "+(((data.loanTracker||[]).find(L=>L.id===f.loanId)||{}).lender||"loan"):"")+(f.note?" · "+f.note:"")}),
+        f.src&&stOf(f.stmt)&&t("span",{role:"link",onClick:e=>{e.stopPropagation();goRow(f)},style:{display:"inline-block",marginTop:4,fontSize:12,padding:"2px 8px",borderRadius:999,background:c.sf2,color:c.ac},children:"🧾 "+acN(stOf(f.stmt).accountId)+" statement ›"})]}),
       t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:f.kind==="out"?c.co:c.mt},children:(f.kind==="out"?"− ":"+ ")+zjMoney(f.amount,cur)})]})})})])})]})};
   // ---- sheets ----
   const loanOpts=[["own","💰 Own money"],...(data.loanTracker||[]).filter(L=>L.direction!=="lent").map(L=>[L.id,"🏦 "+(L.lender||"Loan")+(L.purpose?" · "+L.purpose:"")])];
@@ -348,7 +348,7 @@ function ZjSheet({data,zj,S,sh,put,putAll,onClose,onOpen,onView}){
   });
   const set=(k,v)=>sF(p=>({...p,[k]:v}));
   const loans=zjLoanOpts(data);
-  const loanPick=(label,hint)=>loans.length?o(Fragment,{children:[lnLbl(label),t("div",{className:"f fw",style:{gap:6},children:[["","Own money"],...loans.map(x=>[x.id,x.e+" "+x.name+(x.purpose?" · "+x.purpose:"")])].map(([id,l])=>t("button",{key:id||"own",onClick:()=>set("loanId",id||null),className:"act95 tr",style:{padding:"7px 11px",borderRadius:999,fontSize:12,background:(f.loanId||"")===id?c.sf3:"transparent",border:`1px solid ${(f.loanId||"")===id?c.ac:c.brs}`,color:(f.loanId||"")===id?c.tx:c.td},children:l}))}),hint&&t("div",{style:{fontSize:11,color:c.tm,marginTop:5,lineHeight:1.4},children:hint})]}):null;
+  const loanPick=(label,hint)=>loans.length?o(Fragment,{children:[lnLbl(label),t("div",{className:"f fw",style:{gap:6},children:[["","Own money"],...loans.map(x=>[x.id,x.e+" "+x.name+(x.purpose?" · "+x.purpose:"")])].map(([id,l])=>t("button",{key:id||"own",onClick:()=>set("loanId",id||null),className:"act95 tr",style:{padding:"7px 11px",borderRadius:999,fontSize:12,background:(f.loanId||"")===id?c.sf3:"transparent",border:`1px solid ${(f.loanId||"")===id?c.ac:c.brs}`,color:(f.loanId||"")===id?c.tx:c.td},children:l}))}),hint&&t("div",{style:{fontSize:12,color:c.tm,marginTop:5,lineHeight:1.4},children:hint})]}):null;
   const num=(k,ph,auto)=>t("input",{value:f[k],inputMode:"decimal",autoFocus:auto,placeholder:ph||"0",onChange:e=>set(k,e.target.value.replace(/[^\d.]/g,"")),style:lnInp()});
   const foot=(lbl,ok,fn,del)=>o(Fragment,{children:[o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn(lbl,()=>ok&&fn(),true,ok?undefined:{opacity:.45})]}),del&&t("button",{onClick:del,className:"w100 act98 tr",style:{marginTop:10,padding:"11px 0",background:"transparent",border:`1px solid ${c.ro}55`,borderRadius:12,color:c.ro,fontSize:13},children:"Delete"})]});
   const seg=(k,opts)=>t("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`},children:opts.map(([v,l])=>t("button",{key:v,onClick:()=>set(k,v),className:"act95 tr",style:{flex:1,padding:"9px 0",borderRadius:9,fontSize:13,fontWeight:600,border:"none",background:f[k]===v?c.ac:"transparent",color:f[k]===v?(c.onAc||"#0a0a0a"):c.td},children:l}))});
@@ -356,17 +356,17 @@ function ZjSheet({data,zj,S,sh,put,putAll,onClose,onOpen,onView}){
   if(sh.k==="fund"){const x=sh.f,ok=parseFloat(f.amount)>0&&!!lnFromYMD(f.date);
     const save=()=>{const rec={id:x?x.id:"zf_"+uid(),kind:f.kind,amount:_r2(parseFloat(f.amount)),date:lnFromYMD(f.date),note:f.note.trim(),src:x?x.src:null,loanId:f.loanId||null};put({funds:x?zj.funds.map(y=>y.id===x.id?{...y,...rec}:y):[...zj.funds,rec]});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle(x?"Edit funds entry":"Funds","Money moved between your bank and Zerodha"),seg("kind",[["in","＋ Added"],["out","− Withdrawn"]]),
-      lnLbl("AMOUNT ("+cur+")"),num("amount","0",!x),lnLbl("DATE"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
-      lnLbl("NOTE (OPTIONAL)"),t("input",{value:f.note,placeholder:"e.g. from HDFC savings",onChange:e=>set("note",e.target.value),style:lnInp()}),
-      f.kind==="in"&&loanPick("WHOSE MONEY WAS IT?","Borrowed money shows up under that loan in Reinvestments."),
+      lnLbl("Amount ("+cur+")"),num("amount","0",!x),lnLbl("DATE"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
+      lnLbl("Note (optional)"),t("input",{value:f.note,placeholder:"e.g. from HDFC savings",onChange:e=>set("note",e.target.value),style:lnInp()}),
+      f.kind==="in"&&loanPick("Whose money was IT?","Borrowed money shows up under that loan in Reinvestments."),
       foot("Save",ok,save,x?()=>{if(x.src){const r=zjUnlinkBank(data,x.id,x.src);putAll({...r,zjournal:{...r.zjournal,funds:zj.funds.filter(y=>y.id!==x.id)}})}else put({funds:zj.funds.filter(y=>y.id!==x.id)});onClose()}:null)]})})}
   if(sh.k==="fill"){const ok=f.sym.trim()&&parseFloat(f.qty)>0&&parseFloat(f.price)>0&&!!lnFromYMD(f.date);
     const syms=[...new Set(zj.fills.map(x=>x.sym))].sort();
     const save=()=>{const sym=f.sym.trim().toUpperCase(),ts=lnFromYMD(f.date)+12*36e5;put({fills:[...zj.fills,{id:"mn_"+uid(),sym,ts,exch:"NSE",side:f.side,qty:parseFloat(f.qty),price:parseFloat(f.price),oid:"mn_"+ts,src:"manual"}],...(zj.meta[sym]?{}:{meta:{...zj.meta,[sym]:{type:sh.type||"invest"}}})});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle("Add a buy or sell","Delivery trade on NSE. Charges are worked out for you."),seg("side",[["buy","Buy"],["sell","Sell"]]),
-      lnLbl("STOCK SYMBOL"),t("input",{value:f.sym,list:"zj-syms",autoFocus:!sh.sym,placeholder:"e.g. TATAMOTORS",onChange:e=>set("sym",e.target.value.toUpperCase()),style:lnInp()}),t("datalist",{id:"zj-syms",children:syms.map(s2=>t("option",{key:s2,value:s2}))}),
-      o("div",{className:"g g2",style:{gap:10},children:[o("div",{children:[lnLbl("QUANTITY"),num("qty","0",!!sh.sym)]}),o("div",{children:[lnLbl("PRICE ("+cur+")"),num("price","0")]})]}),
-      lnLbl("DATE"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
+      lnLbl("Stock symbol"),t("input",{value:f.sym,list:"zj-syms",autoFocus:!sh.sym,placeholder:"e.g. TATAMOTORS",onChange:e=>set("sym",e.target.value.toUpperCase()),style:lnInp()}),t("datalist",{id:"zj-syms",children:syms.map(s2=>t("option",{key:s2,value:s2}))}),
+      o("div",{className:"g g2",style:{gap:10},children:[o("div",{children:[lnLbl("Quantity"),num("qty","0",!!sh.sym)]}),o("div",{children:[lnLbl("PRICE ("+cur+")"),num("price","0")]})]}),
+      lnLbl("Date"),t("input",{type:"date",value:f.date,onChange:e=>set("date",e.target.value),style:riDateInp()}),
       parseFloat(f.qty)>0&&parseFloat(f.price)>0&&t("div",{style:{fontSize:12,color:c.td,marginTop:10},children:"Value "+zjMoney(_r2(f.qty*f.price),cur)}),
       foot("Save",ok,save)]})})}
   if(sh.k==="pos"){const t2=S.open.find(x=>x.sym===sh.sym);if(!t2)return null;const p=parseFloat(f.ltp)||null,val=p?p*t2.qty:null,un=val!=null?val-t2.cost:null;
@@ -375,37 +375,37 @@ function ZjSheet({data,zj,S,sh,put,putAll,onClose,onOpen,onView}){
     const save=()=>{put({meta:{...zj.meta,[sh.sym]:{type:f.type,target:tg,sl,plan:f.plan.trim(),...(f.loanId?{loanId:f.loanId}:{})}},prices:p?{...zj.prices,[sh.sym]:{ltp:p,at:Date.now()}}:zj.prices});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle(sh.sym,`${t2.qty} shares @ ${zjMoney(_r2(t2.avg),cur)} · invested ${zjMoney(t2.cost,cur)} · ${zjDays(t2.openTs)} days`),
       seg("type",[["invest","Investment"],["swing","Positional"]]),
-      lnLbl("TODAY'S PRICE ("+cur+")"),num("ltp","Price from Kite"),
+      lnLbl("Today's price ("+cur+")"),num("ltp","Price from Kite"),
       un!=null&&t("div",{style:{fontSize:12.5,color:zjCol(un),marginTop:6},children:"Value "+zjMoney(_r2(val),cur)+" · "+zjSign(_r2(un),cur)+" ("+(un/t2.cost*100).toFixed(1)+"%)"}),
-      f.type==="swing"&&o(Fragment,{children:[o("div",{className:"g g2",style:{gap:10},children:[o("div",{children:[lnLbl("STOP-LOSS"),num("sl","0")]}),o("div",{children:[lnLbl("TARGET"),num("target","0")]})]}),
+      f.type==="swing"&&o(Fragment,{children:[o("div",{className:"g g2",style:{gap:10},children:[o("div",{children:[lnLbl("Stop-loss"),num("sl","0")]}),o("div",{children:[lnLbl("TARGET"),num("target","0")]})]}),
         rr!=null&&t("div",{style:{fontSize:12,color:c.td,marginTop:6},children:`Risk ${zjMoney(_r2((t2.avg-sl)*t2.qty),cur)} · reward ${zjMoney(_r2((tg-t2.avg)*t2.qty),cur)} · R:R 1:${rr.toFixed(1)}`})]}),
-      lnLbl(f.type==="swing"?"TRADE PLAN":"WHY YOU OWN IT"),t("textarea",{value:f.plan,rows:2,onChange:e=>set("plan",e.target.value),placeholder:f.type==="swing"?"Entry reason, exit rule…":"Thesis, review date…",style:{...lnInp(),resize:"none",fontFamily:"var(--tf)"}}),
-      loanPick("BOUGHT WITH","Pick the loan if borrowed money paid for this stock."),
-      (()=>{const d=riDupsOf(data).filter(x=>x.m.sym===sh.sym);return d.length?t("div",{style:{fontSize:11.5,color:c.td,marginTop:8,lineHeight:1.45},children:`💹 Also in Reinvestments as “${d.map(x=>x.inv.name).join("”, “")}” — counted once, here.`}):null})(),
+      lnLbl(f.type==="swing"?"Trade plan":"Why you own IT"),t("textarea",{value:f.plan,rows:2,onChange:e=>set("plan",e.target.value),placeholder:f.type==="swing"?"Entry reason, exit rule…":"Thesis, review date…",style:{...lnInp(),resize:"none",fontFamily:"var(--tf)"}}),
+      loanPick("Bought with","Pick the loan if borrowed money paid for this stock."),
+      (()=>{const d=riDupsOf(data).filter(x=>x.m.sym===sh.sym);return d.length?t("div",{style:{fontSize:12,color:c.td,marginTop:8,lineHeight:1.45},children:`💹 Also in Reinvestments as “${d.map(x=>x.inv.name).join("”, “")}” — counted once, here.`}):null})(),
       t(ZjFundedBy,{data,loanId:f.loanId,cost:t2.cost,value:val!=null?val:(zj.prices[sh.sym]?zj.prices[sh.sym].ltp*t2.qty:null),since:t2.openTs,onOpen:onView&&f.loanId?()=>{onClose();if(f.loanId==="las")onView("las");else{_lnJump={id:f.loanId,tab:"reinvest"};onView("loanTracker")}}:null}),
       o("div",{className:"f",style:{gap:10,marginTop:12},children:[lnBtn("＋ Buy more",()=>onOpen({k:"fill",side:"buy",sym:sh.sym})),lnBtn("Sell",()=>onOpen({k:"fill",side:"sell",sym:sh.sym}))]}),
-      lnLbl("TRADES IN THIS POSITION"),t("div",{style:{border:`1px solid ${c.brs}`,borderRadius:12,overflow:"hidden"},children:fills.map((x,i)=>o("div",{key:x.id,className:"f ia jb",style:{gap:8,padding:"8px 12px",borderBottom:i<fills.length-1?`1px solid ${c.brs}`:"none",fontSize:12.5},children:[t("span",{style:{color:x.side==="buy"?c.mt:c.co},children:(x.side==="buy"?"Buy ":"Sell ")+x.qty+" @ "+zjMoney(x.price,cur)}),o("span",{className:"f ia",style:{gap:8,color:c.tm},children:[lnFmtD(x.ts),x.src==="manual"&&t("button",{onClick:()=>{put({fills:zj.fills.filter(y=>y.id!==x.id)})},"aria-label":"Delete trade",className:"act90",style:{background:"transparent",border:"none",color:c.ro,fontSize:14,padding:0},children:"✕"})]})]}))}),
+      lnLbl("Trades in this position"),t("div",{style:{border:`1px solid ${c.brs}`,borderRadius:12,overflow:"hidden"},children:fills.map((x,i)=>o("div",{key:x.id,className:"f ia jb",style:{gap:8,padding:"8px 12px",borderBottom:i<fills.length-1?`1px solid ${c.brs}`:"none",fontSize:12.5},children:[t("span",{style:{color:x.side==="buy"?c.mt:c.co},children:(x.side==="buy"?"Buy ":"Sell ")+x.qty+" @ "+zjMoney(x.price,cur)}),o("span",{className:"f ia",style:{gap:8,color:c.tm},children:[lnFmtD(x.ts),x.src==="manual"&&t("button",{onClick:()=>{put({fills:zj.fills.filter(y=>y.id!==x.id)})},"aria-label":"Delete trade",className:"act90",style:{background:"transparent",border:"none",color:c.ro,fontSize:14,padding:0},children:"✕"})]})]}))}),
       foot("Save",true,save)]})})}
   if(sh.k==="trip"){const t2=S.closed.find(x=>x.id===sh.id);if(!t2)return null;
     const save=()=>{put({notes:{...zj.notes,[t2.id]:{tags:f.tags,mistakes:f.mistakes,note:f.note.trim()}}});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle(t2.sym+" · "+zjSign(t2.net,cur),`${t2.bought} bought @ ${zjMoney(_r2(t2.buyAvg),cur)} · sold @ ${zjMoney(_r2(t2.sellAvg),cur)} · ${zjDays(t2.openTs,t2.closeTs)} days`),
       t("div",{style:{padding:"10px 12px",background:c.sf2,borderRadius:11,fontSize:12,color:c.td,lineHeight:1.6},children:[o("div",{className:"f jb",children:[t("span",{children:"Profit before charges"}),t("span",{style:{color:zjCol(t2.booked)},children:zjSign(t2.booked,cur)})]}),...Object.keys(ZJ_CH_L).filter(k=>t2.ch[k]>0.004).map(k=>o("div",{key:k,className:"f jb",children:[t("span",{children:ZJ_CH_L[k]}),t("span",{children:"− "+fm(t2.ch[k],cur)})]})),o("div",{className:"f jb",style:{fontWeight:600,color:c.tx,borderTop:`1px solid ${c.brs}`,marginTop:4,paddingTop:4},children:[t("span",{children:"Net"}),t("span",{style:{color:zjCol(t2.net)},children:zjSign(t2.net,cur)})]})]}),
-      t("div",{style:{fontSize:10.5,color:c.tm,marginTop:6},children:"Charges are estimated from Zerodha's published delivery rates."}),
-      lnLbl("WHAT KIND OF TRADE"),chips("tags",ZJ_TAGS),lnLbl("ANY MISTAKES?"),chips("mistakes",ZJ_MISTAKES),
-      lnLbl("NOTES"),t("textarea",{value:f.note,rows:3,onChange:e=>set("note",e.target.value),placeholder:"What went right or wrong, what you'd do next time",style:{...lnInp(),resize:"none",fontFamily:"var(--tf)"}}),
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:6},children:"Charges are estimated from Zerodha's published delivery rates."}),
+      lnLbl("What kind of trade"),chips("tags",ZJ_TAGS),lnLbl("Any mistakes?"),chips("mistakes",ZJ_MISTAKES),
+      lnLbl("Notes"),t("textarea",{value:f.note,rows:3,onChange:e=>set("note",e.target.value),placeholder:"What went right or wrong, what you'd do next time",style:{...lnInp(),resize:"none",fontFamily:"var(--tf)"}}),
       foot("Save",true,save)]})})}
   if(sh.k==="mf"){const m=sh.mf,ok=f.name.trim()&&parseFloat(f.invested)>0;
     const save=()=>{const add=parseFloat(f.add)||0,inv=_r2((parseFloat(f.invested)||0)+add);const rec={id:m?m.id:"zm_"+uid(),name:f.name.trim(),invested:inv,current:f.current!==""?_r2(parseFloat(f.current)):null,viaZ:f.viaZ,loanId:f.loanId||null,date:m?m.date:Date.now(),log:[...((m&&m.log)||(m?[]:[{id:"zl_"+uid(),date:Date.now(),amount:inv}])),...(add>0?[{id:"zl_"+uid(),date:Date.now(),amount:add}]:[])]};put({mf:m?zj.mf.map(y=>y.id===m.id?rec:y):[...zj.mf,rec]});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle(m?m.name:"Add mutual fund","Amounts you enter yourself"),
-      lnLbl("FUND NAME"),t("input",{value:f.name,autoFocus:!m,placeholder:"e.g. Parag Parikh Flexi Cap",onChange:e=>set("name",e.target.value),style:lnInp()}),
-      lnLbl("TOTAL INVESTED ("+cur+")"),num("invested"),m&&o(Fragment,{children:[lnLbl("ADD A NEW SIP / PURCHASE (OPTIONAL)"),num("add","Added to the total invested")]}),
-      lnLbl("CURRENT VALUE (OPTIONAL)"),num("current","From Coin"),
+      lnLbl("Fund name"),t("input",{value:f.name,autoFocus:!m,placeholder:"e.g. Parag Parikh Flexi Cap",onChange:e=>set("name",e.target.value),style:lnInp()}),
+      lnLbl("Total invested ("+cur+")"),num("invested"),m&&o(Fragment,{children:[lnLbl("ADD A NEW SIP / PURCHASE (OPTIONAL)"),num("add","Added to the total invested")]}),
+      lnLbl("Current value (optional)"),num("current","From Coin"),
       lnToggle(f.viaZ,()=>set("viaZ",!f.viaZ),"Paid from Zerodha funds","Off if the SIP is debited straight from your bank"),
-      loanPick("BOUGHT WITH","Pick the loan if borrowed money paid for this fund."),
+      loanPick("Bought with","Pick the loan if borrowed money paid for this fund."),
       foot("Save",ok,save,m?()=>{put({mf:zj.mf.filter(y=>y.id!==m.id)});onClose()}:null)]})})}
   if(sh.k==="prices"){const save=()=>{const pr={...zj.prices};for(const k in f){const v=parseFloat(f[k]);if(v>0)pr[k]={ltp:v,at:Date.now()}}put({prices:pr});onClose()};
     return t(Sht,{onClose,children:o(Fragment,{children:[lnSheetTitle("Today's prices","Copy them from Kite. Used for value and unrealised P&L."),
-      ...S.open.filter(t2=>!sh.only||sh.only.includes(t2.sym)).map(t2=>o("div",{key:t2.sym,className:"f ia",style:{gap:10,marginTop:8},children:[o("div",{style:{flex:"0 0 42%",minWidth:0},children:[t("div",{className:"tru",style:{fontSize:13.5,fontWeight:600,color:c.tx},children:t2.sym}),t("div",{style:{fontSize:11,color:c.tm},children:"avg "+zjMoney(_r2(t2.avg),cur)+(zj.prices[t2.sym]?" · "+lnFmtD(zj.prices[t2.sym].at):"")})]}),t("input",{value:f[t2.sym]||"",inputMode:"decimal",placeholder:"Price",onChange:e=>set(t2.sym,e.target.value.replace(/[^\d.]/g,"")),style:{...lnInp(),flex:1}})]})),
+      ...S.open.filter(t2=>!sh.only||sh.only.includes(t2.sym)).map(t2=>o("div",{key:t2.sym,className:"f ia",style:{gap:10,marginTop:8},children:[o("div",{style:{flex:"0 0 42%",minWidth:0},children:[t("div",{className:"tru",style:{fontSize:13.5,fontWeight:600,color:c.tx},children:t2.sym}),t("div",{style:{fontSize:12,color:c.tm},children:"avg "+zjMoney(_r2(t2.avg),cur)+(zj.prices[t2.sym]?" · "+lnFmtD(zj.prices[t2.sym].at):"")})]}),t("input",{value:f[t2.sym]||"",inputMode:"decimal",placeholder:"Price",onChange:e=>set(t2.sym,e.target.value.replace(/[^\d.]/g,"")),style:{...lnInp(),flex:1}})]})),
       foot("Save prices",true,save)]})})}
   return null;
 }

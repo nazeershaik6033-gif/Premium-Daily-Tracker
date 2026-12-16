@@ -15,7 +15,9 @@ const _rvMark=(prev,next)=>{if(!Array.isArray(next)||next===prev)return next;con
   if(e.rv===0&&o2!==e&&(e.stmtVerified&&!o2.stmtVerified||e.amount!==o2.amount||e.merchant!==o2.merchant||e.category!==o2.category||e.date!==o2.date)){ch=true;return{...e,rv:1}}
   return e});return ch?out:next};
 const _normMoney=n=>{let out=n;for(const k of ["expenses","recurring","bills","upcomingExpenses"]){const a=n&&n[k];if(Array.isArray(a)){const r=_rAmt(a);if(r!==a){if(out===n)out={...n};out[k]=r}}}return out};
-const fm=(n,cu="₹")=>cu+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+// Aurora number rules: lakh grouping for ₹, and paise only when they aren't zero.
+const numLoc=cu=>cu==="₹"?"en-IN":"en-US";
+const fm=(n,cu="₹")=>{const v=Number(n||0),d=Math.abs(v-Math.round(v))<0.005?0:2;return cu+v.toLocaleString(numLoc(cu),{minimumFractionDigits:d,maximumFractionDigits:d})};
 const fs=(n,cu="₹")=>{const i=Math.round(Number(n||0));if(Math.abs(i)>=1e7)return cu+(i/1e7).toFixed(1)+"Cr";if(Math.abs(i)>=1e5)return cu+(i/1e5).toFixed(1)+"L";if(Math.abs(i)>=1e3)return cu+(i/1e3).toFixed(1)+"k";return cu+i};
 const ds=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()};
 const ps=(d=new Date(),sd=1)=>{const x=new Date(d);if(x.getDate()<sd)x.setMonth(x.getMonth()-1);x.setDate(sd);x.setHours(0,0,0,0);return x.getTime()};

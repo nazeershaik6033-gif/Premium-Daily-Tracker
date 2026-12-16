@@ -51,15 +51,15 @@ function App(){
   const[showTour,sShowTour]=useState(false);
   const[sbar,sSbar]=useState(false);const[sbFocus,sSbFocus]=useState(null);
   const[flt,sFlt]=useState(null);
-  const[theme,setTheme]=useState(()=>{const t2=localStorage.getItem("etp-theme");return THEMES[t2]?t2:"dark"});
-  const themeC=THEMES[theme]||darkC;
+  const[theme,setTheme]=useState(()=>{const t2=localStorage.getItem("etp-theme");return THEMES[t2]?t2:"auroraDark"});
+  const themeC=THEMES[theme]||auroraDarkC;
   const isDark=themeC.dk;
   const[users,setUsers]=useState([]);
   const[activeUser,setActiveUser]=useState(null);
-  Object.assign(c,themeC);
-  const THEME_CYCLE={dark:"navy",navy:"slate",slate:"light",light:"snow",snow:"parchment",parchment:"studio",studio:"studioDark",studioDark:"dark"};
-  const THEME_BG={dark:"#1B1B1D",navy:"#0F1117",slate:"#1E2328",light:"#EDEAE2",snow:"#0B0A0C",parchment:"#E8DFC8",studio:"#FFFFFF",studioDark:"#000000"};
-  const applyTheme=(next)=>{setTheme(next);const nc=THEMES[next]||darkC;Object.assign(c,nc);localStorage.setItem("etp-theme",next);document.documentElement.style.background=THEME_BG[next];document.body.style.background=THEME_BG[next];document.body.style.color=nc.tx;document.body.dataset.theme=next;paintNavVars(nc,next);document.querySelector('meta[name="theme-color"]')?.setAttribute("content",THEME_BG[next])};
+  setPalette(themeC);
+  const THEME_CYCLE={auroraDark:"aurora",aurora:"dark",dark:"navy",navy:"slate",slate:"light",light:"snow",snow:"parchment",parchment:"studio",studio:"studioDark",studioDark:"auroraDark"};
+  const THEME_BG={auroraDark:"#0B0D1A",aurora:"#EEF1F8",dark:"#1B1B1D",navy:"#0F1117",slate:"#1E2328",light:"#EDEAE2",snow:"#0B0A0C",parchment:"#E8DFC8",studio:"#FFFFFF",studioDark:"#000000"};
+  const applyTheme=(next)=>{setTheme(next);const nc=THEMES[next]||auroraDarkC;setPalette(nc);localStorage.setItem("etp-theme",next);document.documentElement.style.background=THEME_BG[next];document.body.style.background=THEME_BG[next];document.body.style.color=nc.tx;document.body.dataset.theme=next;paintNavVars(nc,next);document.querySelector('meta[name="theme-color"]')?.setAttribute("content",THEME_BG[next])};
   const toggleTheme=()=>applyTheme(THEME_CYCLE[theme]);
   // Covers first paint and any theme change (including restore from storage),
   // so the nav vars are never left describing the previous theme.
@@ -574,9 +574,11 @@ function App(){
   const dIP=(id)=>pst({investmentPlans:(d.investmentPlans||[]).filter(p=>p.id!==id)});
 
   useEffect(()=>{document.documentElement.style.zoom="1"},[]);
+  // Lets the tests open any screen directly (see tests/run.js "every screen opens").
+  useEffect(()=>{window.__etpGo=sV},[]);
   useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=0},[v]);
   useEffect(()=>{const de=document.documentElement,s=de.style;_ensureFonts([d?.fontPrefs?.numFont,d?.fontPrefs?.txtFont]);s.setProperty('--nf',gNF(d));s.setProperty('--tf',gTF(d));s.setProperty('--lf',gLF(d));s.setProperty('--ns',gNS(d)+'px');s.setProperty('--nsc',gNSC(d).toFixed(4));
-    de.dataset.fxNf=(d.fontPrefs&&d.fontPrefs.numFont&&d.fontPrefs.numFont!=='mono')?"1":"0";de.dataset.fxNs=gNS(d)!==14?"1":"0";
+    de.dataset.fxNf=numFontId(d)!=='system'?"1":"0";de.dataset.fxNs=gNS(d)!==14?"1":"0";
     fxReset();fxTree(document.body)},[d.fontPrefs,d.loading]);
   useEffect(()=>{document.documentElement.style.setProperty('--fz',String(gFZ(d)))},[d.fontSize]);
   useEffect(()=>{

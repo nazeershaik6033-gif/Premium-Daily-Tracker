@@ -202,7 +202,7 @@ function exportLoanXlsx(loans,cur,title){
   X.writeFile(wb,_safeName(title||"loans")+".xlsx");
 }
 function exportLoanPdf(loans,cur,title){
-  const f=n=>(cur||"")+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const f=n=>(cur||"")+Number(n||0).toLocaleString(numLoc(cur),{minimumFractionDigits:2,maximumFractionDigits:2});
   const sec=L=>{const st=loanState(L),pays=new Map((L.payments||[]).map(p=>[p.n,p]));
     const rows=st.rows.map(r=>{const p=pays.get(r.n);const s=lnPayStatus(L,r,p);return`<tr><td>${r.n}</td><td>${_htmlEsc(lnFmtD(r.due))}</td><td class="r">${f(r.emi)}</td><td class="r">${f(r.principal)}</td><td class="r">${f(r.interest)}</td><td class="r">${f(r.balance)}</td><td>${LN_ST[s].l}${p?" · "+_htmlEsc(lnFmtD(p.date)):""}</td></tr>`}).join("");
     return`<h2>${_htmlEsc((LOAN_KINDS[L.kind]||{}).e+" "+(L.lender||"Loan"))} <small>${_htmlEsc(L.purpose||"")}</small></h2><div class="kv"><span>Loan <b>${f(L.principal)}</b></span><span>Rate <b>${lnCurRate(L)}% yearly</b></span><span>Tenure <b>${L.tenure} mo</b></span><span>Paid <b>${f(st.paidAmt)}</b></span><span>Outstanding <b>${f(st.outstanding)}</b></span><span>Remaining <b>${f(st.remaining)}</b></span></div>${rows?`<table><thead><tr><th>#</th><th>Due</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`:""}`};
@@ -212,7 +212,7 @@ function exportLoanPdf(loans,cur,title){
 
 // Inputs are 16px: anything smaller makes iOS zoom the page on focus and push the field out of view.
 const lnInp=()=>({width:"100%",boxSizing:"border-box",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:14,padding:"13px 15px",color:c.tx,fontSize:16,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"});
-const lnLbl=(x)=>t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1,margin:"14px 0 6px"},children:x});
+const lnLbl=(x)=>t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,margin:"14px 0 6px"},children:x});
 const lnCard=(children,extra)=>o("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,padding:16,marginBottom:12,...extra},children});
 const lnBtn=(label,onClick,primary,extra)=>t("button",{onClick,className:"act95 tr",style:{flex:1,padding:"14px 0",borderRadius:14,fontSize:14.5,fontWeight:600,border:primary?"none":`1px solid ${c.brs}`,background:primary?c.ac:c.sfg,color:primary?(c.onAc||fgOn(c.ac)):c.tx,boxShadow:primary&&!c.dk?`0 6px 16px ${c.ac}33`:"none",...extra},children:label});
 function LnPayWith({data,value,onChange}){
@@ -252,8 +252,8 @@ function LnWizard({kind,data,onSave,onCancel}){
     else{L={...base,principal:num(f.amount),rate:num(f.rate)||0,tenure:num(f.tenure),emiStart:eTs,emi:f.emi!==""?num(f.emi):0,emiManual:f.emi!==""};L.payments=loanAutoPay(L)}
     onSave(L);
   };
-  const stepper=o("div",{className:"f ia jb",style:{margin:"0 0 18px"},children:["Overview","Terms","Schedule"].map((s,i)=>o("div",{key:s,className:"f ia",style:{gap:6,flex:i<2?1:"none"},children:[t("span",{style:{width:20,height:20,borderRadius:10,background:i<=step?c.ac:c.sf2,color:i<=step?(c.onAc||"#0a0a0a"):c.tm,fontSize:11,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"},children:i<step?"✓":i+1}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11,color:i===step?c.tx:c.tm},children:s}),i<2&&t("div",{style:{flex:1,height:1,background:i<step?c.ac:c.brs,marginLeft:4}})]}))});
-  const fld=(label,key,ph,opts={})=>o("div",{style:{marginBottom:12},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:1,marginBottom:5},children:label}),o("div",{className:"f ia",style:{gap:8},children:[opts.prefix&&t("div",{style:{...lnInp(),width:64,flexShrink:0,textAlign:"center",color:c.td},children:opts.prefix}),t("input",{value:f[key],type:opts.type||"text",inputMode:opts.inputMode,placeholder:ph,onChange:e=>up({[key]:opts.num?e.target.value.replace(/[^\d.]/g,""):e.target.value}),style:lnInp()})]}),opts.hint&&t("div",{style:{fontSize:11,color:c.tm,marginTop:5,lineHeight:1.4},children:opts.hint})]});
+  const stepper=o("div",{className:"f ia jb",style:{margin:"0 0 18px"},children:["Overview","Terms","Schedule"].map((s,i)=>o("div",{key:s,className:"f ia",style:{gap:6,flex:i<2?1:"none"},children:[t("span",{style:{width:20,height:20,borderRadius:10,background:i<=step?c.ac:c.sf2,color:i<=step?(c.onAc||"#0a0a0a"):c.tm,fontSize:12,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center"},children:i<step?"✓":i+1}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:i===step?c.tx:c.tm},children:s}),i<2&&t("div",{style:{flex:1,height:1,background:i<step?c.ac:c.brs,marginLeft:4}})]}))});
+  const fld=(label,key,ph,opts={})=>o("div",{style:{marginBottom:12},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:5},children:label}),o("div",{className:"f ia",style:{gap:8},children:[opts.prefix&&t("div",{style:{...lnInp(),width:64,flexShrink:0,textAlign:"center",color:c.td},children:opts.prefix}),t("input",{value:f[key],type:opts.type||"text",inputMode:opts.inputMode,placeholder:ph,onChange:e=>up({[key]:opts.num?e.target.value.replace(/[^\d.]/g,""):e.target.value}),style:lnInp()})]}),opts.hint&&t("div",{style:{fontSize:12,color:c.tm,marginTop:5,lineHeight:1.4},children:opts.hint})]});
   const err=tried&&errs[step]?t("div",{style:{fontSize:12,color:c.ro,marginBottom:10},children:"⚠ "+errs[step]}):null;
   const cur=data.currency;
   return o("div",{style:{padding:"8px 24px 40px"},children:[
@@ -261,29 +261,29 @@ function LnWizard({kind,data,onSave,onCancel}){
     stepper,
     step===0&&o(Fragment,{children:[
       isF&&o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,marginBottom:14},children:[["borrowed","I borrowed"],["lent","I lent"]].map(([k,l])=>t("button",{key:k,onClick:()=>up({dir:k}),className:"act95 tr",style:{flex:1,padding:"10px 0",borderRadius:9,border:"none",fontSize:13,fontWeight:f.dir===k?600:400,background:f.dir===k?c.sf3:"transparent",color:f.dir===k?c.tx:c.td},children:l}))}),
-      fld(isF?"PERSON'S NAME":"LENDER NAME (E.G., BANK NAME)","lender",isF?"e.g., Ravi":"e.g., HDFC Bank"),
-      fld("LOAN PURPOSE (E.G., LOAN FOR WEDDING)","purpose","Purpose"),
-      fld("DESCRIPTION (OPTIONAL)","desc","Notes"),
+      fld(isF?"Person's name":"Lender name (e.g., bank name)","lender",isF?"e.g., Ravi":"e.g., HDFC Bank"),
+      fld("Loan purpose (e.g., loan for wedding)","purpose","Purpose"),
+      fld("Description (optional)","desc","Notes"),
       err,
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Cancel",onCancel),lnBtn("Next",next,true)]})
     ]}),
     step===1&&o(Fragment,{children:[
-      fld(isOD?"OD LIMIT":"LOAN AMOUNT","amount","0",{prefix:cur,num:true,inputMode:"decimal"}),
-      isOD&&fld("AMOUNT USED SO FAR","used","0",{prefix:cur,num:true,inputMode:"decimal"}),
-      fld("RATE OF INTEREST % (YEARLY)","rate",isF?"0 if interest-free":"e.g., 10",{num:true,inputMode:"decimal"}),
+      fld(isOD?"OD limit":"Loan amount","amount","0",{prefix:cur,num:true,inputMode:"decimal"}),
+      isOD&&fld("Amount used so far","used","0",{prefix:cur,num:true,inputMode:"decimal"}),
+      fld("Rate of interest % (yearly)","rate",isF?"0 if interest-free":"e.g., 10",{num:true,inputMode:"decimal"}),
       isFx&&t("div",{style:{fontSize:12,color:c.td,marginBottom:10,lineHeight:1.5},children:"No fixed EMI. Simple interest is charged every month on what you still owe, and each repayment clears interest first, then principal. You can repay or draw more any time."}),
       isFx&&t(LnStyleFields,{mode:f.repayMode,plan:f.repayPrin,onMode:v=>up({repayMode:v}),onPlan:v=>up({repayPrin:v}),cur}),
-      !noE&&fld("LOAN TENURE (MONTHS)","tenure","e.g., 12",{num:true,inputMode:"numeric"}),
+      !noE&&fld("Loan tenure (months)","tenure","e.g., 12",{num:true,inputMode:"numeric"}),
       autoEmi!=null&&t("div",{style:{fontSize:12,color:c.td,marginBottom:10},children:`Estimated EMI ≈ ${fm(autoEmi,cur)} · total ${fm(autoEmi*num(f.tenure),cur)}`}),
       err,
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Back",()=>sStep(0)),lnBtn("Next",next,true)]})
     ]}),
     step===2&&o(Fragment,{children:[
-      fld(isOD?"START DATE":isFx?"DISBURSAL DATE":"SANCTION DATE","sanction","",{type:"date"}),
-      !noE&&fld("EMI START DATE","start","",{type:"date"}),
-      !noE&&fld("MONTHLY EMI AMOUNT (OPTIONAL)","emi",autoEmi!=null?"Auto: "+fm(autoEmi,cur):"Auto-calculated",{prefix:cur,num:true,inputMode:"decimal",hint:"Leave blank to calculate it from amount, rate and tenure."}),
+      fld(isOD?"Start date":isFx?"Disbursal date":"Sanction date","sanction","",{type:"date"}),
+      !noE&&fld("EMI start date","start","",{type:"date"}),
+      !noE&&fld("Monthly EMI amount (optional)","emi",autoEmi!=null?"Auto: "+fm(autoEmi,cur):"Auto-calculated",{prefix:cur,num:true,inputMode:"decimal",hint:"Leave blank to calculate it from amount, rate and tenure."}),
       isFx&&fxPast.length>0&&lnToggle(f.markPaid,()=>up({markPaid:!f.markPaid}),`Mark ${fxPast.length} month${fxPast.length===1?"":"s"} of interest as already paid`,`${fm(fxPast.reduce((a,cy)=>a+cy.interest,0),cur)} was charged since the start date. Leave off to record payments yourself in Payment History.`),
-      !noE&&o("div",{style:{background:c.sk+"18",border:`1px solid ${c.sk}40`,borderRadius:10,padding:"9px 12px",fontSize:11.5,color:c.td,marginBottom:12},children:"ℹ️ EMIs till date will be marked as paid automatically."}),
+      !noE&&o("div",{style:{background:c.sk+"18",border:`1px solid ${c.sk}40`,borderRadius:10,padding:"9px 12px",fontSize:12,color:c.td,marginBottom:12},children:"ℹ️ EMIs till date will be marked as paid automatically."}),
       err,
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Back",()=>sStep(1)),lnBtn("Create Loan",create,true)]})
     ]})
@@ -292,7 +292,7 @@ function LnWizard({kind,data,onSave,onCancel}){
 
 // --- Sheets used from the loan detail page ---
 const lnSheetTitle=(x,sub)=>o("div",{style:{marginBottom:16},children:[t("div",{style:{fontFamily:c.hf,fontSize:24,fontWeight:600,letterSpacing:-.2,lineHeight:1.15,color:c.tx},children:x}),sub&&t("div",{style:{fontSize:12.5,color:c.td,marginTop:5,lineHeight:1.45},children:sub})]});
-const lnToggle=(on,onClick,label,sub)=>t("button",{onClick,className:"w100 f ia jb act99 trt",style:{padding:"11px 13px",background:c.sf2,border:`1px solid ${on?c.ac:c.brs}`,borderRadius:12,textAlign:"left",color:"inherit",marginTop:14},children:[o("div",{className:"tl",children:[t("div",{style:{fontSize:13.5,color:c.tx},children:label}),sub&&t("div",{style:{fontSize:11,color:c.tm,marginTop:2},children:sub})]}),t("span",{style:{width:36,height:20,borderRadius:10,background:on?c.ac:c.sf3,position:"relative",flexShrink:0},children:t("span",{style:{position:"absolute",top:2,left:on?18:2,width:16,height:16,borderRadius:8,background:on?"#0a0a0a":c.tm,transition:"left .15s"}})})]});
+const lnToggle=(on,onClick,label,sub)=>t("button",{onClick,className:"w100 f ia jb act99 trt",style:{padding:"11px 13px",background:c.sf2,border:`1px solid ${on?c.ac:c.brs}`,borderRadius:12,textAlign:"left",color:"inherit",marginTop:14},children:[o("div",{className:"tl",children:[t("div",{style:{fontSize:13.5,color:c.tx},children:label}),sub&&t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:sub})]}),t("span",{style:{width:36,height:20,borderRadius:10,background:on?c.ac:c.sf3,position:"relative",flexShrink:0},children:t("span",{style:{position:"absolute",top:2,left:on?18:2,width:16,height:16,borderRadius:8,background:on?"#0a0a0a":c.tm,transition:"left .15s"}})})]});
 function LnPaySheet({L,data,row,onClose,onSave}){
   const st=loanState(L),cur=data.currency,lent=L.direction==="lent";
   const[n,sN]=useState(row?row.n:(st.next?st.next.n:null));
@@ -303,14 +303,14 @@ function LnPaySheet({L,data,row,onClose,onSave}){
   const ok=parseFloat(amt)>0&&lnFromYMD(date);
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(lent?"Record received":"Record EMI payment",`EMI ${r.n} of ${st.rows.length} · due ${lnFmtD(r.due)}`),
-    lnLbl("INSTALLMENT"),
+    lnLbl("Installment"),
     t("select",{value:n,onChange:e=>{const v=+e.target.value;sN(v);const rr=st.unpaid.find(x=>x.n===v);if(rr)sAmt(String(rr.emi))},style:lnInp(),children:st.unpaid.slice(0,60).map(x=>t("option",{key:x.n,value:x.n,children:`#${x.n} · ${lnFmtD(x.due)} · ${fm(x.emi,cur)}`}))}),
-    lnLbl(lent?"RECEIVED ON":"PAID ON"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
-    lnLbl("AMOUNT"),t("input",{value:amt,inputMode:"decimal",onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
-    r&&parseFloat(amt)>r.emi+0.005&&t("div",{style:{fontSize:11.5,color:c.td,marginTop:6,lineHeight:1.45},children:`The EMI is ${fm(r.emi,cur)}. The extra ${fm(parseFloat(amt)-r.emi,cur)} is recorded as a part payment and shortens the loan.`}),
-    r&&parseFloat(amt)>0&&parseFloat(amt)<r.emi-0.005&&t("div",{style:{fontSize:11.5,color:c.td,marginTop:6,lineHeight:1.45},children:`Less than the EMI of ${fm(r.emi,cur)}. This instalment is still marked paid, and your total paid shows ${fm(parseFloat(amt),cur)}.`}),
+    lnLbl(lent?"Received on":"Paid on"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    lnLbl("Amount"),t("input",{value:amt,inputMode:"decimal",onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
+    r&&parseFloat(amt)>r.emi+0.005&&t("div",{style:{fontSize:12,color:c.td,marginTop:6,lineHeight:1.45},children:`The EMI is ${fm(r.emi,cur)}. The extra ${fm(parseFloat(amt)-r.emi,cur)} is recorded as a part payment and shortens the loan.`}),
+    r&&parseFloat(amt)>0&&parseFloat(amt)<r.emi-0.005&&t("div",{style:{fontSize:12,color:c.td,marginTop:6,lineHeight:1.45},children:`Less than the EMI of ${fm(r.emi,cur)}. This instalment is still marked paid, and your total paid shows ${fm(parseFloat(amt),cur)}.`}),
     !lent&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense","Adds it to your spending under Bills · EMI"),
-    !lent&&log&&o("div",{children:[lnLbl("PAID FROM"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
+    !lent&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
     !lent&&t(FfFundedBy,{data,destId:L.id,total:parseFloat(amt)||0,value:fund,onChange:sFund}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Save",()=>{if(!ok)return;onSave({n:r.n,date:lnFromYMD(date),amount:parseFloat(amt)},log&&!lent?pw:null,!lent?ffFundOut(fund,parseFloat(amt)):null)},ok,{opacity:ok?1:.5})]})
   ]})});
@@ -323,18 +323,18 @@ function LnPrepaySheet({L,data,onClose,onSave}){
   const chip=(k,l)=>t("button",{key:k,onClick:()=>sMode(k),className:"act95 trt",style:{flex:1,padding:"10px 6px",borderRadius:10,fontSize:12.5,background:mode===k?c.ac+"26":c.sf2,border:`1px solid ${mode===k?c.ac:c.brs}`,color:mode===k?c.tx:c.td},children:l});
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Part payment",`Principal outstanding ${fm(st.outstanding,cur)}. See how much interest you save before you commit.`),
-    lnLbl("AMOUNT"),t("input",{value:amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
-    over&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:"That's more than the outstanding principal — use Foreclosure to close the loan."}),
-    lnLbl("AFTER THE PAYMENT"),o("div",{className:"f",style:{gap:8},children:[chip("tenure","Reduce tenure"),chip("emi","Reduce EMI")]}),
+    lnLbl("Amount"),t("input",{value:amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
+    over&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:"That's more than the outstanding principal — use Foreclosure to close the loan."}),
+    lnLbl("After the payment"),o("div",{className:"f",style:{gap:8},children:[chip("tenure","Reduce tenure"),chip("emi","Reduce EMI")]}),
     w&&!over&&lnCard([
       o("div",{key:"s",className:"f ia jb",children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Interest saved"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.mt,fontWeight:600},children:fm(w.saved,cur)})]}),
       o("div",{key:"t",className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Remaining EMIs"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${w.oldN} → ${w.newN}`})]}),
       o("div",{key:"e",className:"f ia jb",style:{marginTop:4},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Monthly EMI"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${fm(w.oldEmi,cur)} → ${fm(w.newEmi,cur)}`})]}),
       w.closeNew&&o("div",{key:"c",className:"f ia jb",style:{marginTop:4},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Debt-free by"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${lnFmtD(w.closeOld)} → ${lnFmtD(w.closeNew)}`})]})
     ],{marginTop:12,marginBottom:0,background:c.sf2}),
-    lnLbl("DATE"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
     L.direction!=="lent"&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense"),
-    L.direction!=="lent"&&log&&o("div",{children:[lnLbl("PAID FROM"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
+    L.direction!=="lent"&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
     L.direction!=="lent"&&t(FfFundedBy,{data,destId:L.id,total:a,value:fund,onChange:sFund}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Record",()=>{if(a>0&&!over&&lnFromYMD(date))onSave({id:"pp_"+uid(),date:lnFromYMD(date),amount:a,mode},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,a):null)},a>0&&!over,{opacity:a>0&&!over?1:.5})]})
   ]})});
@@ -351,11 +351,11 @@ function LnRateSheet({L,data,onClose,onSave}){
   const rowOf=(k,l,v)=>o("div",{key:k,className:"f ia jb",style:{marginTop:k==="s"?0:6},children:[t("span",{style:{fontSize:12,color:c.tm},children:l}),t("span",{style:{fontSize:12.5,color:c.tx},children:v})]});
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Change interest rate",`Currently ${now.toFixed(2)}% a year. Enter the new rate and the date it starts — the loan is recalculated from that date.`),
-    lnLbl("NEW RATE % (YEARLY)"),t("input",{value:rate,inputMode:"decimal",placeholder:now.toFixed(2),autoFocus:true,onChange:e=>sRate(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
-    lnLbl("EFFECTIVE FROM"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
-    beforeStart&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:"That's before the loan started ("+lnFmtD(L.sanction)+")."}),
-    same&&!beforeStart&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:"The rate on that date is already "+lnRateAt(L,dTs).toFixed(2)+"%."}),
-    !flat&&o("div",{children:[lnLbl("AFTER THE CHANGE"),o("div",{className:"f",style:{gap:8},children:[chip("tenure","Keep EMI · tenure changes"),chip("emi","Keep tenure · EMI changes")]})]}),
+    lnLbl("New rate % (yearly)"),t("input",{value:rate,inputMode:"decimal",placeholder:now.toFixed(2),autoFocus:true,onChange:e=>sRate(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
+    lnLbl("Effective from"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    beforeStart&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:"That's before the loan started ("+lnFmtD(L.sanction)+")."}),
+    same&&!beforeStart&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:"The rate on that date is already "+lnRateAt(L,dTs).toFixed(2)+"%."}),
+    !flat&&o("div",{children:[lnLbl("After the change"),o("div",{className:"f",style:{gap:8},children:[chip("tenure","Keep EMI · tenure changes"),chip("emi","Keep tenure · EMI changes")]})]}),
     w&&lnCard(w.flat?[
       rowOf("s","Interest a month (today's balance)",`${fm(w.oldInt,cur)} → ${fm(w.newInt,cur)}`)
     ]:[
@@ -364,8 +364,8 @@ function LnRateSheet({L,data,onClose,onSave}){
       rowOf("e","Monthly EMI",`${fm(w.oldEmi,cur)} → ${fm(w.newEmi,cur)}`),
       w.closeNew&&rowOf("c","Last installment",`${lnFmtD(w.closeOld)} → ${lnFmtD(w.closeNew)}`)
     ],{marginTop:12,marginBottom:0,background:c.sf2}),
-    lnLbl("NOTE (OPTIONAL)"),t("input",{value:note,placeholder:"e.g., repo rate cut, bank reset",onChange:e=>sNote(e.target.value),style:lnInp()}),
-    t("div",{style:{fontSize:11,color:c.tm,marginTop:10,lineHeight:1.45},children:flat?"Interest is charged at the old rate up to this date and the new rate after it.":"The new rate applies from the first EMI due on or after this date. Installments already marked paid keep their recorded amounts. You can add more resets later or remove one from Loan Activity."}),
+    lnLbl("Note (optional)"),t("input",{value:note,placeholder:"e.g., repo rate cut, bank reset",onChange:e=>sNote(e.target.value),style:lnInp()}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:10,lineHeight:1.45},children:flat?"Interest is charged at the old rate up to this date and the new rate after it.":"The new rate applies from the first EMI due on or after this date. Installments already marked paid keep their recorded amounts. You can add more resets later or remove one from Loan Activity."}),
     o("div",{className:"f",style:{gap:10,marginTop:16},children:[lnBtn("Cancel",onClose),lnBtn("Apply",()=>{if(ok)onSave({id:"rc_"+uid(),date:dTs,rate:rn,mode:flat?"tenure":mode,note:note.trim()||undefined})},ok,{opacity:ok?1:.5})]})
   ]})});
 }
@@ -382,11 +382,11 @@ function LnForeSheet({L,data,onClose,onSave}){
       o("div",{key:"c",className:"f ia jb",style:{marginTop:8,paddingTop:8,borderTop:`1px solid ${c.brs}`},children:[t("span",{style:{fontSize:13,color:c.tx,fontWeight:600},children:"Pay to close"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.tx,fontWeight:600},children:fm(total,cur)})]}),
       o("div",{key:"d",className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Future interest you avoid"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.mt,fontWeight:600},children:fm(Math.max(0,st.interestLeft-charge),cur)})]})
     ],{background:c.sf2,marginBottom:0}),
-    lnLbl("FORECLOSURE CHARGE % (IF ANY)"),t("input",{value:pct,inputMode:"decimal",onChange:e=>sPct(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
-    lnLbl("DATE"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    lnLbl("Foreclosure charge % (if any)"),t("input",{value:pct,inputMode:"decimal",onChange:e=>sPct(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
+    lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
     L.direction!=="lent"&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense"),
-    L.direction!=="lent"&&log&&o("div",{children:[lnLbl("PAID FROM"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
-    t("div",{style:{fontSize:11,color:c.tm,marginTop:10,lineHeight:1.45},children:"Interest accrued since the last EMI isn't included — confirm the final figure with your lender."}),
+    L.direction!=="lent"&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:10,lineHeight:1.45},children:"Interest accrued since the last EMI isn't included — confirm the final figure with your lender."}),
     L.direction!=="lent"&&t(FfFundedBy,{data,destId:L.id,total,value:fund,onChange:sFund}),
     o("div",{className:"f",style:{gap:10,marginTop:16},children:[lnBtn("Cancel",onClose),lnBtn("Close loan",()=>{if(lnFromYMD(date))onSave({date:lnFromYMD(date),outstanding:st.outstanding,charge,total},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,total):null)},true)]})
   ]})});
@@ -406,14 +406,14 @@ function LnEditSheet({L,data,onClose,onSave}){
   const field=(lab,k,opts={})=>o("div",{children:[lnLbl(lab),t("input",{value:f[k],type:opts.type||"text",inputMode:opts.num?"decimal":undefined,onChange:e=>up({[k]:opts.num?e.target.value.replace(/[^\d.]/g,""):e.target.value}),placeholder:opts.ph,style:lnInp()})]});
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Edit loan details"),
-    field(L.kind==="friends"?"PERSON":"LENDER","lender"),field("PURPOSE","purpose"),field("DESCRIPTION","desc"),field(isOD?"OD LIMIT ("+data.currency+")":"LOAN AMOUNT ("+data.currency+")","amount",{num:true,ph:"0"}),field((L.rateChanges||[]).length?"OPENING INTEREST RATE % (YEARLY)":"INTEREST RATE % (YEARLY)","rate",{num:true,ph:"0"}),
-    !noE&&field("TENURE (MONTHS)","tenure",{num:true,ph:"e.g., 12"}),
-    field(isOD?"START DATE":"SANCTION DATE","sanction",{type:"date"}),
-    !noE&&field("FIRST EMI DATE","start",{type:"date"}),
-    field("HIDDEN / EXTRA CHARGES ("+data.currency+")","charges",{num:true,ph:"0"}),
+    field(L.kind==="friends"?"Person":"Lender","lender"),field("Purpose","purpose"),field("Description","desc"),field(isOD?"OD limit ("+data.currency+")":"Loan amount ("+data.currency+")","amount",{num:true,ph:"0"}),field((L.rateChanges||[]).length?"OPENING INTEREST RATE % (YEARLY)":"Interest rate % (yearly)","rate",{num:true,ph:"0"}),
+    !noE&&field("Tenure (months)","tenure",{num:true,ph:"e.g., 12"}),
+    field(isOD?"Start date":"Sanction date","sanction",{type:"date"}),
+    !noE&&field("First EMI date","start",{type:"date"}),
+    field("Hidden / extra charges ("+data.currency+")","charges",{num:true,ph:"0"}),
     L.kind==="flexi"&&t(LnStyleFields,{mode:f.repayMode,plan:f.repayPrin,onMode:v=>up({repayMode:v}),onPlan:v=>up({repayPrin:v}),cur:data.currency}),
-    !noE&&field("MONTHLY EMI OVERRIDE (BLANK = AUTO)","emi",{num:true,ph:"Auto-calculated"}),
-    !noE&&t("div",{style:{fontSize:11,color:c.tm,marginTop:6,lineHeight:1.4},children:"Changing the EMI re-computes the remaining schedule; installments already marked paid keep their recorded amounts."}),
+    !noE&&field("Monthly EMI override (blank = auto)","emi",{num:true,ph:"Auto-calculated"}),
+    !noE&&t("div",{style:{fontSize:12,color:c.tm,marginTop:6,lineHeight:1.4},children:"Changing the EMI re-computes the remaining schedule; installments already marked paid keep their recorded amounts."}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Save",()=>{if(!f.lender.trim())return;
       const amt=parseFloat(f.amount),rate=parseFloat(f.rate),ten=parseFloat(f.tenure),sTs=lnFromYMD(f.sanction),eTs=lnFromYMD(f.start);
       if(!(amt>0)){alert("Enter a valid amount.");return}
@@ -436,20 +436,20 @@ function useLnSplit(i0,p0){
 }
 function LnSplit({sp,intCap,intMax,prinMax,cur,intHint,prinHint}){
   const num=e=>e.target.value.replace(/[^\d.]/g,"");
-  const fld=(label,v,fn,sub)=>o("div",{className:"f1",style:{minWidth:0},children:[lnLbl(label),t("input",{value:v,inputMode:"decimal",placeholder:"0",onChange:e=>fn(num(e)),style:lnInp()}),sub&&t("div",{style:{fontSize:10.5,color:c.tm,marginTop:4},children:sub})]});
+  const fld=(label,v,fn,sub)=>o("div",{className:"f1",style:{minWidth:0},children:[lnLbl(label),t("input",{value:v,inputMode:"decimal",placeholder:"0",onChange:e=>fn(num(e)),style:lnInp()}),sub&&t("div",{style:{fontSize:12,color:c.tm,marginTop:4},children:sub})]});
   return o(Fragment,{children:[
-    lnLbl("TOTAL PAID"),t("input",{value:sp.amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sp.onAmt(num(e),intCap),style:lnInp()}),
+    lnLbl("Total paid"),t("input",{value:sp.amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sp.onAmt(num(e),intCap),style:lnInp()}),
     o("div",{className:"f",style:{gap:10},children:[fld("TO INTEREST",sp.ti,sp.onInt,intHint||"Due "+fm(intMax,cur)),fld("TO PRINCIPAL",sp.tp,sp.onPrin,prinHint||"Owed "+fm(prinMax,cur))]}),
-    t("div",{style:{fontSize:10.5,color:c.tm,marginTop:6,lineHeight:1.4},children:"Change the total to re-split it (interest first), or type the interest and principal parts yourself."})
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:6,lineHeight:1.4},children:"Change the total to re-split it (interest first), or type the interest and principal parts yourself."})
   ]});
 }
 const LN_STYLES=[["int","Interest only","Principal stays the same"],["both","Interest + principal","Interest plus a fixed principal amount"],["prin","Principal only","Interest keeps adding up, unpaid"]];
 const lnStyleName=k=>(LN_STYLES.find(x=>x[0]===k)||LN_STYLES[0])[1];
 function LnStyleFields({mode,plan,onMode,onPlan,cur}){
   return o(Fragment,{children:[
-    lnLbl("HOW DO YOU REPAY THIS LOAN?"),
-    o("div",{className:"f fc",style:{gap:8},children:LN_STYLES.map(([k,l,sub])=>t("button",{key:k,onClick:()=>onMode(k),className:"act95 trt",style:{padding:"11px 13px",borderRadius:12,textAlign:"left",background:mode===k?c.ac+"22":c.sf2,border:`1px solid ${mode===k?c.ac:c.brs}`,color:"inherit"},children:[t("div",{style:{fontSize:13.5,color:c.tx,fontWeight:mode===k?600:400},children:l}),t("div",{style:{fontSize:11,color:c.tm,marginTop:2},children:sub})]}))}),
-    mode!=="int"&&o("div",{children:[lnLbl("PRINCIPAL YOU PAY EACH MONTH ("+cur+")"),t("input",{value:plan,inputMode:"decimal",placeholder:"e.g. 5000",onChange:e=>onPlan(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),t("div",{style:{fontSize:10.5,color:c.tm,marginTop:4,lineHeight:1.4},children:"Used to pre-fill each payment. You can still change the amount and the split every time."})]})
+    lnLbl("How do you repay this loan?"),
+    o("div",{className:"f fc",style:{gap:8},children:LN_STYLES.map(([k,l,sub])=>t("button",{key:k,onClick:()=>onMode(k),className:"act95 trt",style:{padding:"11px 13px",borderRadius:12,textAlign:"left",background:mode===k?c.ac+"22":c.sf2,border:`1px solid ${mode===k?c.ac:c.brs}`,color:"inherit"},children:[t("div",{style:{fontSize:13.5,color:c.tx,fontWeight:mode===k?600:400},children:l}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:sub})]}))}),
+    mode!=="int"&&o("div",{children:[lnLbl("Principal you pay each month ("+cur+")"),t("input",{value:plan,inputMode:"decimal",placeholder:"e.g. 5000",onChange:e=>onPlan(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),t("div",{style:{fontSize:12,color:c.tm,marginTop:4,lineHeight:1.4},children:"Used to pre-fill each payment. You can still change the amount and the split every time."})]})
   ]});
 }
 const lnTxNote=(x,cur)=>{const i=x.toInt!=null?x.toInt:x.interest,pr=x.toPrin!=null?x.toPrin:x.prin,bits=[];if(x.kind==="repay"&&(i>0||pr>0))bits.push(`Interest ${fm(i||0,cur)} · Principal ${fm(pr||0,cur)}`);if(x.note)bits.push(x.note);return bits.join(" · ")};
@@ -470,20 +470,20 @@ function LnFxSheet({L,data,kind,cycle,onClose,onSave}){
   const sub=at?(draw?`Principal owed ${fm(at.P,cur)}. The extra amount starts earning interest from the date below.`:`On ${lnFmtD(ts)}: principal ${fm(at.P,cur)} + interest charged ${fm(at.U,cur)}${at.accruing>0?` + ${fm(at.accruing,cur)} accruing`:""}.`):"";
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(title,sub),
-    !draw&&!settle&&t("div",{style:{fontSize:11.5,color:c.td,marginBottom:2},children:"Repayment style: "+lnStyleName(mode)+(mode!=="int"&&plan>0?` (${fm(plan,cur)} principal a month)`:"")}),
-    lnLbl("DATE"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    !draw&&!settle&&t("div",{style:{fontSize:12,color:c.td,marginBottom:2},children:"Repayment style: "+lnStyleName(mode)+(mode!=="int"&&plan>0?` (${fm(plan,cur)} principal a month)`:"")}),
+    lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
     settle?lnCard([o("div",{key:"s",className:"f ia jb",children:[t("span",{style:{fontSize:13,color:c.tx,fontWeight:600},children:"Pay to close"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.tx,fontWeight:600},children:fm(a,cur)})]})],{background:c.sf2,marginTop:14,marginBottom:0})
-    :draw?o(Fragment,{children:[lnLbl("AMOUNT"),t("input",{value:amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()})]})
+    :draw?o(Fragment,{children:[lnLbl("Amount"),t("input",{value:amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()})]})
     :t(LnSplit,{sp,intCap:at?at.U:0,intMax:at?at.U:0,prinMax:at?at.P:0,cur}),
-    overI&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:`The interest part is more than the interest charged so far (${fm(at.U,cur)}).`}),
-    overP&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:`The principal part is more than the principal owed (${fm(at.P,cur)}). Use Settle & close to pay off everything.`}),
+    overI&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:`The interest part is more than the interest charged so far (${fm(at.U,cur)}).`}),
+    overP&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:`The principal part is more than the principal owed (${fm(at.P,cur)}). Use Settle & close to pay off everything.`}),
     !draw&&!settle&&a>0&&!overI&&!overP&&lnCard([
       o("div",{key:"p",className:"f ia jb",children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Principal after"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:c.tx},children:fm(Math.max(0,at.P-sp.p),cur)})]}),
       o("div",{key:"i",className:"f ia jb",style:{marginTop:6},children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Interest still unpaid"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:at.U-sp.i>0.005?c.gd:c.mt},children:fm(Math.max(0,at.U-sp.i),cur)})]})
     ],{background:c.sf2,marginTop:12,marginBottom:0}),
-    lnLbl("NOTE (OPTIONAL)"),t("input",{value:note,onChange:e=>sNote(e.target.value),style:lnInp()}),
+    lnLbl("Note (optional)"),t("input",{value:note,onChange:e=>sNote(e.target.value),style:lnInp()}),
     !draw&&!lent&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense","Adds it to your spending under Bills"),
-    !draw&&!lent&&log&&o("div",{children:[lnLbl("PAID FROM"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
+    !draw&&!lent&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
     !draw&&!lent&&t(FfFundedBy,{data,destId:L.id,total:a,value:fund,onChange:sFund}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn(settle?"Close loan":"Save",()=>{if(!ok)return;onSave({id:"fx_"+uid(),date:ts,amount:a,kind:draw?"draw":"repay",note:note.trim(),...(settle?{settle:true}:{}),...(!draw&&!settle?{split:true,toInt:sp.i,toPrin:sp.p,...(cycle?{forCycle:cycle.to}:{})}:{})},!draw&&!lent&&log?pw:null,!draw&&!lent?ffFundOut(fund,a):null)},ok,{opacity:ok?1:.5})]})
   ]})});
@@ -496,10 +496,10 @@ function LnOdSheet({L,data,kind,onClose,onSave}){
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(kind==="draw"?"Add withdrawal":"Add repayment",`Used ${fm(L.principal,cur)} of ${fm(L.limit||0,cur)} limit`),
     rep?t(LnSplit,{sp,intCap:0,intMax:0,prinMax:L.principal||0,cur,intHint:"Optional: interest you paid",prinHint:"Reduces the amount used"})
-      :o(Fragment,{children:[lnLbl("AMOUNT"),t("input",{value:amt,inputMode:"decimal",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()})]}),
-    over&&t("div",{style:{fontSize:11.5,color:c.ro,marginTop:6},children:`The principal part is more than the amount used (${fm(L.principal||0,cur)}).`}),
-    lnLbl("DATE"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
-    lnLbl("NOTE (OPTIONAL)"),t("input",{value:note,onChange:e=>sNote(e.target.value),style:lnInp()}),
+      :o(Fragment,{children:[lnLbl("Amount"),t("input",{value:amt,inputMode:"decimal",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()})]}),
+    over&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:`The principal part is more than the amount used (${fm(L.principal||0,cur)}).`}),
+    lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
+    lnLbl("Note (optional)"),t("input",{value:note,onChange:e=>sNote(e.target.value),style:lnInp()}),
     rep&&t(FfFundedBy,{data,destId:L.id,total:a,value:fund,onChange:sFund}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Save",()=>{if(!ok)return;onSave({id:"od_"+uid(),date:lnFromYMD(date),amount:a,kind,note:note.trim(),...(rep?{interest:sp.i,prin:sp.p}:{})},rep?ffFundOut(fund,a):null)},ok,{opacity:ok?1:.5})]})
   ]})});
