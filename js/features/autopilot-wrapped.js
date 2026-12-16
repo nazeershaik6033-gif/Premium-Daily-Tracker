@@ -39,9 +39,9 @@ function Autopilot({data,onClose}){
     t(SH,{title:t("em",{children:"Autopilot forecast"}),onBack:onClose}),
     t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"A 30-day projection of your account balance using recurring bills, subscriptions, SIPs, and card dues you've already logged — fully offline."}),
     o("div",{style:{background:c.sfg,borderRadius:20,border:`1px solid ${c.brs}`,padding:18,marginBottom:14},children:[
-      o("div",{className:"f ia jb",style:{marginBottom:2},children:[
+      o("div",{className:"f ia jb fw",style:{marginBottom:2,gap:"6px 12px"},children:[
         o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Projected in 30 days"}),t("div",{style:{fontFamily:"var(--nf)",fontSize:30,fontWeight:300,color:fc.endBal<0?c.co:c.tx,letterSpacing:-1},children:fm(fc.endBal,currency)})]}),
-        o("div",{className:"trg",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Safe to SPEND/DAY"}),t("div",{style:{fontFamily:"var(--nf)",fontSize:20,color:c.mt,fontWeight:500},children:fm(fc.safePerDay,currency)})]}),
+        o("div",{className:"trg",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Safe to spend / day"}),t("div",{style:{fontFamily:"var(--nf)",fontSize:20,color:c.mt,fontWeight:500},children:fm(fc.safePerDay,currency)})]}),
       ]}),
       t("svg",{viewBox:`0 0 ${W} ${H}`,style:{width:"100%",height:110,marginTop:10},children:o(Fragment,{children:[
         t("line",{x1:pad,y1:zeroY,x2:W-pad,y2:zeroY,stroke:c.brs,strokeWidth:1,strokeDasharray:"3,3"}),
@@ -101,7 +101,7 @@ function Wrapped({data,onClose}){
     t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Spending by month"}),
     o("div",{className:"f ia",style:{gap:3,alignItems:"flex-end",height:70,marginBottom:16},children:byMonth.map((v,m)=>t("div",{key:m,style:{flex:1,height:Math.max(3,(v/maxMonth)*70),background:c.ac,borderRadius:3,opacity:0.4+0.6*(v/maxMonth)},title:fm(v,currency)}))}),
     t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Spending heatmap"}),
-    o("div",{style:{display:"grid",gridTemplateColumns:"repeat(53,1fr)",gap:2,marginBottom:16,overflowX:"auto"},children:heatDays.map(d=>t("div",{key:d.ts,title:new Date(d.ts).toDateString()+": "+fm(d.amt,currency),style:{width:6,height:6,borderRadius:1.5,background:heatColor(d.amt)}}))}),
+    o("div",{style:{display:"grid",gridTemplateColumns:"repeat(53,minmax(0,1fr))",gap:2,marginBottom:16,overflowX:"auto"},children:heatDays.map(d=>t("div",{key:d.ts,title:new Date(d.ts).toDateString()+": "+fm(d.amt,currency),style:{width:6,height:6,borderRadius:1.5,background:heatColor(d.amt)}}))}),
     topCats.length>0&&o("div",{style:{marginBottom:16},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Top categories"}),
       t("div",{style:{background:c.sfg,borderRadius:16,border:`1px solid ${c.brs}`,overflow:"hidden"},children:topCats.map(([k,v],i)=>o("div",{key:k,className:"f ia jb",style:{padding:"11px 14px",borderBottom:i===topCats.length-1?"none":`1px solid ${c.brs}`},children:[t("span",{style:{fontSize:13,color:c.tx},children:k}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.td},children:fm(v,currency)})]}))}),

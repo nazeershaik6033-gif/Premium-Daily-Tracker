@@ -7,7 +7,7 @@ function TimeField({value,onChange,style,disabled}){
   const emit=(h,mn,a)=>{const hh=h===""?12:+h,mm=mn===""?0:+mn,aa=a===""?"AM":a;onChange(String((hh%12)+(aa==="PM"?12:0)).padStart(2,"0")+":"+String(mm).padStart(2,"0"))};
   const sel={flex:1,minWidth:0,background:"transparent",color:value?c.tx:c.tm,border:`1px solid ${c.brs}`,borderRadius:8,padding:"7px 4px",fontSize:14,fontFamily:'var(--nf)',outline:"none",textAlign:"center",textAlignLast:"center",colorScheme:c.dk?"dark":"light"};
   const opt=(v,l)=>t("option",{key:v,value:v,style:{color:"#111",background:"#fff"},children:l});
-  return o("div",{className:"f ia",style:{gap:6,...style},children:[
+  return o("div",{className:"f ia fw",style:{gap:6,rowGap:8,...style},children:[
     t("select",{"aria-label":"Hour",disabled,value:h12,onChange:e=>emit(e.target.value,mi==null?"":mi,ap),style:sel,children:[opt("","--"),...Array.from({length:12},(_,i)=>opt(String(i+1),String(i+1)))]}),
     t("span",{style:{color:c.tm},children:":"}),
     t("select",{"aria-label":"Minute",disabled,value:mi==null?"":String(mi),onChange:e=>emit(h12,e.target.value,ap),style:sel,children:[opt("","--"),...Array.from({length:60},(_,i)=>opt(String(i),String(i).padStart(2,"0")))]}),

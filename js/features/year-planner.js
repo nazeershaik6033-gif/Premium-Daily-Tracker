@@ -170,7 +170,7 @@ function YearPlanner({data,persist,year,cur,onFlt}){
           t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:col,fontWeight:600},children:fm(itemTotal(it),cur)}),
         ]}),
       ]},"c"),
-      exp&&o("div",{style:{marginTop:12,display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8},children:AVE_MONTHS.map((mo,mi)=>o("div",{key:mo,children:[
+      exp&&o("div",{style:{marginTop:12,display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8},children:AVE_MONTHS.map((mo,mi)=>o("div",{key:mo,children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:3},children:mo}),
         t("input",{inputMode:"decimal",value:mv[mi]?String(mv[mi]):"",placeholder:"0",onChange:e=>setMonth(sec,it.id,mi,e.target.value.replace(/[^\d.]/g,"")),style:{...inpS,width:"100%",padding:"7px 8px",textAlign:"right",fontSize:12}}),
       ]}))},"d"),

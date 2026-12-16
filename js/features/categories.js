@@ -333,7 +333,7 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
     const recents=hasQ?[]:recentEmojis;
     const eBtn=(em,i,kp)=>t("button",{key:kp+i,onClick:()=>{recordRecent(em);onSel(em)},style:{padding:6,fontSize:17,background:em===cur?c.ac+"30":c.sf2,border:`1px solid ${em===cur?c.ac:c.brs}`,borderRadius:8,cursor:"pointer"},children:em});
     const lbl=(tx,k)=>t("div",{key:k,style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,margin:"8px 0 4px"},children:tx});
-    const grid=(ems,kp,scroll)=>t("div",{key:kp+"_g",className:"g",style:{gridTemplateColumns:"repeat(8,1fr)",gap:3,...(scroll?{maxHeight:160,overflowY:"auto"}:{})},children:ems.map((em,i)=>eBtn(em,i,kp))});
+    const grid=(ems,kp,scroll)=>t("div",{key:kp+"_g",className:"g",style:{gridTemplateColumns:"repeat(8,minmax(0,1fr))",gap:3,...(scroll?{maxHeight:160,overflowY:"auto"}:{})},children:ems.map((em,i)=>eBtn(em,i,kp))});
     return o("div",{children:[
       t("input",{key:"in",value:q,onChange:e=>setQ(e.target.value),placeholder:"Search emoji…",style:{width:"100%",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--tf)',marginTop:8,boxSizing:"border-box"}}),
       sugg.length?lbl("Suggested","sl"):null,

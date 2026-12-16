@@ -13,6 +13,8 @@ div,span,button,h1,h2,h3,h4,h5,h6,p,label,a{-webkit-user-select:none;user-select
 button{border:none;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
 input,textarea,select{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default;touch-action:auto;font-size:16px;font-family:inherit}
 input:focus,textarea:focus,select:focus{outline:none}
+/* Text fields shrink with their row instead of pushing it off-screen (matters at large text sizes) */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{min-width:0;max-width:100%}
 .sx::-webkit-scrollbar,.sy::-webkit-scrollbar{display:none}
 .sx,.sy{scrollbar-width:none}
 .spl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0B0D1A;color:#A39B8C;font-family:'Instrument Serif','Times New Roman',serif;font-style:italic;font-size:28px;z-index:100;transition:opacity 300ms}
