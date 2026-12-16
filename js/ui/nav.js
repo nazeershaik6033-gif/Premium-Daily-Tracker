@@ -6,10 +6,10 @@ const NAV_TABS=[
   {id:"calendar",icon:Cal,label:"calendar"},
   {id:"add",icon:Plus,label:"add",main:true},
   {id:"stats",icon:BarChart3,label:"stats"},
-  {id:"calculators",icon:Calc,label:"calc"},
+  {id:"summary",icon:LayoutDash,label:"summary"},
 ];
 // Visible names under the tab icons (the aria-labels stay as they were).
-const NAV_LBL={home:"Home",calendar:"Calendar",stats:"Stats",calculators:"Calculators"};
+const NAV_LBL={home:"Home",calendar:"Calendar",stats:"Stats",summary:"Summary"};
 // Tab order drives which way a screen slides in — see navDir() below.
 const NAV_ORDER=NAV_TABS.filter(x=>!x.main).map(x=>x.id);
 

@@ -45,8 +45,9 @@ function AppHeader({onMenu,onSearch,onToggleTheme,isDark,theme,onHome,onThreads,
   ]})})
 }
 const SB_ORDER_KEY="etp-sidebar-order";
-const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
+const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","calculators","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
 const SB_META = {
+  calculators: { e: "🧮", l: "Calculators", s: "Budget planner, loans, Zerodha & more" },
   upiShortcut: { e: "📲", l: "UPI Share Shortcut", s: "Share a Kiwi / PhonePe / GPay receipt → expense" },
   cashback: { e: "💸", l: "Cashback", s: "Card rewards by cycle or date range" },
   moneyChat: { e: "🧞", l: "Ask Your Money", s: "AI that sees your whole picture" },

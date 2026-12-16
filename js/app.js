@@ -96,7 +96,7 @@ function App(){
   const cu=usrs.find(u=>u.id===auid)||usrs[0];
   setUsers(usrs);setActiveUser(cu);
   const dk="etp-data-"+cu.id;
-  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[]};
+  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[],summary:{}};
   try{const g=await window.storage.get(dk);if(g){const p=JSON.parse(g.value);i = {
     ...i,
     expenses: p.expenses || [],
@@ -167,7 +167,8 @@ function App(){
     savingsPots: p.savingsPots || [],
     savingsTarget: p.savingsTarget ?? null,
     myQuotes: p.myQuotes || [],
-    favLessons: p.favLessons || []
+    favLessons: p.favLessons || [],
+    summary: p.summary || {}
   };_custCE=i.customExpenseCategories||[];_custCI=i.customIncomeCategories||[];_catOv=i.categoryOverrides||{};_rowPrefs=(i.calculators||{}).rowPrefs||null;_catOrder=i.categoryOrder||{expense:[],income:[]};_grocCats=i.groceryCategories||GROC_CATS_DEFAULT;
   if(i.currency==="₹"){i.accounts=i.accounts.map(a=>a.currency==="$"?{...a,currency:"₹"}:a);const accMap=Object.fromEntries(i.accounts.map(a=>[a.id,a]));i.expenses=i.expenses.map(e=>e.currency==="$"?{...e,currency:accMap[e.accountId]?.currency||i.currency}:e)}
   }}catch(e){console.error("load",e)}
@@ -277,7 +278,8 @@ function App(){
     savingsPots: x.savingsPots || [],
     savingsTarget: x.savingsTarget ?? null,
     myQuotes: x.myQuotes || [],
-    favLessons: x.favLessons || []
+    favLessons: x.favLessons || [],
+    summary: x.summary || {}
   });
 
   // Undo / redo: every change goes through pst, so the state before it is kept (last 30, this session).
@@ -632,6 +634,7 @@ function App(){
         v==="calendar"&&t(Calend,{data:dv,onTx:sAtx,onFlt:sFlt,onDiary:()=>{navFromRef.current="calendar";sV("diary")},presetAdd:(ts,k)=>{window.__pd=ts;window.__pt=k||"expense";sV("add")},onExplore:(y,m)=>{window.__emYr=y;window.__emMo=m;navFromRef.current="calendar";sV("exploreMonth")}}),
         v==="exploreMonth"&&t(MonthTools,{data:dv,yr:window.__emYr??new Date().getFullYear(),mo:window.__emMo??new Date().getMonth(),onTx:sAtx,onFlt:sFlt,onClose:()=>sV(navFromRef.current||"calendar")}),
         v==="stats"&&t(Stats,{data:dv,onTx:sAtx,onView:(id)=>{navFromRef.current="stats";sV(id)},onFlt:sFlt,persist:pst,onReimburse:(e)=>sReimbT(e),onUnreimburse:unReimburse}),
+        v==="summary"&&t(Summary,{data:dv,persist:pst,onTx:sAtx,onFlt:sFlt,onMarkPaid:mBP,onView:(id)=>{navFromRef.current="summary";sV(id)},onCard:(id)=>{cdFromRef.current="summary";sCdId(id);sV("cardDetail")}}),
         v==="calculators"&&t(CalculatorsScreen,{data:dv,persist:pst,onView:(id)=>{navFromRef.current="calculators";sV(id)}}),
         v==="add"&&t(Editor,{onUpi:upiFromClipboard,data:d,onSave:sFE,onSaveMany:sFEMany,onCancel:()=>sV("home"),persist:pst,onView:(id)=>{navFromRef.current="add";if(typeof id==="string"&&id.startsWith("transfer:")){sEXfer(null);sMvPreset({mode:id.slice(9)});sV("transfer")}else sV(id)},onCardPayment:({cardId,accountId,amount,date})=>{aCP({cardId,accountId,amount,date});sV("home")},presetDate:window.__pd,presetType:window.__pt,presetMode:window.__pm,clearPreset:()=>{window.__pd=null;window.__pt=null;window.__pm=null}}),
         v==="edit"&&ed&&t(Editor,{data:d,onSave:({expense,lends,newPeople})=>uE({...ed,...expense},lends,newPeople),onCancel:()=>{sEd(null);sV(navFromRef.current||"home")},editing:ed,persist:pst,onView:(id)=>{sEd(null);sV(id)}}),
