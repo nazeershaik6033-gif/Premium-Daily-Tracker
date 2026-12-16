@@ -25,7 +25,7 @@ function AppHeader({onMenu,onSearch,onToggleTheme,isDark,theme,onHome,onThreads,
   const dateStr=now.toLocaleDateString("en-US",{day:"numeric",month:"short"});
   return t("div",{className:"fx f jc",style:{top:0,left:0,right:0,zIndex:55,background:c.bg,borderBottom:c.aurora?"1px solid transparent":`1px solid ${theme==="navy"?"rgba(99,102,241,0.20)":isDark?"rgba(255,255,255,0.07)":"rgba(92,80,58,0.09)"}`,paddingTop:"max(env(safe-area-inset-top),var(--sat-fb,0px))"},children:o("div",{className:"f ia jb",style:{width:"100%",maxWidth:AW,padding:"8px 14px"},children:[
     t("button",{onClick:onMenu,className:"act90 trt",style:btnStyle,children:t(Menu,{size:18,color:c.tx})}),
-    t("button",{onClick:onHome,className:"act90 trt f ia",style:{gap:8,background:"transparent",border:"none",color:"inherit",minWidth:0,flex:"0 1 auto",overflow:"hidden"},children:[
+    t("button",{onClick:onHome,className:"act90 trt f ia hdr-brand",style:{gap:8,background:"transparent",border:"none",color:"inherit",minWidth:0,flex:"0 1 auto",overflow:"hidden"},children:[
       t(Logo,{}),
       o("div",{style:{minWidth:0,textAlign:"left"},children:[
         t("div",{style:{fontFamily:c.hf,fontSize:"clamp(12.5px,3.7vw,15px)",fontWeight:600,lineHeight:1.1,color:c.tx,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",letterSpacing:-.1},children:"Expense Tracker Pro"}),

@@ -1104,6 +1104,16 @@ test('Aurora money screens: net worth, total saved and cashback heroes; hero but
   assert.deepEqual(p.errors, []);
 });
 
+test('Aurora large text: at 120%+ tabs go icon-only and the header logo hides; splash shows the app name', async () => {
+  const p = await newPage({ seed: { fontSize: 140 } });
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.fz), 'lg');
+  assert.equal(await p.locator('.nb-lbl').first().evaluate(e => getComputedStyle(e).display), 'none');
+  assert.equal(await p.locator('.nav-bar button[aria-label="home"]').count(), 1, 'tabs keep their spoken names');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /id="splashTitle"[^>]*>Expense Tracker Pro</);
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
