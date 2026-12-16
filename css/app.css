@@ -259,6 +259,9 @@ body[data-theme^="aurora"] em{font-style:normal;font-weight:700;letter-spacing:-
 .au-hero{background:linear-gradient(135deg,#4F66E8 0%,#6A52E6 55%,#A84AD2 100%)!important;border:none!important;border-radius:22px!important;box-shadow:0 14px 34px rgba(106,82,230,.30)!important}
 .au-hero,.au-hero *{color:#FFFFFF!important}
 .au-hero button{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.32)!important;box-shadow:none!important}
+/* Large text sizes (120%+): keep the app name and tabs readable */
+html[data-fz="lg"] .hdr-brand>:first-child{display:none}
+html[data-fz="lg"] .nb-lbl{display:none}
 @media (prefers-reduced-transparency:reduce){.nb::before{-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* === REDUCED MOTION === honour the OS setting rather than ignoring it */

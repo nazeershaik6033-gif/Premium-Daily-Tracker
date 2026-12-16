@@ -102,7 +102,15 @@ All 92 routed views follow their family's pattern.
 3. A test checks text contrast in every theme.
 4. Before/after screenshots per step; work lands on a branch first.
 
-## Rollout
+## Rollout (all steps shipped)
 1. Foundations (themes, type scale, building blocks, tab bar, header, tests)
 2. Home · 3. Capture · 4. Insights & AI · 5. Accounts, cards, bills, savings
 6. Wealth & loans · 7. Life & settings · 8. Final polish
+
+## How to apply Aurora to new screens
+- A screen's hero: add `className: c.aurora ? "au-hero" : undefined` (and a
+  `data-hero` name) to its main summary card. Use `Amt` for the hero amount.
+- AI screens: `AiHero` (orb + greeting). Amount inputs: the `amt-hero` class.
+- Labels in sentence case; sizes from the type table; colours only from `c.*`.
+- Large text (120%+) sets `html[data-fz="lg"]`: tabs go icon-only, the header
+  logo hides.

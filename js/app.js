@@ -580,7 +580,7 @@ function App(){
   useEffect(()=>{const de=document.documentElement,s=de.style;_ensureFonts([d?.fontPrefs?.numFont,d?.fontPrefs?.txtFont]);s.setProperty('--nf',gNF(d));s.setProperty('--tf',gTF(d));s.setProperty('--lf',gLF(d));s.setProperty('--ns',gNS(d)+'px');s.setProperty('--nsc',gNSC(d).toFixed(4));
     de.dataset.fxNf=numFontId(d)!=='system'?"1":"0";de.dataset.fxNs=gNS(d)!==14?"1":"0";
     fxReset();fxTree(document.body)},[d.fontPrefs,d.loading]);
-  useEffect(()=>{document.documentElement.style.setProperty('--fz',String(gFZ(d)))},[d.fontSize]);
+  useEffect(()=>{const de=document.documentElement;de.style.setProperty('--fz',String(gFZ(d)));de.dataset.fz=gFZ(d)>=1.2?"lg":""},[d.fontSize]);
   useEffect(()=>{
     if(typeof MutationObserver==="undefined")return;
     const pend=new Set();let raf=0;
@@ -604,7 +604,7 @@ function App(){
   useEffect(()=>{if(d.loading||d.backupFreq==="off")return;const interval=d.backupFreq==="weekly"?7*864e5:30*864e5;if(Date.now()-d.lastBackupAt<interval)return;const dd=dRef.current;(async()=>{const json=await buildBackupJSON(dd,true);const token=localStorage.getItem("gd_token");if(token){try{await gdUpload(json);pst({lastBackupAt:Date.now()});sNotice({title:"☁️ Auto-backup complete",body:"Data backed up to Google Drive"})}catch(e){sNotice({title:"⚠️ Auto-backup failed",body:"Drive upload failed — open Backup settings to reconnect"})}}else{const fname=`expense-backup-${new Date().toISOString().slice(0,10)}.json`;const blob=new Blob([json],{type:"application/json"});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:"application/json"})]})){try{await navigator.share({title:"Expense Tracker Backup",files:[new File([blob],fname,{type:"application/json"})]});pst({lastBackupAt:Date.now()});return}catch(e){if(e.name==="AbortError")return}}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url)},500);pst({lastBackupAt:Date.now()})}})()},[d.loading]);
   useEffect(()=>{const run=()=>{const dd=dRef.current;if(!dd||dd.loading||!dd.recurring||!dd.recurring.length)return;const{newExpenses,updatedRecurring}=pr(dd.recurring,dd.expenses);if(newExpenses.length>0)pst({expenses:[...newExpenses,...dd.expenses].sort((a,b)=>b.date-a.date),recurring:updatedRecurring})};const onVis=()=>{if(document.visibilityState==="visible")run()};window.addEventListener("focus",run);document.addEventListener("visibilitychange",onVis);const iv=setInterval(run,6e4);return()=>{window.removeEventListener("focus",run);document.removeEventListener("visibilitychange",onVis);clearInterval(iv)}},[]);
 
-  if(d.loading)return t("div",{style:{background:c.bg,color:c.tx,height:"100dvh"},className:"f ia jc",children:t("div",{style:{fontFamily:c.hf,fontSize:32,color:c.td},children:"loading…"})});
+  if(d.loading)return t("div",{style:{background:c.bg,color:c.tx,height:"100dvh"},className:"f ia jc",children:t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.td},children:"Loading…"})});
 
   const nav=!["newAccount","editAccount","newCard","editCard","newRecurring","editRecurring","newBill","editBill","newGoal","editGoal","newInvestment","editInvestment","newTransfer","newProfile","editProfile","backup","howToUse"].includes(v);
   c.hf=(d.fontPrefs&&d.fontPrefs.txtFont&&d.fontPrefs.txtFont!=="system")?gTF(d):(THEMES[theme]||darkC).hf;

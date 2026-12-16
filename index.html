@@ -49,9 +49,10 @@ if(typeof Recharts === 'undefined') {
 <div id="ios-top-strip" aria-hidden="true"></div>
 <div id="root"></div>
 <div id="splash" style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0B0D1A;color:#F2F4FB;font-family:-apple-system,system-ui,sans-serif;font-size:18px;z-index:99999;padding:20px;text-align:center;">
-  <div id="splashTitle" style="font-family:'Fraunces','Instrument Serif',serif;font-style:italic;font-size:36px;color:#F4F4F6;margin-bottom:18px;">loading&hellip;</div>
-  <div id="splashStatus" style="color:#A39B8C;font-size:13px;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;">initializing</div>
-  <div id="splashDetail" style="color:#6E6759;font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:12px;max-width:340px;line-height:1.5;word-break:break-word;"></div>
+  <div aria-hidden="true" style="width:72px;height:72px;border-radius:999px;margin-bottom:20px;background:radial-gradient(circle at 32% 28%,#FFFFFF 0%,#4F66E8 30%,#6A52E6 62%,#A84AD2 100%);box-shadow:0 0 0 8px rgba(106,82,230,.14),0 14px 36px rgba(106,82,230,.35);"></div>
+  <div id="splashTitle" style="font-size:22px;font-weight:700;color:#F2F4FB;margin-bottom:8px;">Expense Tracker Pro</div>
+  <div id="splashStatus" style="color:#AEB5CF;font-size:13px;">Initializing</div>
+  <div id="splashDetail" style="color:#8E96B4;font-size:12px;margin-top:12px;max-width:340px;line-height:1.5;word-break:break-word;"></div>
 </div>
 <script src="js/splash.js"></script>
 <!-- App code: classic scripts sharing one global scope, run in this order. See CLAUDE.md. -->
