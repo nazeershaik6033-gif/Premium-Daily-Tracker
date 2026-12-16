@@ -28,7 +28,7 @@ function rowResolve(ctx,override){
 // Builds the details line and the tag line of an entry row from the chosen layout.
 function rowLines(e,P,x){
   const{cat,subLabel,card,tf,cp,rb,cu}=x,on=id=>{const it=P.items.find(z=>z.id===id);return !!(it&&it.on)};
-  const ch=(k,txt,col)=>t("span",{key:k,style:{flexShrink:0,fontSize:10,color:col||c.td,background:(col||c.td)+"1f",borderRadius:6,padding:"1px 6px",whiteSpace:"nowrap"},children:txt});
+  const ch=(k,txt,col)=>t("span",{key:k,style:{flexShrink:0,fontSize:12,color:col||c.td,background:(col||c.td)+"1f",borderRadius:6,padding:"1px 6px",whiteSpace:"nowrap"},children:txt});
   const ntRaw=e.note&&e.merchant&&e.note!==e.merchant&&e.note!=="Credit card bill payment"&&e.note!=="From statement"?e.note:"";
   const SRC={manual:"manual",statement:"statement",recurring:"recurring",loan_emi:"EMI",savings:"savings",scan:"scan",snap:"scan",voice:"voice",sms:"SMS",paste:"pasted"};
   const piece={
@@ -49,7 +49,7 @@ function rowLines(e,P,x){
     needwant:()=>e.needWant?ch("nw",e.needWant==="need"?"need":"want"):null,
     cashback:()=>e.cashback>0?ch("cb","💸 "+fm(e.cashback,cu),c.mt):null,
     photos:()=>(e.photos&&e.photos.length)?ch("ph","📎 "+e.photos.length):null,
-    note:()=>ntRaw?t("span",{key:"nt",className:"tru",style:{fontSize:11,color:c.td,minWidth:0},children:ntRaw}):null};
+    note:()=>ntRaw?t("span",{key:"nt",className:"tru",style:{fontSize:12,color:c.td,minWidth:0},children:ntRaw}):null};
   const l2=[],l3=[];
   for(const it of P.items){
     if(!it.on||it.line===1)continue;
@@ -127,14 +127,13 @@ function TX({expense:e,accounts,cards,isLast,onClick,ledger,ctx,rp}){const P=row
         style: {
           flexShrink: 0,
           fontFamily: "var(--nf)",
-          fontSize: 8.5,
-          letterSpacing: 0.5,
+          fontSize: 12,
           color: c.ac,
           background: c.ac + "22",
           borderRadius: 5,
           padding: "1px 5px"
         },
-        children: "STMT"
+        children: "Stmt"
       }),
     onI("stmt") &&
       rb &&
@@ -142,22 +141,21 @@ function TX({expense:e,accounts,cards,isLast,onClick,ledger,ctx,rp}){const P=row
         style: {
           flexShrink: 0,
           fontFamily: "var(--nf)",
-          fontSize: 8.5,
-          letterSpacing: 0.5,
+          fontSize: 12,
           color: c.mt,
           background: c.mt + "22",
           borderRadius: 5,
           padding: "1px 5px"
         },
-        children: "REIMB"
+        children: "Reimb"
       })
   ]
 }),...rowLines(e,P,{cat,subLabel,card,tf,cp,rb,cu:e.currency||"₹"}),
-    ledger&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.td,marginTop:3,letterSpacing:.3},children:ledger})]}),(()=>{const cu2=e.currency||acc?.currency||"₹",isEx=e.type==="expense",nt2=isEx?netAmt(e):e.amount,shown=P.amount==="net"&&isEx?nt2:e.amount;
-    return o("div",{className:"trg",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:500,color:col},children:[sg,fm(shown,cu2)]}),P.amount==="both"&&isEx&&Math.abs(nt2-e.amount)>.005&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.mt,marginTop:2},children:"you bear "+fm(nt2,cu2)})]})})()]})}
+    ledger&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td,marginTop:3,letterSpacing:.3},children:ledger})]}),(()=>{const cu2=e.currency||acc?.currency||"₹",isEx=e.type==="expense",nt2=isEx?netAmt(e):e.amount,shown=P.amount==="net"&&isEx?nt2:e.amount;
+    return o("div",{className:"trg",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:500,color:col},children:[sg,fm(shown,cu2)]}),P.amount==="both"&&isEx&&Math.abs(nt2-e.amount)>.005&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,marginTop:2},children:"you bear "+fm(nt2,cu2)})]})})()]})}
 
 // === MARQUEE ===
-function Pulse({data}){const items=useMemo(()=>{const tt=Date.now(),tds=ds(),mst=ps(new Date(),data.monthStartDay||1);const td=data.expenses.filter(e=>e.type==="expense"&&e.date>=tds).reduce((s,e)=>s+netAmt(e),0),me=data.expenses.filter(e=>e.type==="expense"&&e.date>=mst).reduce((s,e)=>s+netAmt(e),0),mi=data.expenses.filter(e=>e.type==="income"&&e.date>=mst).reduce((s,e)=>_ad(s,e.amount),0),nw=data.accounts.reduce((s,a)=>s+ab(a,data.expenses),0)-(data.cards||[]).filter(x=>x.type==="credit").reduce((s,cr)=>s+cc(cr,data.expenses).outstanding,0);const cards=data.cards||[];let cd=0;for(const cr of cards){if(cr.type!=="credit")continue;cd+=cc(cr,data.expenses).outstanding}const cu=data.currency||"$";const arr=[["TODAY",fs(td,cu)],["MONTH",fs(me,cu)],["INCOME",fs(mi,cu)],["NET WORTH",fs(nw,cu)]];if(cards.length)arr.push(["CARDS DUE",fs(cd,cu)]);return arr},[data]);const it=(l,v,k)=>o("span",{key:k,style:{display:"inline-flex",alignItems:"baseline",gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10,letterSpacing:1.3,color:c.tm},children:l}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.tx,fontWeight:500},children:v}),t("span",{style:{color:c.gd,fontSize:14},children:"·"})]});return t("div",{style:{overflow:"hidden",padding:"10px 0",borderTop:`1px solid ${c.brs}`,borderBottom:`1px solid ${c.brs}`,background:`linear-gradient(180deg,${c.sf} 0%,${c.bg} 100%)`},children:t("div",{className:"mqt",children:[...items,...items,...items].map((x,i)=>it(x[0],x[1],i))})})}
+function Pulse({data}){const items=useMemo(()=>{const tt=Date.now(),tds=ds(),mst=ps(new Date(),data.monthStartDay||1);const td=data.expenses.filter(e=>e.type==="expense"&&e.date>=tds).reduce((s,e)=>s+netAmt(e),0),me=data.expenses.filter(e=>e.type==="expense"&&e.date>=mst).reduce((s,e)=>s+netAmt(e),0),mi=data.expenses.filter(e=>e.type==="income"&&e.date>=mst).reduce((s,e)=>_ad(s,e.amount),0),nw=data.accounts.reduce((s,a)=>s+ab(a,data.expenses),0)-(data.cards||[]).filter(x=>x.type==="credit").reduce((s,cr)=>s+cc(cr,data.expenses).outstanding,0);const cards=data.cards||[];let cd=0;for(const cr of cards){if(cr.type!=="credit")continue;cd+=cc(cr,data.expenses).outstanding}const cu=data.currency||"$";const arr=[["TODAY",fs(td,cu)],["MONTH",fs(me,cu)],["INCOME",fs(mi,cu)],["NET WORTH",fs(nw,cu)]];if(cards.length)arr.push(["CARDS DUE",fs(cd,cu)]);return arr},[data]);const it=(l,v,k)=>o("span",{key:k,style:{display:"inline-flex",alignItems:"baseline",gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:l}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.tx,fontWeight:500},children:v}),t("span",{style:{color:c.gd,fontSize:14},children:"·"})]});return t("div",{style:{overflow:"hidden",padding:"10px 0",borderTop:`1px solid ${c.brs}`,borderBottom:`1px solid ${c.brs}`,background:`linear-gradient(180deg,${c.sf} 0%,${c.bg} 100%)`},children:t("div",{className:"mqt",children:[...items,...items,...items].map((x,i)=>it(x[0],x[1],i))})})}
 
 // === iOS ADD-TO-HOME-SCREEN TIP ===
 function IOSTip(){

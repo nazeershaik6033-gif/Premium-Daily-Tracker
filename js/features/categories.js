@@ -136,26 +136,26 @@ function QuickCatSheet({data,persist,initialLabel,group,onCreated,onClose}){
   return t(Sht,{onClose,children:o(Fragment,{children:[
     t("div",{style:{fontFamily:c.hf,fontSize:19,fontWeight:700,color:c.tx,marginBottom:4},children:"New category"}),
     t("div",{style:{fontSize:12.5,color:c.tm,marginBottom:16,lineHeight:1.45},children:"It's added to your categories and picked for this entry right away — you won't lose what you've typed."}),
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:7},children:"NAME"}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:7},children:"Name"}),
     t("input",{value:label,onChange:e=>sLabel(e.target.value),placeholder:"e.g. Saloon",autoFocus:true,onKeyDown:e=>{if(e.key==="Enter")create()},style:inpSty}),
-    dupe&&t("div",{style:{fontSize:11.5,color:"#d97706",marginTop:8,lineHeight:1.4},children:`“${dupe.label}” already exists — tapping below just selects it.`}),
+    dupe&&t("div",{style:{fontSize:12,color:"#d97706",marginTop:8,lineHeight:1.4},children:`“${dupe.label}” already exists — tapping below just selects it.`}),
     o("div",{style:{marginTop:16},children:[
       o("div",{className:"f ia jb",style:{marginBottom:7},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1},children:"ICON"}),
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:.5},children:trimmed?"SUGGESTED FOR THIS NAME":"PICK ONE"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Icon"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:trimmed?"Suggested for this name":"Pick one"}),
       ]}),
       t("div",{className:"f fw",style:{gap:6},children:choices.map(e=>t("button",{key:e,onClick:()=>{sEmoji(e);sCustom("")},className:"act95 tr",style:{width:42,height:42,fontSize:20,background:picked===e?c.sf3:c.sf,border:`1px solid ${picked===e?c.ac:c.brs}`,borderRadius:11,display:"flex",alignItems:"center",justifyContent:"center"},children:e}))}),
       o("div",{className:"f ia",style:{gap:8,marginTop:9},children:[
-        t("span",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:.5,flexShrink:0},children:"OR TYPE ONE"}),
+        t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,flexShrink:0},children:"Or type one"}),
         t("input",{value:custom,onChange:e=>{const v=[...String(e.target.value||"")].slice(0,2).join("");sCustom(v);if(v.trim())sEmoji(v.trim())},placeholder:"🙂",style:{width:64,flexShrink:0,boxSizing:"border-box",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:10,padding:"7px 9px",color:c.tx,fontSize:16,outline:"none",textAlign:"center"}}),
       ]}),
     ]}),
     !dupe&&o("div",{style:{marginTop:16},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:7},children:"ADD TO WHICH BUDGET LINE?"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:7},children:"Add to which budget line?"}),
       t(BudLinePicker,{data,kind:"expense",value:bl,onChange:v=>sBlPick(v)}),
-      t("div",{style:{fontSize:11,color:c.tm,marginTop:6,lineHeight:1.4},children:bl?"Spending in this category will count toward that line in your Monthly Budget.":"It won't appear in your Monthly Budget until you link it."})
+      t("div",{style:{fontSize:12,color:c.tm,marginTop:6,lineHeight:1.4},children:bl?"Spending in this category will count toward that line in your Monthly Budget.":"It won't appear in your Monthly Budget until you link it."})
     ]}),
-    !dupe&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:.4,marginTop:14},children:`FILES INTO ${gMeta.emoji} ${gMeta.label.toUpperCase()} · CHANGE ANY TIME IN CATEGORIES`}),
+    !dupe&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:14},children:`FILES INTO ${gMeta.emoji} ${gMeta.label} · CHANGE ANY TIME IN CATEGORIES`}),
     o("div",{className:"g g2",style:{gap:8,marginTop:18},children:[
       t("button",{onClick:onClose,className:"act95 trt",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14,fontWeight:500},children:"Cancel"}),
       t("button",{onClick:create,disabled:!trimmed,className:"act95 trt",style:{padding:"13px 0",background:trimmed?c.ac:c.sf2,border:"none",borderRadius:12,color:trimmed?(c.onAc||"#0a0a0a"):c.tm,fontSize:14,fontWeight:600},children:dupe?"Use "+dupe.label:"Create & use"}),
@@ -186,16 +186,16 @@ function NewThreadSheet({data,persist,onCreated,onClose}){
     t("div",{style:{fontSize:12.5,color:c.tm,marginBottom:16,lineHeight:1.45},children:"It's added to your threads and picked for this entry right away — you won't lose what you've typed."}),
     o("div",{className:"f",style:{gap:10},children:[
       o("div",{style:{flexShrink:0},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:7},children:"ICON"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:7},children:"Icon"}),
         t("input",{value:em,onChange:e=>sEm([...String(e.target.value||"")].slice(0,2).join("")),style:{width:46,height:46,background:c.sf,border:`1px solid ${c.brs}`,borderRadius:11,padding:0,color:c.tx,fontSize:20,outline:"none",fontFamily:'var(--tf)',textAlign:"center"}}),
       ]}),
       o("div",{style:{flex:1},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:7},children:"NAME"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:7},children:"Name"}),
         t("input",{value:n,onChange:e=>sN(e.target.value),placeholder:"e.g., Car loan EMI",autoFocus:true,onKeyDown:e=>{if(e.key==="Enter")create()},style:inpSty}),
       ]}),
     ]}),
-    dupe&&t("div",{style:{fontSize:11.5,color:"#d97706",marginTop:10,lineHeight:1.4},children:`“${dupe.name}” already exists — tapping below just selects it.`}),
-    !dupe&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,letterSpacing:.4,marginTop:14},children:"NO BUDGET SET · ADD ONE ANY TIME FROM THE THREAD"}),
+    dupe&&t("div",{style:{fontSize:12,color:"#d97706",marginTop:10,lineHeight:1.4},children:`“${dupe.name}” already exists — tapping below just selects it.`}),
+    !dupe&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:14},children:"No budget set · add one any time from the thread"}),
     o("div",{className:"g g2",style:{gap:8,marginTop:18},children:[
       t("button",{onClick:onClose,className:"act95 trt",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14,fontWeight:500},children:"Cancel"}),
       t("button",{onClick:create,disabled:!trimmed,className:"act95 trt",style:{padding:"13px 0",background:trimmed?c.ac:c.sf2,border:"none",borderRadius:12,color:trimmed?(c.onAc||"#0a0a0a"):c.tm,fontSize:14,fontWeight:600},children:dupe?"Use "+dupe.name:(trimmed?"Create & select":"Give it a name")}),
@@ -206,7 +206,7 @@ function NewThreadSheet({data,persist,onCreated,onClose}){
 function QuickCatTile({label,onClick,accent}){
   return o("button",{onClick,className:"act95 tr f fc ia",style:{gap:4,padding:"12px 4px",background:"transparent",border:`1px dashed ${accent||c.ac}66`,borderRadius:12},children:[
     t("span",{style:{fontSize:20,color:accent||c.ac,lineHeight:1},children:"＋"}),
-    t("span",{style:{fontSize:10.5,color:accent||c.ac,fontWeight:500,textAlign:"center",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",wordBreak:"break-word"},children:label}),
+    t("span",{style:{fontSize:12,color:accent||c.ac,fontWeight:500,textAlign:"center",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",wordBreak:"break-word"},children:label}),
   ]});
 }
 
@@ -332,15 +332,15 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
     const sugg=hasQ?[]:suggestEmojis(nameHint);
     const recents=hasQ?[]:recentEmojis;
     const eBtn=(em,i,kp)=>t("button",{key:kp+i,onClick:()=>{recordRecent(em);onSel(em)},style:{padding:6,fontSize:17,background:em===cur?c.ac+"30":c.sf2,border:`1px solid ${em===cur?c.ac:c.brs}`,borderRadius:8,cursor:"pointer"},children:em});
-    const lbl=(tx,k)=>t("div",{key:k,style:{fontFamily:'var(--nf)',fontSize:8,color:c.tm,letterSpacing:1,margin:"8px 0 4px"},children:tx});
+    const lbl=(tx,k)=>t("div",{key:k,style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,margin:"8px 0 4px"},children:tx});
     const grid=(ems,kp,scroll)=>t("div",{key:kp+"_g",className:"g",style:{gridTemplateColumns:"repeat(8,1fr)",gap:3,...(scroll?{maxHeight:160,overflowY:"auto"}:{})},children:ems.map((em,i)=>eBtn(em,i,kp))});
     return o("div",{children:[
       t("input",{key:"in",value:q,onChange:e=>setQ(e.target.value),placeholder:"Search emoji…",style:{width:"100%",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--tf)',marginTop:8,boxSizing:"border-box"}}),
-      sugg.length?lbl("SUGGESTED","sl"):null,
+      sugg.length?lbl("Suggested","sl"):null,
       sugg.length?grid(sugg,"s",false):null,
-      recents.length?lbl("RECENT","rl"):null,
+      recents.length?lbl("Recent","rl"):null,
       recents.length?grid(recents,"r",false):null,
-      lbl(hasQ?"RESULTS":"ALL","al"),
+      lbl(hasQ?"Results":"All","al"),
       grid(filterEmojis(q),"a",true)
     ]});
   };
@@ -352,28 +352,28 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
       t("button",{onClick:()=>{sReorderMode(v=>!v);sCatQ("")},className:"act90 trt",title:reorderMode?"Done reordering":"Reorder categories",style:{width:38,height:38,borderRadius:12,background:reorderMode?c.ac:c.sf2,color:reorderMode?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${reorderMode?c.ac:c.brs}`,display:"flex",alignItems:"center",justifyContent:"center"},children:t(GripV,{size:18})}),
       t("button",{onClick:()=>{sShowForm(!showForm);sShowPicker(false);sEmojiQ("")},className:"act90 trt",style:{width:38,height:38,borderRadius:12,background:c.ac,color:(c.onAc||"#0a0a0a"),display:"flex",alignItems:"center",justifyContent:"center",border:"none"},children:t(Plus,{size:20,strokeWidth:2.5})}),
     ]})}),
-    reorderMode&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.ac,letterSpacing:.5,marginBottom:12,padding:"8px 12px",background:c.ac+"12",borderRadius:10,border:`1px solid ${c.ac}30`},children:"Reorder mode — drag the handles to reorder. Tap the grip icon above when done."}),
+    reorderMode&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac,marginBottom:12,padding:"8px 12px",background:c.ac+"12",borderRadius:10,border:`1px solid ${c.ac}30`},children:"Reorder mode — drag the handles to reorder. Tap the grip icon above when done."}),
     t("div",{className:"f",style:{gap:4,padding:4,marginBottom:16,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`},children:["expense","income"].map(r=>t("button",{key:r,onClick:()=>{sTab(r);sEditId(null);sCustEditId(null);sShowForm(false);sCatQ("")},className:"f1 tr",style:{padding:"8px 0",background:tab===r?c.sf3:"transparent",color:tab===r?c.tx:c.td,borderRadius:9,fontSize:12,fontWeight:tab===r?500:400,border:"none",textTransform:"capitalize"},children:r}))}),
     !reorderMode&&t("input",{type:"search",value:catQ,onChange:e=>sCatQ(e.target.value),placeholder:`Search ${isExp?"expense":"income"} categories…`,style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 12px",color:c.tx,fontSize:13,outline:"none",fontFamily:'var(--tf)',boxSizing:"border-box",marginBottom:16}}),
     showForm&&o("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,padding:16,marginBottom:16},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:10},children:"NEW CATEGORY"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"New category"}),
       o("div",{className:"f ia",style:{gap:8,marginBottom:8},children:[
         o("div",{children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"ICON"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Icon"}),
           t("button",{onClick:()=>sShowPicker(!showPicker),style:{width:52,height:42,background:c.sf2,border:`1px solid ${showPicker?c.ac:c.brs}`,borderRadius:10,fontSize:22,cursor:"pointer"},children:newEmoji}),
         ]}),
         o("div",{className:"f1",children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"NAME"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Name"}),
           t("input",{value:newLabel,onChange:e=>sNewLabel(e.target.value),placeholder:"e.g., Hobbies",style:{width:"100%",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:10,padding:"10px 12px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)'}}),
         ]}),
       ]}),
       showPicker&&EGrid({onSel:em=>{sNewEmoji(em);sShowPicker(false);sEmojiQ("")},cur:newEmoji,q:emojiQ,setQ:sEmojiQ,nameHint:newLabel}),
       o("div",{style:{marginTop:8},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"ADD TO WHICH BUDGET LINE?"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Add to which budget line?"}),
         t(BudLinePicker,{data,kind:tab,value:newBlEff,onChange:v=>sNewBl(v)})
       ]}),
       !isExp&&o("div",{style:{marginTop:8},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"WHICH TAX HEAD? (ADVANCED)"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Which tax head? (Advanced)"}),
         t(AsHeadPicker,{value:newHeadEff,onChange:v=>sNewHead(v)})
       ]}),
       o("div",{className:"g g2",style:{gap:8,marginTop:10},children:[
@@ -419,20 +419,20 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
                   editPickerOpen&&EGrid({onSel:em=>{sEditEmoji(em);sEditPickerOpen(false);sEditPickerQ("")},cur:editEmoji,q:editPickerQ,setQ:sEditPickerQ,nameHint:editLabel}),
                   o("div",{style:{marginTop:8},children:[
                     o("div",{className:"f ia jb",style:{marginBottom:6},children:[
-                      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"SUBCATEGORIES"}),
-                      t("button",{onClick:async()=>{if(!gAK()){sAiSubErr("Add an AI API key in Settings → AI Assistant first.");return}sAiSubErr(null);sAiSubBusy(true);try{const cur=(ov.subs||cat.subs||[]);const sug=await aiSuggestSubs(editLabel||cat.label,cur);persist({categoryOverrides:{...categoryOverrides,[editId]:{...(categoryOverrides[editId]||{}),label:editLabel,emoji:editEmoji,subs:mergeSubs(cur,sug)}}})}catch(e){sAiSubErr(friendlyAPIError(e))}sAiSubBusy(false)},disabled:aiSubBusy,style:{padding:"4px 9px",background:aiSubBusy?c.sf2:c.sf3,border:`1px solid ${c.brs}`,borderRadius:999,fontSize:10,fontFamily:'var(--nf)',color:aiSubBusy?c.tm:c.ac,fontWeight:600,cursor:aiSubBusy?"default":"pointer"},children:aiSubBusy?"Thinking…":"✨ Suggest with AI"}),
+                      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Subcategories"}),
+                      t("button",{onClick:async()=>{if(!gAK()){sAiSubErr("Add an AI API key in Settings → AI Assistant first.");return}sAiSubErr(null);sAiSubBusy(true);try{const cur=(ov.subs||cat.subs||[]);const sug=await aiSuggestSubs(editLabel||cat.label,cur);persist({categoryOverrides:{...categoryOverrides,[editId]:{...(categoryOverrides[editId]||{}),label:editLabel,emoji:editEmoji,subs:mergeSubs(cur,sug)}}})}catch(e){sAiSubErr(friendlyAPIError(e))}sAiSubBusy(false)},disabled:aiSubBusy,style:{padding:"4px 9px",background:aiSubBusy?c.sf2:c.sf3,border:`1px solid ${c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)',color:aiSubBusy?c.tm:c.ac,fontWeight:600,cursor:aiSubBusy?"default":"pointer"},children:aiSubBusy?"Thinking…":"✨ Suggest with AI"}),
                     ]}),
-                    aiSubErr&&t("div",{style:{fontSize:10.5,color:c.co,marginBottom:6,lineHeight:1.4},children:aiSubErr}),
+                    aiSubErr&&t("div",{style:{fontSize:12,color:c.co,marginBottom:6,lineHeight:1.4},children:aiSubErr}),
                     (ov.subs||cat.subs||[]).length>8&&t("input",{value:biSubQ,onChange:e=>sBiSubQ(e.target.value),placeholder:"Search subcategory…",style:{width:"100%",boxSizing:"border-box",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--nf)',marginBottom:6}}),
                     o("div",{className:"f",style:{flexWrap:"wrap",gap:4,marginBottom:6},children:[
                       ...(ov.subs||cat.subs||[]).map((s,si)=>({s,si})).filter(({s})=>!biSubQ||s.toLowerCase().includes(biSubQ.toLowerCase())).map(({s,si})=>o("div",{key:si,className:"f ia",style:{gap:3,padding:"3px 8px",background:c.sf2,borderRadius:999,border:`1px solid ${c.brs}`},children:[
-                        t("span",{style:{fontSize:11,color:c.tx},children:s}),
+                        t("span",{style:{fontSize:12,color:c.tx},children:s}),
                         t("button",{onClick:()=>{const ns=(ov.subs||cat.subs||[]).filter((_,j)=>j!==si);persist({categoryOverrides:{...categoryOverrides,[editId]:{...(categoryOverrides[editId]||{}),label:editLabel,emoji:editEmoji,subs:ns}}})},style:{background:"transparent",border:"none",color:c.tm,cursor:"pointer",display:"flex",padding:0},children:t(X,{size:10})}),
                       ]})),
                     ]}),
                     o("div",{className:"f ia",style:{gap:6},children:[
                       t("input",{id:"biSubIn",placeholder:"Add subcategory…",style:{flex:1,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--tf)'}}),
-                      t("button",{onClick:()=>{const el=document.getElementById("biSubIn");if(!el||!el.value.trim())return;const ns=[...(ov.subs||cat.subs||[]),el.value.trim()];persist({categoryOverrides:{...categoryOverrides,[editId]:{...(categoryOverrides[editId]||{}),label:editLabel,emoji:editEmoji,subs:ns}}});el.value=""},style:{padding:"6px 12px",background:c.ac,border:"none",borderRadius:8,fontSize:11,fontFamily:'var(--nf)',color:(c.onAc||"#0a0a0a"),fontWeight:600,cursor:"pointer"},children:"Add"}),
+                      t("button",{onClick:()=>{const el=document.getElementById("biSubIn");if(!el||!el.value.trim())return;const ns=[...(ov.subs||cat.subs||[]),el.value.trim()];persist({categoryOverrides:{...categoryOverrides,[editId]:{...(categoryOverrides[editId]||{}),label:editLabel,emoji:editEmoji,subs:ns}}});el.value=""},style:{padding:"6px 12px",background:c.ac,border:"none",borderRadius:8,fontSize:12,fontFamily:'var(--nf)',color:(c.onAc||"#0a0a0a"),fontWeight:600,cursor:"pointer"},children:"Add"}),
                     ]}),
                   ]}),
                   o("div",{className:"g g2",style:{gap:8,marginTop:8},children:[
@@ -448,20 +448,20 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
                   custPickerOpen&&EGrid({onSel:em=>{sCustEditEmoji(em);sCustPickerOpen(false);sCustPickerQ("")},cur:custEditEmoji,q:custPickerQ,setQ:sCustPickerQ,nameHint:custEditLabel}),
                   o("div",{style:{marginTop:8},children:[
                     o("div",{className:"f ia jb",style:{marginBottom:6},children:[
-                      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"SUBCATEGORIES"}),
-                      t("button",{onClick:async()=>{if(!gAK()){sAiSubErr("Add an AI API key in Settings → AI Assistant first.");return}sAiSubErr(null);sAiSubBusy(true);try{const cur=(cat.subs||[]);const sug=await aiSuggestSubs(custEditLabel||cat.label,cur);const ns=mergeSubs(cur,sug);const updated=custom.map(x=>x.id===custEditId?{...x,label:custEditLabel,emoji:custEditEmoji,subs:ns}:x);if(isExp)persist({customExpenseCategories:updated});else persist({customIncomeCategories:updated})}catch(e){sAiSubErr(friendlyAPIError(e))}sAiSubBusy(false)},disabled:aiSubBusy,style:{padding:"4px 9px",background:aiSubBusy?c.sf2:c.sf3,border:`1px solid ${c.brs}`,borderRadius:999,fontSize:10,fontFamily:'var(--nf)',color:aiSubBusy?c.tm:c.ac,fontWeight:600,cursor:aiSubBusy?"default":"pointer"},children:aiSubBusy?"Thinking…":"✨ Suggest with AI"}),
+                      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Subcategories"}),
+                      t("button",{onClick:async()=>{if(!gAK()){sAiSubErr("Add an AI API key in Settings → AI Assistant first.");return}sAiSubErr(null);sAiSubBusy(true);try{const cur=(cat.subs||[]);const sug=await aiSuggestSubs(custEditLabel||cat.label,cur);const ns=mergeSubs(cur,sug);const updated=custom.map(x=>x.id===custEditId?{...x,label:custEditLabel,emoji:custEditEmoji,subs:ns}:x);if(isExp)persist({customExpenseCategories:updated});else persist({customIncomeCategories:updated})}catch(e){sAiSubErr(friendlyAPIError(e))}sAiSubBusy(false)},disabled:aiSubBusy,style:{padding:"4px 9px",background:aiSubBusy?c.sf2:c.sf3,border:`1px solid ${c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)',color:aiSubBusy?c.tm:c.ac,fontWeight:600,cursor:aiSubBusy?"default":"pointer"},children:aiSubBusy?"Thinking…":"✨ Suggest with AI"}),
                     ]}),
-                    aiSubErr&&t("div",{style:{fontSize:10.5,color:c.co,marginBottom:6,lineHeight:1.4},children:aiSubErr}),
+                    aiSubErr&&t("div",{style:{fontSize:12,color:c.co,marginBottom:6,lineHeight:1.4},children:aiSubErr}),
                     (cat.subs||[]).length>8&&t("input",{value:cuSubQ,onChange:e=>sCuSubQ(e.target.value),placeholder:"Search subcategory…",style:{width:"100%",boxSizing:"border-box",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--nf)',marginBottom:6}}),
                     o("div",{className:"f",style:{flexWrap:"wrap",gap:4,marginBottom:6},children:[
                       ...(cat.subs||[]).map((s,si)=>({s,si})).filter(({s})=>!cuSubQ||s.toLowerCase().includes(cuSubQ.toLowerCase())).map(({s,si})=>o("div",{key:si,className:"f ia",style:{gap:3,padding:"3px 8px",background:c.sf2,borderRadius:999,border:`1px solid ${c.brs}`},children:[
-                        t("span",{style:{fontSize:11,color:c.tx},children:s}),
+                        t("span",{style:{fontSize:12,color:c.tx},children:s}),
                         t("button",{onClick:()=>{const ns=(cat.subs||[]).filter((_,j)=>j!==si);const updated=custom.map(x=>x.id===custEditId?{...x,label:custEditLabel,emoji:custEditEmoji,subs:ns}:x);if(isExp)persist({customExpenseCategories:updated});else persist({customIncomeCategories:updated})},style:{background:"transparent",border:"none",color:c.tm,cursor:"pointer",display:"flex",padding:0},children:t(X,{size:10})}),
                       ]})),
                     ]}),
                     o("div",{className:"f ia",style:{gap:6},children:[
                       t("input",{id:"cuSubIn",placeholder:"Add subcategory…",style:{flex:1,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,padding:"6px 10px",color:c.tx,fontSize:12,outline:"none",fontFamily:'var(--tf)'}}),
-                      t("button",{onClick:()=>{const el=document.getElementById("cuSubIn");if(!el||!el.value.trim())return;const ns=[...(cat.subs||[]),el.value.trim()];const updated=custom.map(x=>x.id===custEditId?{...x,label:custEditLabel,emoji:custEditEmoji,subs:ns}:x);if(isExp)persist({customExpenseCategories:updated});else persist({customIncomeCategories:updated});el.value=""},style:{padding:"6px 12px",background:c.ac,border:"none",borderRadius:8,fontSize:11,fontFamily:'var(--nf)',color:(c.onAc||"#0a0a0a"),fontWeight:600,cursor:"pointer"},children:"Add"}),
+                      t("button",{onClick:()=>{const el=document.getElementById("cuSubIn");if(!el||!el.value.trim())return;const ns=[...(cat.subs||[]),el.value.trim()];const updated=custom.map(x=>x.id===custEditId?{...x,label:custEditLabel,emoji:custEditEmoji,subs:ns}:x);if(isExp)persist({customExpenseCategories:updated});else persist({customIncomeCategories:updated});el.value=""},style:{padding:"6px 12px",background:c.ac,border:"none",borderRadius:8,fontSize:12,fontFamily:'var(--nf)',color:(c.onAc||"#0a0a0a"),fontWeight:600,cursor:"pointer"},children:"Add"}),
                     ]}),
                   ]}),
                   o("div",{className:"g g2",style:{gap:8,marginTop:8},children:[
@@ -474,9 +474,9 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
                 t("span",{style:{fontSize:18,flexShrink:0},children:ov.emoji||cat.emoji}),
                 o("div",{className:"f1 minw0",children:[
                   t("div",{style:{fontSize:14,fontWeight:500},children:ov.label||cat.label}),
-                  !isBuiltin&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.ac,letterSpacing:.5},children:"CUSTOM"}),
+                  !isBuiltin&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac},children:"Custom"}),
                 ]}),
-                !reorderMode&&isExp&&(()=>{const cnw=categoryOverrides[cat.id]?.needWant||DEFAULT_NW[cat.id]||"want";const col=NW_META[cnw].color;return t("button",{onClick:()=>{const next=cnw==="need"?"want":"need";persist({categoryOverrides:{...categoryOverrides,[cat.id]:{...(categoryOverrides[cat.id]||{}),needWant:next}}})},style:{padding:"3px 8px",background:col+"25",border:`1px solid ${col}60`,borderRadius:999,fontSize:10,fontFamily:'var(--nf)',color:col,flexShrink:0,letterSpacing:.3,cursor:"pointer"},children:cnw==="need"?"🧷 Need":"✨ Want"})})(),
+                !reorderMode&&isExp&&(()=>{const cnw=categoryOverrides[cat.id]?.needWant||DEFAULT_NW[cat.id]||"want";const col=NW_META[cnw].color;return t("button",{onClick:()=>{const next=cnw==="need"?"want":"need";persist({categoryOverrides:{...categoryOverrides,[cat.id]:{...(categoryOverrides[cat.id]||{}),needWant:next}}})},style:{padding:"3px 8px",background:col+"25",border:`1px solid ${col}60`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)',color:col,flexShrink:0,letterSpacing:.3,cursor:"pointer"},children:cnw==="need"?"🧷 Need":"✨ Want"})})(),
                 !reorderMode&&onQuickProfile&&t("button",{onClick:()=>onQuickProfile({type:isExp?"expense":"income",category:cat.id,merchant:ov.label||cat.label}),title:"Add to quick expense",className:"act90 trt",style:{width:30,height:30,borderRadius:8,background:c.sf2,border:`1px solid ${c.brs}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,flexShrink:0,cursor:"pointer"},children:"⚡"}),
                 !reorderMode&&t("button",{onClick:()=>isBuiltin?startEdit(cat):startCustEdit(cat),style:{width:30,height:30,borderRadius:8,background:c.sf2,border:`1px solid ${c.brs}`,display:"flex",alignItems:"center",justifyContent:"center",color:c.td,flexShrink:0},children:t(Pencil,{size:13})}),
                 !reorderMode&&t("button",{onClick:()=>sDelId((isBuiltin?"bi:":"cu:")+cat.id),style:{width:30,height:30,borderRadius:8,background:"transparent",border:"none",display:"flex",alignItems:"center",justifyContent:"center",color:c.tm,flexShrink:0},children:t(X,{size:14})}),
@@ -486,11 +486,11 @@ function CatMgr({data,persist,onClose,onQuickProfile}){
           })
         }),
         hiddenBI.length>0&&o("div",{style:{marginBottom:16},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.5,marginBottom:8},children:"HIDDEN ("+hiddenBI.length+")"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Hidden ("+hiddenBI.length+")"}),
           t("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:hiddenBI.map((cat,i)=>o("div",{key:cat.id,className:"f ia",style:{gap:12,padding:"12px 16px",opacity:.55,borderBottom:i===hiddenBI.length-1?"none":`1px solid ${c.brs}`},children:[
             t("span",{style:{fontSize:18},children:cat.emoji}),
             t("div",{className:"f1",children:t("div",{style:{fontSize:14},children:cat.label})}),
-            t("button",{onClick:()=>restoreBuiltIn(cat.id),style:{padding:"4px 10px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,fontSize:11,color:c.td,fontFamily:'var(--nf)'},children:"RESTORE"}),
+            t("button",{onClick:()=>restoreBuiltIn(cat.id),style:{padding:"4px 10px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:8,fontSize:12,color:c.td,fontFamily:'var(--nf)'},children:"Restore"}),
           ]}))})
         ]}),
       ]});

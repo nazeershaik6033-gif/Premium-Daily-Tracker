@@ -42,7 +42,7 @@ function LogAllSheet({ selProfs, data, onLog, onCancel }) {
                   children: `Log ${selProfs.length} expense${selProfs.length > 1 ? "s" : ""}`
                 }),
                 t("div", {
-                  style: { fontSize: 11, color: c.tm, marginTop: 2 },
+                  style: { fontSize: 12, color: c.tm, marginTop: 2 },
                   children: "All expenses will use the same date"
                 })
               ]
@@ -55,13 +55,12 @@ function LogAllSheet({ selProfs, data, onLog, onCancel }) {
             t("label", {
               style: {
                 fontFamily: "var(--nf)",
-                fontSize: 10,
+                fontSize: 12,
                 color: c.tm,
-                letterSpacing: 1,
                 display: "block",
                 marginBottom: 6
               },
-              children: "DATE (APPLIES TO ALL)"
+              children: "Date (applies to all)"
             }),
             t("input", {
               type: "date",
@@ -89,8 +88,8 @@ function LogAllSheet({ selProfs, data, onLog, onCancel }) {
           ]
         }),
         t("div", {
-          style: { fontFamily: "var(--nf)", fontSize: 10, color: c.tm, letterSpacing: 1, marginBottom: 8 },
-          children: "EXPENSES"
+          style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm, marginBottom: 8 },
+          children: "Expenses"
         }),
         o("div", {
           style: {
@@ -137,7 +136,7 @@ function LogAllSheet({ selProfs, data, onLog, onCancel }) {
                     }),
                     needsAmt &&
                       t("div", {
-                        style: { fontFamily: "var(--nf)", fontSize: 9, color: c.ac, marginTop: 1 },
+                        style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac, marginTop: 1 },
                         children: "enter amount →"
                       })
                   ]
@@ -383,12 +382,11 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                 t("div", {
                   style: {
                     fontFamily: "var(--nf)",
-                    fontSize: 9,
+                    fontSize: 12,
                     color: c.tm,
-                    letterSpacing: 1,
                     marginBottom: 12
                   },
-                  children: "DRAG TO REORDER"
+                  children: "Drag to reorder"
                 }),
                 o("div", {
                   style: { display: "flex", flexDirection: "column", gap: 8 },
@@ -460,7 +458,7 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                             }),
                             !p.amount &&
                               t("span", {
-                                style: { fontFamily: "var(--nf)", fontSize: 9, color: c.ac },
+                                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac },
                                 children: "ask each time"
                               })
                           ]
@@ -558,7 +556,7 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                                     t("span", {
                                       style: {
                                         fontFamily: "var(--nf)",
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         color: c.ac,
                                         background: c.ac + "18",
                                         padding: "2px 6px",
@@ -571,7 +569,7 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                               }),
                               o("div", {
                                 style: {
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: c.tm,
                                   marginTop: 3,
                                   display: "flex",
@@ -644,7 +642,7 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                                   t("span", {
                                     style: {
                                       fontFamily: "var(--nf)",
-                                      fontSize: 9,
+                                      fontSize: 12,
                                       color: c.ac,
                                       background: c.ac + "18",
                                       padding: "2px 6px",
@@ -657,7 +655,7 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                             }),
                             o("div", {
                               style: {
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: c.tm,
                                 marginTop: 3,
                                 display: "flex",
@@ -685,12 +683,12 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                             background: c.ac,
                             color: c.onAc || "#0a0a0a",
                             borderRadius: 8,
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: 600,
                             border: "none",
                             flexShrink: 0
                           },
-                          children: "USE"
+                          children: "Use"
                         }),
                         t("button", {
                           onClick: () => onEdit(p),
@@ -733,9 +731,8 @@ function Profs({ data, onClose, onAdd, onEdit, onUse, onDelete, onReorder, onLog
                           style: {
                             marginBottom: 4,
                             fontFamily: "var(--nf)",
-                            fontSize: 10,
+                            fontSize: 12,
                             color: c.tm,
-                            letterSpacing: 0.5,
                             textAlign: "center"
                           },
                           children: `${sel.size} selected`
@@ -816,7 +813,7 @@ function QuickPicker({data,onUse,onClose,onManage,onCreateProfile}){const[q,sQ]=
           }),
           p.amount > 0 &&
             t("div", {
-              style: { fontSize: 10, fontFamily: "var(--nf)", color: c.tm },
+              style: { fontSize: 12, fontFamily: "var(--nf)", color: c.tm },
               children: fm(p.amount, p.currency || data.currency)
             })
         ]
@@ -836,7 +833,6 @@ function QuickPicker({data,onUse,onClose,onManage,onCreateProfile}){const[q,sQ]=
         color: c.ac,
         fontSize: 12,
         fontFamily: "var(--nf)",
-        letterSpacing: 0.5,
         cursor: "pointer"
       },
       children: "Manage →"
@@ -882,8 +878,8 @@ o("div", {
   style: { marginBottom: 16 },
   children: [
     t("div", {
-      style: { fontFamily: "var(--nf)", fontSize: 9, color: c.mt, letterSpacing: 1, marginBottom: 8 },
-      children: "INCOME"
+      style: { fontFamily: "var(--nf)", fontSize: 12, color: c.mt, marginBottom: 8 },
+      children: "Income"
     }),
     t("div", {
       className: "f sx",
@@ -896,8 +892,8 @@ o("div", {
   style: { marginBottom: 8 },
   children: [
     t("div", {
-      style: { fontFamily: "var(--nf)", fontSize: 9, color: c.co, letterSpacing: 1, marginBottom: 8 },
-      children: "EXPENSE"
+      style: { fontFamily: "var(--nf)", fontSize: 12, color: c.co, marginBottom: 8 },
+      children: "Expense"
     }),
     t("div", {
       className: "f sx",
@@ -937,13 +933,13 @@ t("div", {
         .sort((a,b)=>b.count-a.count||b.date-a.date).slice(0,6);
       if(!sugg.length)return null;
       return o("div",{style:{marginTop:18,paddingTop:16,borderTop:`1px solid ${c.brs}`},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:3},children:"BUILD FROM A RECENT EXPENSE"}),
-        t("div",{style:{fontSize:11.5,color:c.tm,marginBottom:10,lineHeight:1.4},children:"Tap to save it as a quick profile — amount, category and account come along."}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:3},children:"Build from a recent expense"}),
+        t("div",{style:{fontSize:12,color:c.tm,marginBottom:10,lineHeight:1.4},children:"Tap to save it as a quick profile — amount, category and account come along."}),
         t("div",{style:{display:"flex",flexDirection:"column",gap:6},children:sugg.map(x=>{const cat=co(x.category);const avg=Math.round((x.total/x.count)*100)/100;return o("button",{key:x.key,onClick:()=>onCreateProfile({type:"expense",amount:avg,currency:x.currency||data.currency,accountId:x.accountId,cardId:x.cardId,category:x.category,subcategory:x.subcategory,merchant:x.name,payee:null,note:null,needWant:x.needWant||catNW(x.category)}),className:"w100 act95 trt f ia",style:{gap:10,padding:"10px 12px",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:12,textAlign:"left"},children:[
           t("span",{style:{fontSize:17,flexShrink:0},children:cat.emoji}),
           o("div",{className:"f1 minw0",children:[
             t("div",{className:"tru",style:{fontSize:12.5,color:c.tx,fontWeight:500},children:x.name}),
-            t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:.4,marginTop:2},children:`${cat.label.toUpperCase()} · ${x.count}×`}),
+            t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:2},children:`${cat.label} · ${x.count}×`}),
           ]}),
           t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td,flexShrink:0},children:fm(avg,x.currency||data.currency)}),
           t("span",{style:{fontSize:15,color:c.ac,flexShrink:0,lineHeight:1},children:"＋"}),
@@ -1002,12 +998,11 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
               t("div", {
                 style: {
                   fontFamily: "var(--nf)",
-                  fontSize: 10,
+                  fontSize: 12,
                   color: c.tm,
-                  letterSpacing: 1,
                   marginBottom: 8
                 },
-                children: "TYPE"
+                children: "Type"
               }),
               o("div", {
                 className: "f",
@@ -1067,12 +1062,12 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                 style: { marginBottom: 6 },
                 children: [
                   t("label", {
-                    style: { fontFamily: "var(--nf)", fontSize: 10, color: c.tm, letterSpacing: 1 },
-                    children: "AMOUNT"
+                    style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm, letterSpacing: 1 },
+                    children: "Amount"
                   }),
                   !am &&
                     t("span", {
-                      style: { fontFamily: "var(--nf)", fontSize: 9, color: c.ac, letterSpacing: 0.5 },
+                      style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac, letterSpacing: 0.5 },
                       children: "leave blank → asked each time"
                     })
                 ]
@@ -1117,12 +1112,11 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
               t("div", {
                 style: {
                   fontFamily: "var(--nf)",
-                  fontSize: 10,
+                  fontSize: 12,
                   color: c.tm,
-                  letterSpacing: 1,
                   marginBottom: 8
                 },
-                children: typ === "income" ? "TO ACCOUNT / CARD" : "MODE OF PAYMENT"
+                children: typ === "income" ? "To account / card" : "Mode of payment"
               }),
               o("div", {
                 className: "f",
@@ -1177,12 +1171,11 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                 t("div", {
                   style: {
                     fontFamily: "var(--nf)",
-                    fontSize: 10,
+                    fontSize: 12,
                     color: c.tm,
-                    letterSpacing: 1,
                     marginBottom: 8
                   },
-                  children: "ACCOUNT"
+                  children: "Account"
                 }),
                 t("div", {
                   className: "f sx",
@@ -1217,12 +1210,11 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                 t("div", {
                   style: {
                     fontFamily: "var(--nf)",
-                    fontSize: 10,
+                    fontSize: 12,
                     color: c.tm,
-                    letterSpacing: 1,
                     marginBottom: 8
                   },
-                  children: "CREDIT / DEBIT CARD"
+                  children: "Credit / debit card"
                 }),
                 ucr.length === 0
                   ? t("div", {
@@ -1262,7 +1254,7 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                             t("span", { children: cr.name }),
                             cr.last4 &&
                               o("span", {
-                                style: { fontFamily: "var(--nf)", fontSize: 10, color: c.tm },
+                                style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm },
                                 children: ["··", cr.last4]
                               })
                           ]
@@ -1277,13 +1269,12 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
               t("label", {
                 style: {
                   fontFamily: "var(--nf)",
-                  fontSize: 10,
+                  fontSize: 12,
                   color: c.tm,
-                  letterSpacing: 1,
                   display: "block",
                   marginBottom: 6
                 },
-                children: "CATEGORY"
+                children: "Category"
               }),
               t("div", {
                 className: "g g3",
@@ -1309,7 +1300,7 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                       t("span", { style: { fontSize: 20 }, children: x.emoji }),
                       t("span", {
                         style: {
-                          fontSize: 10.5,
+                          fontSize: 12,
                           color: ac2 ? c.tx : c.td,
                           fontWeight: ac2 ? 500 : 400,
                           textAlign: "center",
@@ -1330,13 +1321,12 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                 t("label", {
                   style: {
                     fontFamily: "var(--nf)",
-                    fontSize: 10,
+                    fontSize: 12,
                     color: c.tm,
-                    letterSpacing: 1,
                     display: "block",
                     marginBottom: 6
                   },
-                  children: "SUBCATEGORY"
+                  children: "Subcategory"
                 }),
                 t("div", {
                   className: "f sx",
@@ -1391,12 +1381,11 @@ function NewProf({ data, onSave, onCancel, editing, preset }) {
                 t("div", {
                   style: {
                     fontFamily: "var(--nf)",
-                    fontSize: 10,
+                    fontSize: 12,
                     color: c.tm,
-                    letterSpacing: 1,
                     marginBottom: 8
                   },
-                  children: "NEED / WANT"
+                  children: "Need / want"
                 }),
                 o("div", {
                   className: "f",
@@ -1514,16 +1503,16 @@ function UseProf({ profile, data, onSave, onCancel }) {
                   children: profile.merchant || profile.payee || cat.label
                 }),
                 o("div", {
-                  style: { fontSize: 11, color: c.tm, marginTop: 3, display: "flex", gap: 4 },
+                  style: { fontSize: 12, color: c.tm, marginTop: 3, display: "flex", gap: 4 },
                   children: [
                     t("span", {
                       style: {
                         color: isInc ? c.mt : c.co,
                         fontFamily: "var(--nf)",
-                        fontSize: 9,
+                        fontSize: 12,
                         letterSpacing: 0.5
                       },
-                      children: isInc ? "INCOME" : "EXPENSE"
+                      children: isInc ? "Income" : "Expense"
                     }),
                     t("span", { children: "· " + cat.label }),
                     profile.subcategory && t("span", { children: "· " + profile.subcategory })
@@ -1541,12 +1530,12 @@ function UseProf({ profile, data, onSave, onCancel }) {
               style: { marginBottom: 6 },
               children: [
                 t("label", {
-                  style: { fontFamily: "var(--nf)", fontSize: 10, color: c.tm, letterSpacing: 1 },
-                  children: "AMOUNT"
+                  style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm, letterSpacing: 1 },
+                  children: "Amount"
                 }),
                 !am &&
                   t("span", {
-                    style: { fontFamily: "var(--nf)", fontSize: 9, color: c.ac, letterSpacing: 0.3 },
+                    style: { fontFamily: "var(--nf)", fontSize: 12, color: c.ac, letterSpacing: 0.3 },
                     children: "required"
                   })
               ]
@@ -1593,13 +1582,12 @@ function UseProf({ profile, data, onSave, onCancel }) {
             t("label", {
               style: {
                 fontFamily: "var(--nf)",
-                fontSize: 10,
+                fontSize: 12,
                 color: c.tm,
-                letterSpacing: 1,
                 display: "block",
                 marginBottom: 6
               },
-              children: "DATE"
+              children: "Date"
             }),
             t("input", {
               type: "date",
@@ -1639,12 +1627,11 @@ function UseProf({ profile, data, onSave, onCancel }) {
               t("div", {
                 style: {
                   fontFamily: "var(--nf)",
-                  fontSize: 10,
+                  fontSize: 12,
                   color: c.tm,
-                  letterSpacing: 1,
                   marginBottom: 8
                 },
-                children: "NEED / WANT"
+                children: "Need / want"
               }),
               o("div", {
                 className: "f",
@@ -1686,12 +1673,11 @@ function UseProf({ profile, data, onSave, onCancel }) {
             t("div", {
               style: {
                 fontFamily: "var(--nf)",
-                fontSize: 10,
+                fontSize: 12,
                 color: c.tm,
-                letterSpacing: 1,
                 marginBottom: 8
               },
-              children: isInc ? "TO ACCOUNT" : "PAY FROM"
+              children: isInc ? "To account" : "Pay from"
             }),
             o("div", {
               className: "f",
@@ -1802,7 +1788,7 @@ function UseProf({ profile, data, onSave, onCancel }) {
                           t("span", { children: cr.name }),
                           cr.last4 &&
                             o("span", {
-                              style: { fontFamily: "var(--nf)", fontSize: 10, color: c.tm },
+                              style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm },
                               children: ["··", cr.last4]
                             })
                         ]

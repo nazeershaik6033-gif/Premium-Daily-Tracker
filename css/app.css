@@ -6,8 +6,8 @@
    Only iPhone/iPad home-screen apps get it. */
 #ios-top-strip{display:none}
 @supports (-webkit-touch-callout:none){@media (display-mode:standalone){#ios-top-strip{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),var(--sat-fb,0px),11px);background:inherit;-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:56}}}
-html{height:-webkit-fill-available;height:100dvh;background:#1B1B1D}body{min-height:-webkit-fill-available;min-height:100dvh;margin:0;padding:0;background:#1B1B1D;overflow:hidden}#root{height:calc(100dvh + var(--vp-x,0px));margin:0;padding:0;overflow:hidden;background:#1B1B1D}
-body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;font-family:var(--tf)}
+html{height:-webkit-fill-available;height:100dvh;background:#0B0D1A}body{min-height:-webkit-fill-available;min-height:100dvh;margin:0;padding:0;background:#0B0D1A;overflow:hidden}#root{height:calc(100dvh + var(--vp-x,0px));margin:0;padding:0;overflow:hidden;background:#0B0D1A}
+body{overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;-webkit-touch-callout:none;font-family:var(--tf)}
 [data-nz]{zoom:var(--nsc,1)}
 div,span,button,h1,h2,h3,h4,h5,h6,p,label,a{-webkit-user-select:none;user-select:none}
 button{border:none;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
@@ -15,7 +15,7 @@ input,textarea,select{-webkit-user-select:text!important;user-select:text!import
 input:focus,textarea:focus,select:focus{outline:none}
 .sx::-webkit-scrollbar,.sy::-webkit-scrollbar{display:none}
 .sx,.sy{scrollbar-width:none}
-.spl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1B1B1D;color:#A39B8C;font-family:'Instrument Serif','Times New Roman',serif;font-style:italic;font-size:28px;z-index:100;transition:opacity 300ms}
+.spl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0B0D1A;color:#A39B8C;font-family:'Instrument Serif','Times New Roman',serif;font-style:italic;font-size:28px;z-index:100;transition:opacity 300ms}
 .spl.hide{opacity:0;pointer-events:none}
 .grain{display:none}
 @keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
@@ -240,6 +240,20 @@ body[data-theme="studioDark"] input,body[data-theme="studioDark"] select,body[da
 .stg>*:nth-child(7){animation-delay:180ms}
 .stg>*:nth-child(8){animation-delay:210ms}
 .stg>*:nth-child(n+9){animation-delay:240ms}
+
+/* === AURORA (docs/aurora-spec.md) === */
+.nb-tab{flex-direction:column;gap:2px}
+.nb-lbl{font-size:11px;font-weight:600;line-height:1;white-space:nowrap}
+body[data-theme^="aurora"]{--nav-h:64px}
+body[data-theme^="aurora"] .nb-fab{width:54px;height:54px;background:linear-gradient(135deg,#8E4BE8 0%,#C2338F 100%);box-shadow:0 0 0 4px rgba(142,75,232,.18),0 8px 22px var(--nb-glow)}
+/* Depth instead of neumorphic double shadows */
+body[data-theme^="aurora"] .neu,body[data-theme^="aurora"] .neu-circ{box-shadow:0 1px 2px rgba(15,19,36,.06),0 8px 22px rgba(15,19,36,.08)}
+body[data-theme="auroraDark"] .neu,body[data-theme="auroraDark"] .neu-circ{box-shadow:0 1px 2px rgba(0,0,0,.35),0 10px 26px rgba(0,0,0,.30)}
+body[data-theme^="aurora"] .neu-pit{box-shadow:none}
+body[data-theme^="aurora"] .neu-press:active{box-shadow:none;transform:scale(.97)}
+body[data-theme^="aurora"] .neu-flat{background:linear-gradient(135deg,#4F66E8 0%,#6A52E6 60%,#A84AD2 100%)!important;box-shadow:0 8px 22px rgba(106,82,230,.35)}
+body[data-theme^="aurora"] input,body[data-theme^="aurora"] select,body[data-theme^="aurora"] textarea{border-radius:12px}
+@media (prefers-reduced-transparency:reduce){.nb::before{-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* === REDUCED MOTION === honour the OS setting rather than ignoring it */
 @media (prefers-reduced-motion:reduce){

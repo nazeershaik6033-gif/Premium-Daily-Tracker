@@ -29,17 +29,17 @@ function DupSheet({pairs,data,onDone,onCancel}){
   const cur=pairs[i];if(!cur)return null;
   const pay=e=>{const cd=(data.cards||[]).find(x=>x.id===e.cardId),ac=(data.accounts||[]).find(x=>x.id===e.accountId);return cd?"💳 "+cd.name:ac?ac.name:""};
   const card=(label,e,col)=>o("div",{style:{background:c.sf2,border:`1px solid ${col}55`,borderRadius:12,padding:"10px 12px",marginBottom:10},children:[
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:9,letterSpacing:1,color:col,marginBottom:5},children:label}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:col,marginBottom:5},children:label}),
     o("div",{className:"f ia jb",style:{gap:10},children:[t("div",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx,minWidth:0},children:(co(e.category).emoji||"")+" "+(e.merchant||e.payee||e.note||co(e.category).label)}),t("div",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.tx,flexShrink:0},children:fm(e.amount,e.currency||data.currency)})]}),
-    t("div",{className:"tru",style:{fontSize:11.5,color:c.tm,marginTop:3},children:[rdt(e),pay(e)?" · "+pay(e):"",e.source?" · "+(SRC_LABEL[e.source]||e.source):""].join("")}),
-    e.note&&t("div",{className:"tru",style:{fontSize:11,color:c.td,marginTop:2},children:e.note})
+    t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:3},children:[rdt(e),pay(e)?" · "+pay(e):"",e.source?" · "+(SRC_LABEL[e.source]||e.source):""].join("")}),
+    e.note&&t("div",{className:"tru",style:{fontSize:12,color:c.td,marginTop:2},children:e.note})
   ]});
   const answer=add=>{const nf=[...flags,add];if(i+1>=pairs.length)onDone(nf);else{sFlags(nf);sI(i+1)}};
   return t(Sht,{onClose:onCancel,footer:o("div",{className:"g g2",style:{gap:8},children:[
     t("button",{onClick:()=>answer(false),className:"act95 tr",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14,fontWeight:500},children:"Skip this one"}),
     t("button",{onClick:()=>answer(true),className:"act95 tr",style:{padding:"13px 0",background:c.ac,border:"none",borderRadius:12,color:(c.onAc||"#0a0a0a"),fontSize:14,fontWeight:600},children:"Add anyway"})
   ]}),children:o(Fragment,{children:[
-    o("div",{className:"f ia jb",style:{marginBottom:6},children:[t("div",{style:{fontFamily:c.hf,fontSize:19,fontWeight:700,color:c.tx},children:"Possible duplicate"}),pairs.length>1&&t("span",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.tm},children:`${i+1} of ${pairs.length}`})]}),
+    o("div",{className:"f ia jb",style:{marginBottom:6},children:[t("div",{style:{fontFamily:c.hf,fontSize:19,fontWeight:700,color:c.tx},children:"Possible duplicate"}),pairs.length>1&&t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:`${i+1} of ${pairs.length}`})]}),
     t("div",{style:{fontSize:12.5,color:c.td,marginBottom:12,lineHeight:1.45},children:"Same date, amount and a similar merchant is already saved. Add the scanned one anyway?"}),
     card("ALREADY SAVED",cur.exist,c.gd),
     card("JUST SCANNED",cur.cand,c.ac),

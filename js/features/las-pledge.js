@@ -71,27 +71,27 @@ function LasReview({drafts:init,holdings,cur,onConfirm,onClose}){
   const m=lasMerge(holdings,live.map(d=>({...d,date:d.date||Date.now()})),full);
   const nOn=live.reduce((a,d)=>a+d.rows.filter(r=>r.on!==false).length,0);
   const inS={background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:9,padding:"8px 10px",color:c.tx,fontSize:12.5,outline:"none",fontFamily:'var(--nf)'};
-  const chip=(on,l,fn,col)=>t("button",{onClick:fn,className:"act95 trt",style:{padding:"5px 10px",borderRadius:999,fontSize:11.5,background:on?(col||c.ac)+"26":c.sf2,border:`1px solid ${on?(col||c.ac):c.brs}`,color:on?c.tx:c.td},children:l});
+  const chip=(on,l,fn,col)=>t("button",{onClick:fn,className:"act95 trt",style:{padding:"5px 10px",borderRadius:999,fontSize:12,background:on?(col||c.ac)+"26":c.sf2,border:`1px solid ${on?(col||c.ac):c.brs}`,color:on?c.tx:c.td},children:l});
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Review pledge receipts",`${ds.length} photo${ds.length===1?"":"s"} read. Check the dates and scrips — nothing is saved until you confirm.`),
     ...ds.map((d,i)=>{const tt=lasTotals(d.rows.filter(r=>r.on!==false));return o("div",{key:d.id,style:{background:c.sf2,borderRadius:14,padding:12,marginBottom:12},children:[
       o("div",{className:"f",style:{gap:10},children:[
         d.thumb&&t("img",{src:d.thumb,alt:"Receipt photo "+(i+1),style:{width:54,height:70,objectFit:"cover",borderRadius:8,border:`1px solid ${c.brs}`,flexShrink:0}}),
         o("div",{className:"f1 minw0",children:[
-          o("div",{className:"f ia jb",style:{gap:8},children:[t("div",{style:{fontSize:13,color:c.tx,fontWeight:600},children:"Photo "+(i+1)+(d.source?" · "+d.source:"")}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.td},children:fm(tt.total,cur)})]}),
+          o("div",{className:"f ia jb",style:{gap:8},children:[t("div",{style:{fontSize:13,color:c.tx,fontWeight:600},children:"Photo "+(i+1)+(d.source?" · "+d.source:"")}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(tt.total,cur)})]}),
           o("div",{className:"f fw",style:{gap:5,margin:"7px 0"},children:Object.entries(LAS_KINDS).map(([k,l])=>chip(d.kind===k,l,()=>setD(i,{kind:k}),k==="unpledge"?c.ro:c.mt))}),
-          o("div",{className:"f ia",style:{gap:8},children:[t("input",{type:"date",value:d.date?lnYMD(d.date):"",onChange:e=>setD(i,{date:lnFromYMD(e.target.value),dateGuess:false}),style:{...inS,colorScheme:c.dk?"dark":"light",flex:1,minWidth:0}}),t("span",{style:{fontSize:10.5,color:d.dateGuess?c.gd:c.mt,flexShrink:0},children:d.dateGuess?"not on photo · file date":"✓ read from photo"})]})]})]}),
-      d.note&&t("div",{style:{fontSize:11,color:c.tm,marginTop:8,lineHeight:1.4},children:"ℹ️ "+d.note}),
+          o("div",{className:"f ia",style:{gap:8},children:[t("input",{type:"date",value:d.date?lnYMD(d.date):"",onChange:e=>setD(i,{date:lnFromYMD(e.target.value),dateGuess:false}),style:{...inS,colorScheme:c.dk?"dark":"light",flex:1,minWidth:0}}),t("span",{style:{fontSize:12,color:d.dateGuess?c.gd:c.mt,flexShrink:0},children:d.dateGuess?"not on photo · file date":"✓ read from photo"})]})]})]}),
+      d.note&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.4},children:"ℹ️ "+d.note}),
       !d.rows.length&&t("div",{style:{fontSize:12,color:c.co,marginTop:8},children:d.err||"No securities found in this photo."}),
       ...d.rows.map((r,k)=>{const h=known(r),on=r.on!==false,unp=d.kind==="unpledge";return o("div",{key:k,className:"f ia",style:{gap:9,padding:"9px 0",borderTop:`1px solid ${c.brs}`,opacity:on?1:.45},children:[
         t("button",{onClick:()=>setR(i,k,{on:!on}),"aria-label":on?"Skip":"Include",style:{width:20,height:20,borderRadius:6,border:`1.5px solid ${on?c.ac:c.td}`,background:on?c.ac:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,padding:0},children:on&&t(Check,{size:13,color:"#0a0a0a"})}),
         o("div",{className:"f1 minw0",children:[
-          o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:13,color:c.tx,fontWeight:500},children:r.name}),t("span",{style:{fontSize:9.5,flexShrink:0,color:unp?(h?c.ro:c.tm):h?c.gd:c.mt,border:`1px solid ${(unp?(h?c.ro:c.tm):h?c.gd:c.mt)}66`,borderRadius:999,padding:"1px 6px"},children:unp?(h?"removes":"not held"):h?"updates":"new"})]}),
-          t("div",{className:"tru",style:{fontSize:10.5,color:c.tm,marginTop:2},children:[r.qty!=null&&r.price!=null?`${r.qty} × ${fm(r.price,cur)}`:r.qty!=null?`${r.qty} qty`:null,r.haircut!=null?`haircut ${r.haircut}%`:null,r.isin].filter(Boolean).join(" · ")||"—"}),
-          !unp&&h&&Math.abs(h.value-r.value)>0.5&&t("div",{style:{fontSize:10.5,color:r.value>=h.value?c.mt:c.co,marginTop:1},children:`was ${fm(h.value,cur)} → ${r.value>=h.value?"+":"−"}${fm(Math.abs(r.value-h.value),cur)}`})]}),
+          o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:13,color:c.tx,fontWeight:500},children:r.name}),t("span",{style:{fontSize:12,flexShrink:0,color:unp?(h?c.ro:c.tm):h?c.gd:c.mt,border:`1px solid ${(unp?(h?c.ro:c.tm):h?c.gd:c.mt)}66`,borderRadius:999,padding:"1px 6px"},children:unp?(h?"removes":"not held"):h?"updates":"new"})]}),
+          t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:[r.qty!=null&&r.price!=null?`${r.qty} × ${fm(r.price,cur)}`:r.qty!=null?`${r.qty} qty`:null,r.haircut!=null?`haircut ${r.haircut}%`:null,r.isin].filter(Boolean).join(" · ")||"—"}),
+          !unp&&h&&Math.abs(h.value-r.value)>0.5&&t("div",{style:{fontSize:12,color:r.value>=h.value?c.mt:c.co,marginTop:1},children:`was ${fm(h.value,cur)} → ${r.value>=h.value?"+":"−"}${fm(Math.abs(r.value-h.value),cur)}`})]}),
         !unp&&t("input",{defaultValue:r.value,onBlur:e=>{const v=parseFloat(e.target.value.replace(/[^\d.]/g,""));if(v>0)setR(i,k,{value:v});else e.target.value=r.value},inputMode:"decimal","aria-label":"Value",style:{...inS,width:92,textAlign:"right"}})]})})]})}),
     o("div",{style:{background:c.sf2,borderRadius:12,padding:"10px 12px",marginBottom:10,fontSize:12.5,color:c.td,lineHeight:1.5},children:[t("b",{style:{color:c.tx},children:"This will: "}),[m.added&&`add ${m.added}`,m.updated&&`update ${m.updated}`,m.removed&&`remove ${m.removed}`].filter(Boolean).join(" · ")||"change nothing",` · ${nOn} scrip${nOn===1?"":"s"} ticked`]}),
-    live.some(d=>d.kind!=="unpledge")&&t("button",{onClick:()=>sFull(v=>!v),className:"w100 f ia act99 trt",style:{gap:10,padding:"9px 2px",background:"transparent",border:"none",color:"inherit",textAlign:"left"},children:[t("span",{style:{width:20,height:20,borderRadius:6,border:`1.5px solid ${full?c.ac:c.td}`,background:full?c.ac:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:full&&t(Check,{size:13,color:"#0a0a0a"})}),o("div",{className:"tl",children:[t("div",{style:{fontSize:13,color:c.tx},children:"These photos show everything pledged"}),t("div",{style:{fontSize:11,color:c.tm},children:"Scrips not on them are removed from the list."})]})]}),
+    live.some(d=>d.kind!=="unpledge")&&t("button",{onClick:()=>sFull(v=>!v),className:"w100 f ia act99 trt",style:{gap:10,padding:"9px 2px",background:"transparent",border:"none",color:"inherit",textAlign:"left"},children:[t("span",{style:{width:20,height:20,borderRadius:6,border:`1.5px solid ${full?c.ac:c.td}`,background:full?c.ac:"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:full&&t(Check,{size:13,color:"#0a0a0a"})}),o("div",{className:"tl",children:[t("div",{style:{fontSize:13,color:c.tx},children:"These photos show everything pledged"}),t("div",{style:{fontSize:12,color:c.tm},children:"Scrips not on them are removed from the list."})]})]}),
     o("div",{className:"f",style:{gap:10,marginTop:12},children:[lnBtn("Cancel",onClose),lnBtn(nOn?"Save "+nOn+" scrip"+(nOn===1?"":"s"):"Save",()=>nOn&&onConfirm(live,full),true,{opacity:nOn?1:.5})]})]})});
 }
 // --- receipt history: every photo kept with its date, scrips and what changed since the one before ---
@@ -100,34 +100,34 @@ function LasReceipts({receipts,cur,onDelete,cardS}){
   const sorted=[...receipts].sort((a,b)=>b.date-a.date);
   const holdingsR=sorted.filter(r=>r.kind!=="unpledge");
   return o("div",{style:cardS,children:[
-    o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"PLEDGE RECEIPTS · "+receipts.length}),t("div",{style:{fontSize:10.5,color:c.tm},children:"latest "+lnFmtD(sorted[0].date)})]}),
+    o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Pledge receipts · "+receipts.length}),t("div",{style:{fontSize:12,color:c.tm},children:"latest "+lnFmtD(sorted[0].date)})]}),
     ...sorted.map((r,i)=>{const prev=holdingsR.find(x=>x.date<r.date&&r.kind!=="unpledge"),dl=prev?lasDelta(prev,r):null,isOpen=open===r.id,col=r.kind==="unpledge"?c.ro:c.mt,img=r.photo?src(r.photo):null;
       return o("div",{key:r.id,style:{borderTop:i?`1px solid ${c.brs}`:"none",padding:"11px 0"},children:[
         o("button",{onClick:()=>sOpen(isOpen?null:r.id),className:"w100 f ia act98 trt",style:{gap:11,background:"transparent",border:"none",color:"inherit",textAlign:"left",padding:0},children:[
           img?t("img",{src:img,alt:"Receipt "+lnFmtD(r.date),style:{width:44,height:56,objectFit:"cover",borderRadius:8,border:`1px solid ${c.brs}`,flexShrink:0}}):t("span",{style:{width:44,height:56,borderRadius:8,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,flexShrink:0},children:"🧾"}),
           o("div",{className:"f1 minw0",children:[
-            o("div",{className:"f ia",style:{gap:7},children:[t("span",{style:{fontSize:13.5,color:c.tx,fontWeight:600},children:lnFmtD(r.date)}),t("span",{style:{fontSize:9.5,color:col,border:`1px solid ${col}66`,borderRadius:999,padding:"1px 7px"},children:LAS_KINDS[r.kind]||"Pledge"})]}),
-            t("div",{className:"tru",style:{fontSize:11,color:c.tm,marginTop:3},children:`${r.rows.length} scrip${r.rows.length===1?"":"s"}${r.source?" · "+r.source:""}`}),
-            o("div",{className:"f ia jb",style:{marginTop:4,gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,color:c.tx},children:r.kind==="unpledge"?"− "+r.rows.length+" removed":fm(r.total,cur)}),dl&&t("span",{style:{fontSize:10.5,color:dl.dv>=0?c.mt:c.co},children:(dl.dv>=0?"▲ ":"▼ ")+fm(Math.abs(dl.dv),cur)+" in "+riDur(dl.days)})]})]}),
+            o("div",{className:"f ia",style:{gap:7},children:[t("span",{style:{fontSize:13.5,color:c.tx,fontWeight:600},children:lnFmtD(r.date)}),t("span",{style:{fontSize:12,color:col,border:`1px solid ${col}66`,borderRadius:999,padding:"1px 7px"},children:LAS_KINDS[r.kind]||"Pledge"})]}),
+            t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:3},children:`${r.rows.length} scrip${r.rows.length===1?"":"s"}${r.source?" · "+r.source:""}`}),
+            o("div",{className:"f ia jb",style:{marginTop:4,gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,color:c.tx},children:r.kind==="unpledge"?"− "+r.rows.length+" removed":fm(r.total,cur)}),dl&&t("span",{style:{fontSize:12,color:dl.dv>=0?c.mt:c.co},children:(dl.dv>=0?"▲ ":"▼ ")+fm(Math.abs(dl.dv),cur)+" in "+riDur(dl.days)})]})]}),
           t("span",{style:{color:c.tm,transform:isOpen?"rotate(90deg)":"none",transition:"transform .2s"},children:"›"})]}),
         isOpen&&o("div",{className:"ri-in",style:{marginTop:10},children:[
           img&&t("img",{src:img,alt:"Receipt photo, full size",style:{width:"100%",borderRadius:10,border:`1px solid ${c.brs}`,marginBottom:8}}),
-          ...r.rows.map((x,k)=>o("div",{key:k,className:"f ia jb",style:{padding:"6px 0",borderTop:`1px solid ${c.brs}`,gap:8,fontSize:12},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{color:c.tx},children:x.name}),t("div",{className:"tru",style:{fontSize:10.5,color:c.tm},children:[x.qty!=null&&x.price!=null?`${x.qty} × ${fm(x.price,cur)}`:null,x.haircut!=null?`haircut ${x.haircut}%`:null,x.isin].filter(Boolean).join(" · ")})]}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx,flexShrink:0},children:x.value?fm(x.value,cur):"—"})]})),
-          r.kind!=="unpledge"&&r.collateral>0&&t("div",{className:"f jb",style:{fontSize:11.5,color:c.td,paddingTop:8,borderTop:`1px solid ${c.brs}`},children:[t("span",{children:"Collateral value (after haircut)"}),t("span",{style:{fontFamily:'var(--nf)'},children:fm(r.collateral,cur)})]}),
-          dl&&(dl.added.length>0||dl.dropped.length>0)&&t("div",{style:{fontSize:11,color:c.tm,marginTop:8,lineHeight:1.5},children:[dl.added.length?"＋ New since last: "+dl.added.join(", "):null,dl.dropped.length?"－ Not on this one: "+dl.dropped.join(", "):null].filter(Boolean).join("  ·  ")}),
-          o("div",{className:"f jb",style:{marginTop:10},children:[r.fileName?t("span",{style:{fontSize:10.5,color:c.tm},children:"📎 "+r.fileName}):t("span"),t("button",{onClick:()=>onDelete(r.id),className:"act95 trt",style:{background:"transparent",border:"none",color:c.ro,fontSize:12},children:"Delete receipt"})]})]})]})}),
-    t("div",{style:{fontSize:10.5,color:c.tm,marginTop:8,lineHeight:1.45},children:"Deleting a receipt removes the photo and record only — your scrips list stays as it is."})]});
+          ...r.rows.map((x,k)=>o("div",{key:k,className:"f ia jb",style:{padding:"6px 0",borderTop:`1px solid ${c.brs}`,gap:8,fontSize:12},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{color:c.tx},children:x.name}),t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:[x.qty!=null&&x.price!=null?`${x.qty} × ${fm(x.price,cur)}`:null,x.haircut!=null?`haircut ${x.haircut}%`:null,x.isin].filter(Boolean).join(" · ")})]}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx,flexShrink:0},children:x.value?fm(x.value,cur):"—"})]})),
+          r.kind!=="unpledge"&&r.collateral>0&&t("div",{className:"f jb",style:{fontSize:12,color:c.td,paddingTop:8,borderTop:`1px solid ${c.brs}`},children:[t("span",{children:"Collateral value (after haircut)"}),t("span",{style:{fontFamily:'var(--nf)'},children:fm(r.collateral,cur)})]}),
+          dl&&(dl.added.length>0||dl.dropped.length>0)&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:[dl.added.length?"＋ New since last: "+dl.added.join(", "):null,dl.dropped.length?"－ Not on this one: "+dl.dropped.join(", "):null].filter(Boolean).join("  ·  ")}),
+          o("div",{className:"f jb",style:{marginTop:10},children:[r.fileName?t("span",{style:{fontSize:12,color:c.tm},children:"📎 "+r.fileName}):t("span"),t("button",{onClick:()=>onDelete(r.id),className:"act95 trt",style:{background:"transparent",border:"none",color:c.ro,fontSize:12},children:"Delete receipt"})]})]})]})}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.45},children:"Deleting a receipt removes the photo and record only — your scrips list stays as it is."})]});
 }
 function LasInsights({holdings,receipts,cur,cardS}){
   const ins=lasInsights(holdings);if(!ins)return null;
   const latest=[...receipts].filter(r=>r.kind!=="unpledge").sort((a,b)=>b.date-a.date)[0],age=latest?riDays(latest.date,Date.now()):null,UP=[c.mt,"#7FB8FF","#C9A6FF"];
   return o("div",{style:cardS,children:[
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:10},children:"PLEDGE INSIGHTS"}),
-    o("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12},children:[["SCRIPS PLEDGED",String(ins.n),c.tx],["COLLATERAL VALUE",ins.collateral!=null?fm(ins.collateral,cur):"—",c.mt],["AVG HAIRCUT",ins.avgHaircut!=null?ins.avgHaircut.toFixed(1)+"%":"—",c.gd],["OLDEST PLEDGE",ins.oldest?lnFmtD(ins.oldest.pledgedOn):"—",c.td]].map(([k,v,col])=>o("div",{key:k,style:{background:c.sf2,borderRadius:10,padding:"9px 11px",minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:8.5,color:c.tm,letterSpacing:.8},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14,color:col,marginTop:3},children:v})]}))}),
-    ins.n>1&&o("div",{children:[t("div",{style:{fontSize:11,color:c.td,marginBottom:6},children:`Top ${ins.top.length} scrips make up ${Math.round(ins.topPct)}% of the pledge`+(ins.top[0].pct>40?" — concentrated, so one stock's fall moves your LTV a lot.":"")}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Pledge insights"}),
+    o("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12},children:[["SCRIPS PLEDGED",String(ins.n),c.tx],["COLLATERAL VALUE",ins.collateral!=null?fm(ins.collateral,cur):"—",c.mt],["AVG HAIRCUT",ins.avgHaircut!=null?ins.avgHaircut.toFixed(1)+"%":"—",c.gd],["OLDEST PLEDGE",ins.oldest?lnFmtD(ins.oldest.pledgedOn):"—",c.td]].map(([k,v,col])=>o("div",{key:k,style:{background:c.sf2,borderRadius:10,padding:"9px 11px",minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14,color:col,marginTop:3},children:v})]}))}),
+    ins.n>1&&o("div",{children:[t("div",{style:{fontSize:12,color:c.td,marginBottom:6},children:`Top ${ins.top.length} scrips make up ${Math.round(ins.topPct)}% of the pledge`+(ins.top[0].pct>40?" — concentrated, so one stock's fall moves your LTV a lot.":"")}),
       t("div",{className:"f",style:{height:8,borderRadius:4,overflow:"hidden",background:c.sf2},children:ins.top.map((x,i)=>t("div",{key:x.name,title:x.name,style:{width:x.pct+"%",background:UP[i%3]}}))}),
-      o("div",{className:"f fw",style:{gap:10,marginTop:6},children:ins.top.map((x,i)=>t("span",{key:x.name,style:{fontSize:10.5,color:c.td},children:[t("span",{style:{color:UP[i%3]},children:"● "}),x.name+" "+Math.round(x.pct)+"%"]}))})]}),
-    age!=null&&age>=7&&t("div",{style:{fontSize:11.5,color:c.gd,marginTop:10,lineHeight:1.45},children:`⏱ Values are from ${age} days ago — snap a fresh photo so LTV reflects today's prices.`})]});
+      o("div",{className:"f fw",style:{gap:10,marginTop:6},children:ins.top.map((x,i)=>t("span",{key:x.name,style:{fontSize:12,color:c.td},children:[t("span",{style:{color:UP[i%3]},children:"● "}),x.name+" "+Math.round(x.pct)+"%"]}))})]}),
+    age!=null&&age>=7&&t("div",{style:{fontSize:12,color:c.gd,marginTop:10,lineHeight:1.45},children:`⏱ Values are from ${age} days ago — snap a fresh photo so LTV reflects today's prices.`})]});
 }
 
 function LASView({data,persist,onClose,onView}){
@@ -146,7 +146,7 @@ function LASView({data,persist,onClose,onView}){
   const monthInt=dailyInt*30;
   const zone=loan<=0?0:pledged<=0?3:ltvNow>=60?3:ltvNow>=50?2:ltvNow>ltvPct?1:0;
   const zc=[c.mt,c.gd,c.co,c.ro][zone];
-  const zoneLabel=["SAFE","WATCH","DANGER","CRITICAL"][zone];
+  const zoneLabel=["SAFE","Watch","Danger","CRITICAL"][zone];
   const zoneMsg=[
     "Below the "+ltvPct+"% drawdown LTV — you can draw more or unpledge freely.",
     "Above the "+ltvPct+"% drawdown ceiling — no fresh drawdown, and unpledging needs a repayment first.",
@@ -154,7 +154,7 @@ function LASView({data,persist,onClose,onView}){
     "At 60%+ LTV Zerodha Capital can act immediately. Repay or pledge more securities now.",
   ][zone];
   const inS={background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:9,padding:"9px 11px",color:c.tx,fontSize:13,outline:"none",fontFamily:'var(--nf)',width:"100%"};
-  const lbS={fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,display:"block",marginBottom:5};
+  const lbS={fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:5};
   const cardS={background:c.sfg,borderRadius:16,border:`1px solid ${c.brs}`,padding:14,marginBottom:14};
   const[showSet,sShowSet]=useState(!data.las);
   const[fLoan,sFLoan]=useState(loan?String(loan):"");
@@ -171,7 +171,7 @@ function LASView({data,persist,onClose,onView}){
   const delH=(id)=>up({holdings:holdings.filter(h=>h.id!==id)});
   const[scanBusy,sScanBusy]=useState(false);const[scanErr,sScanErr]=useState(null);const[scanMsg,sScanMsg]=useState(null);const scanRef=useRef(null);
   const[drafts,sDrafts]=useState(null);
-  const LAS_PROMPT='Read this pledge receipt / statement photo (e.g. Zerodha Console collateral list, CDSL/NSDL pledge or unpledge confirmation, broker holdings screen). Return JSON only: {"date":"YYYY-MM-DD or null","source":"broker or depository name or null","kind":"pledge | unpledge | holdings","holdings":[{"name":"RELIANCE","isin":"INE002A01018 or null","qty":10,"price":2900,"value":29000,"haircut":20,"collateral":23200}],"total":number or null,"note":"one short remark or null"}. "date" is the date PRINTED on the document (pledge, request or statement date) — null if none is visible, never guess. Use kind "unpledge" only if the document confirms securities being released. value = current market value in rupees; if only a collateral value is shown put it in collateral and leave value null. haircut is a percent. Use plain numbers with no symbols or commas, and null for anything not shown. Include every row visible.';
+  const LAS_PROMPT='Read this pledge receipt / statement photo (e.g. Zerodha Console collateral list, CDSL/NSDL pledge or unpledge confirmation, broker holdings screen). Return JSON only: {"date":"YYYY-MM-DD or null","source":"broker or depository name or null","kind":"pledge | unpledge | holdings","holdings":[{"name":"Reliance","isin":"INE002A01018 or null","qty":10,"price":2900,"value":29000,"haircut":20,"collateral":23200}],"total":number or null,"note":"one short remark or null"}. "date" is the date PRINTED on the document (pledge, request or statement date) — null if none is visible, never guess. Use kind "unpledge" only if the document confirms securities being released. value = current market value in rupees; if only a collateral value is shown put it in collateral and leave value null. haircut is a percent. Use plain numbers with no symbols or commas, and null for anything not shown. Include every row visible.';
   const scanHoldings=async(files)=>{
     const arr=Array.from(files||[]).filter(Boolean);if(!arr.length)return;
     sScanErr(null);sScanMsg(null);
@@ -259,31 +259,31 @@ function LASView({data,persist,onClose,onView}){
     onView&&t(FfLasLink,{data,onTap:()=>{_ffFocus="las";onView("loanFlow")}}),
     t(ZjLoanCard,{data,loanId:"las",onItem:onView&&(it=>ffGoAuto({src:"zj",zj:{sym:it.sym||null}},onView))}),
     showSet&&o("div",{style:cardS,children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:10},children:"LOAN & TERMS"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Loan & terms"}),
       o("div",{className:"g g2",style:{gap:8,marginBottom:10},children:[
-        o("div",{children:[t("label",{style:lbS,children:"LOAN OUTSTANDING"}),t("input",{value:fLoan,onChange:e=>sFLoan(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
-        o("div",{children:[t("label",{style:lbS,children:"INTEREST % P.A."}),t("input",{value:fRate,onChange:e=>sFRate(e.target.value.replace(/[^\d.]/g,"")),placeholder:"10.5",inputMode:"decimal",style:inS})]}),
-        o("div",{children:[t("label",{style:lbS,children:"DRAWDOWN LTV %"}),t("input",{value:fLtv,onChange:e=>sFLtv(e.target.value.replace(/[^\d.]/g,"")),placeholder:"45",inputMode:"decimal",style:inS})]}),
-        o("div",{children:[t("label",{style:lbS,children:"FEE PER SCRIP"}),t("input",{value:fFee,onChange:e=>sFFee(e.target.value.replace(/[^\d.]/g,"")),placeholder:"32",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Loan outstanding"}),t("input",{value:fLoan,onChange:e=>sFLoan(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Interest % p.a."}),t("input",{value:fRate,onChange:e=>sFRate(e.target.value.replace(/[^\d.]/g,"")),placeholder:"10.5",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Drawdown LTV %"}),t("input",{value:fLtv,onChange:e=>sFLtv(e.target.value.replace(/[^\d.]/g,"")),placeholder:"45",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Fee per scrip"}),t("input",{value:fFee,onChange:e=>sFFee(e.target.value.replace(/[^\d.]/g,"")),placeholder:"32",inputMode:"decimal",style:inS})]}),
       ]}),
       o("div",{style:{marginBottom:10},children:[t("label",{style:lbS,children:"LOAN DATE · used for accrued interest"}),t("input",{type:"date",value:fDate,onChange:e=>sFDate(e.target.value),style:{...inS,colorScheme:c.dk?"dark":"light"}})]}),
       o("div",{className:"g g2",style:{gap:8,marginBottom:10},children:[
-        o("div",{children:[t("label",{style:lbS,children:"PROCESSING / DOC FEE"}),t("input",{value:fProc,onChange:e=>sFProc(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Processing / doc fee"}),t("input",{value:fProc,onChange:e=>sFProc(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
         o("div",{children:[t("label",{style:lbS,children:"GST %"}),t("input",{value:fGst,onChange:e=>sFGst(e.target.value.replace(/[^\d.]/g,"")),placeholder:"18",inputMode:"decimal",style:inS})]}),
       ]}),
       t("button",{onClick:saveSet,className:"w100 act95 tr",style:{padding:"10px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),border:"none",borderRadius:10,fontSize:13,fontWeight:600},children:"Save"}),
     ]}),
     o("div",{style:{...cardS,padding:"16px 16px 14px"},children:[
       o("div",{className:"f ib jb",children:[
-        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:4},children:"OUTSTANDING LOAN"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:26,fontWeight:600,color:c.tx},children:fm(loan,currency)}),loanDate&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,marginTop:4},children:"📅 "+new Date(loanDate).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+(accruedInt!=null&&loan>0?" · accrued "+fm(Math.round(accruedInt),currency)+" ("+daysSinceLoan+"d)":"")})]}),
-        o("div",{style:{textAlign:"right"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:4},children:"PLEDGED VALUE"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.td},children:fm(pledged,currency)})]}),
+        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"Outstanding loan"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:26,fontWeight:600,color:c.tx},children:fm(loan,currency)}),loanDate&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:4},children:"📅 "+new Date(loanDate).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+(accruedInt!=null&&loan>0?" · accrued "+fm(Math.round(accruedInt),currency)+" ("+daysSinceLoan+"d)":"")})]}),
+        o("div",{style:{textAlign:"right"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"Pledged value"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.td},children:fm(pledged,currency)})]}),
       ]}),
       o("div",{className:"f ia jb",style:{marginTop:12,marginBottom:6},children:[
         o("div",{className:"f ia",style:{gap:8},children:[
           t("span",{style:{fontFamily:'var(--nf)',fontSize:20,fontWeight:600,color:zc},children:(pledged>0?ltvNow.toFixed(1):"—")+"%"}),
-          t("span",{style:{fontFamily:'var(--nf)',fontSize:9,letterSpacing:1,color:zc,background:zc+"22",border:`1px solid ${zc}55`,padding:"3px 8px",borderRadius:999},children:zoneLabel}),
+          t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:zc,background:zc+"22",border:`1px solid ${zc}55`,padding:"3px 8px",borderRadius:999},children:zoneLabel}),
         ]}),
-        t("span",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm},children:"LTV NOW"}),
+        t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"LTV now"}),
       ]}),
       o("div",{className:"r",style:{marginTop:6,marginBottom:18},children:[
         o("div",{className:"f",style:{height:10,borderRadius:6,overflow:"hidden"},children:[
@@ -293,9 +293,9 @@ function LASView({data,persist,onClose,onView}){
           t("div",{style:{flex:1,background:c.ro+"55"}}),
         ]}),
         pledged>0&&t("div",{className:"a",style:{left:pct(ltvNow),top:-4,width:3,height:18,borderRadius:2,background:zc,transform:"translateX(-1px)",boxShadow:"0 0 6px "+zc}}),
-        o(Fragment,{children:[[0,"0"],[ltvPct,String(ltvPct)],[50,"50"],[60,"60"],[SCALE,SCALE+"+"]].map(([p2,l2])=>t("div",{key:l2,className:"a",style:{left:pct(p2),top:14,transform:p2===0?"none":p2===SCALE?"translateX(-100%)":"translateX(-50%)",fontFamily:'var(--nf)',fontSize:8.5,color:c.tm},children:l2}))}),
+        o(Fragment,{children:[[0,"0"],[ltvPct,String(ltvPct)],[50,"50"],[60,"60"],[SCALE,SCALE+"+"]].map(([p2,l2])=>t("div",{key:l2,className:"a",style:{left:pct(p2),top:14,transform:p2===0?"none":p2===SCALE?"translateX(-100%)":"translateX(-50%)",fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:l2}))}),
       ]}),
-      t("div",{style:{fontSize:11.5,color:zone>0?zc:c.tm,lineHeight:1.5,marginTop:14},children:zoneMsg}),
+      t("div",{style:{fontSize:12,color:zone>0?zc:c.tm,lineHeight:1.5,marginTop:14},children:zoneMsg}),
     ]}),
     loan>0&&dom<=7&&(intPaidThisMonth?
       t("div",{style:{background:c.mt+"14",border:`1px solid ${c.mt}40`,borderRadius:12,padding:"10px 14px",marginBottom:14,fontSize:12,color:c.mt},children:"✓ This month's interest is logged as paid."}):
@@ -305,16 +305,16 @@ function LASView({data,persist,onClose,onView}){
       ]})),
     o("div",{className:"g g2",style:{gap:10,marginBottom:14},children:[
       [["AVAILABLE TO DRAW",availDraw,c.sk],["MAX UNPLEDGE NOW",maxUnpledge,c.mt],["INTEREST / DAY",dailyInt,c.gd],["INTEREST / MONTH (EST)",monthInt,c.co]].map(([l2,v2,cl])=>o("div",{key:l2,style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,padding:"12px 13px"},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:8.5,color:c.tm,letterSpacing:1,marginBottom:6},children:l2}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:l2}),
         t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:600,color:cl},children:fm(Math.round(v2),currency)}),
       ]}))
     ]}),
     o("div",{style:cardS,children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:4},children:"UNPLEDGE PLANNER"}),
-      t("div",{style:{fontSize:11.5,color:c.tm,lineHeight:1.5,marginBottom:10},children:"How much do you want to unpledge? I'll compute the repayment needed to unlock it."}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"Unpledge planner"}),
+      t("div",{style:{fontSize:12,color:c.tm,lineHeight:1.5,marginBottom:10},children:"How much do you want to unpledge? I'll compute the repayment needed to unlock it."}),
       o("div",{className:"g g2",style:{gap:8,marginBottom:10},children:[
-        o("div",{children:[t("label",{style:lbS,children:"UNPLEDGE AMOUNT"}),t("input",{value:pU,onChange:e=>sPU(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
-        o("div",{children:[t("label",{style:lbS,children:"# OF SCRIPS"}),t("input",{value:pN,onChange:e=>sPN(e.target.value.replace(/[^\d]/g,"")),placeholder:"1",inputMode:"numeric",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"Unpledge amount"}),t("input",{value:pU,onChange:e=>sPU(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
+        o("div",{children:[t("label",{style:lbS,children:"# Of scrips"}),t("input",{value:pN,onChange:e=>sPN(e.target.value.replace(/[^\d]/g,"")),placeholder:"1",inputMode:"numeric",style:inS})]}),
       ]}),
       pl&&(pl.over?
         t("div",{style:{fontSize:12,color:c.ro,lineHeight:1.5},children:"That's more than your total pledged value — reduce the amount."}):
@@ -328,7 +328,7 @@ function LASView({data,persist,onClose,onView}){
           ]}):t("div",{style:{background:c.mt+"14",border:`1px solid ${c.mt}40`,borderRadius:12,padding:"11px 13px",marginBottom:8,fontSize:12.5,color:c.mt,lineHeight:1.6},children:`No repayment needed — this fits inside your current unpledge room. Just unpledge (fees ~${fm(pl.fees,currency)}).`}),
           o("div",{className:"g g2",style:{gap:8},children:[
             [["LTV AFTER",pl.newLtv>0?pl.newLtv.toFixed(1)+"%":"—"],["NET CASH FREED",fm(Math.round(pl.net),currency)]].map(([l2,v2])=>o("div",{key:l2,style:{background:c.sf2,borderRadius:10,padding:"9px 12px"},children:[
-              t("div",{style:{fontFamily:'var(--nf)',fontSize:8.5,color:c.tm,letterSpacing:1,marginBottom:3},children:l2}),
+              t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:3},children:l2}),
               t("div",{style:{fontFamily:'var(--nf)',fontSize:13.5,fontWeight:600,color:c.tx},children:v2}),
             ]}))
           ]}),
@@ -337,12 +337,12 @@ function LASView({data,persist,onClose,onView}){
     ]}),
     o("div",{style:{...cardS,padding:0,overflow:"hidden"},children:[
       o("div",{className:"f ia jb",style:{padding:"13px 14px 11px"},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"PLEDGED SECURITIES"}),
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.td},children:fm(pledged,currency)}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Pledged securities"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(pledged,currency)}),
       ]}),
       holdings.length===0&&t("div",{style:{padding:"4px 14px 14px",fontSize:12,color:c.tm,lineHeight:1.5},children:"Add each pledged scrip with its current market value. Update values anytime — LTV recalculates instantly."}),
       holdings.map((h,i)=>o("div",{key:h.id,className:"f ia jb",style:{padding:"10px 14px",borderTop:`1px solid ${c.brs}`},children:[
-        o("div",{className:"f1 minw0",style:{marginRight:10},children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx,fontWeight:500},children:h.name}),(h.qty!=null||h.pledgedOn||h.haircut!=null)&&t("div",{className:"tru",style:{fontSize:10.5,color:c.tm,marginTop:2},children:[h.qty!=null&&h.price!=null?`${h.qty} × ${fm(h.price,currency)}`:h.qty!=null?h.qty+" qty":null,h.haircut!=null?h.haircut+"% haircut":null,h.pledgedOn?"pledged "+lnFmtD(h.pledgedOn):null].filter(Boolean).join(" · ")})]}),
+        o("div",{className:"f1 minw0",style:{marginRight:10},children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx,fontWeight:500},children:h.name}),(h.qty!=null||h.pledgedOn||h.haircut!=null)&&t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:[h.qty!=null&&h.price!=null?`${h.qty} × ${fm(h.price,currency)}`:h.qty!=null?h.qty+" qty":null,h.haircut!=null?h.haircut+"% haircut":null,h.pledgedOn?"pledged "+lnFmtD(h.pledgedOn):null].filter(Boolean).join(" · ")})]}),
         o("div",{className:"f ia",style:{gap:8,flexShrink:0},children:[
           t("input",{key:h.id+"_v",defaultValue:h.value,onBlur:e=>{const v2=e.target.value.replace(/[^\d.]/g,"");if(v2!==""&&parseFloat(v2)!==h.value)setHVal2(h.id,v2);else e.target.value=h.value},inputMode:"decimal",style:{...inS,width:96,textAlign:"right",padding:"6px 9px",fontSize:12.5}}),
           t("button",{onClick:()=>delH(h.id),style:{background:"transparent",border:"none",color:c.tm,padding:0,display:"flex"},children:t(X,{size:14})}),
@@ -353,7 +353,7 @@ function LASView({data,persist,onClose,onView}){
         t("input",{ref:scanRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:e=>{scanHoldings(e.target.files);e.target.value=""}}),
         scanErr&&t("div",{style:{background:c.co+"20",border:`1px solid ${c.co}40`,borderRadius:10,padding:"8px 12px",marginBottom:8,fontSize:12,color:c.co,lineHeight:1.5},children:scanErr}),
         scanMsg&&t("div",{style:{background:c.mt+"18",border:`1px solid ${c.mt}45`,borderRadius:10,padding:"8px 12px",marginBottom:8,fontSize:12,color:c.mt,lineHeight:1.5},children:scanMsg}),
-        t("div",{style:{fontSize:10.5,color:c.tm,textAlign:"center",marginBottom:10,lineHeight:1.4},children:"Pick one or many photos of your pledge receipts or holdings screens. AI reads the date and every scrip, you review, then it's saved with the photo — or add one manually below."}),
+        t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",marginBottom:10,lineHeight:1.4},children:"Pick one or many photos of your pledge receipts or holdings screens. AI reads the date and every scrip, you review, then it's saved with the photo — or add one manually below."}),
         o("div",{className:"g",style:{gridTemplateColumns:"1fr 96px",gap:8,marginBottom:8},children:[
           t("input",{value:hName,onChange:e=>sHName(e.target.value),placeholder:"Scrip name",style:{...inS,fontFamily:"inherit"}}),
           t("input",{value:hVal,onChange:e=>sHVal(e.target.value.replace(/[^\d.]/g,"")),placeholder:"Value",inputMode:"decimal",style:inS}),
@@ -364,23 +364,23 @@ function LASView({data,persist,onClose,onView}){
     holdings.length>0&&t(LasInsights,{holdings,receipts:L.receipts||[],cur:currency,cardS}),
     (L.receipts||[]).length>0&&o(Fragment,{children:[t("style",{children:RI_CSS}),t(LasReceipts,{receipts:L.receipts,cur:currency,onDelete:delReceipt,cardS})]}),
     o("div",{style:cardS,children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:10},children:"RECORD ACTIVITY"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Record activity"}),
       t("div",{className:"f",style:{gap:6,marginBottom:8},children:[["repay","Repayment"],["draw","Drawdown"],["interest","Interest"]].map(([id,l2])=>t("button",{key:id,onClick:()=>sTxType(id),className:"act95 tr f1",style:{padding:"8px 0",borderRadius:9,fontSize:12,fontWeight:600,background:txType===id?c.sf3:c.sf2,border:`1px solid ${txType===id?c.ac:c.brs}`,color:txType===id?c.tx:c.td},children:l2}))}),
       o("div",{className:"g",style:{gridTemplateColumns:"110px 1fr",gap:8,marginBottom:8},children:[
         t("input",{value:txAmt,onChange:e=>sTxAmt(e.target.value.replace(/[^\d.]/g,"")),placeholder:"Amount",inputMode:"decimal",style:inS}),
         t("input",{value:txNote,onChange:e=>sTxNote(e.target.value),placeholder:"Note (optional)",style:{...inS,fontFamily:"inherit"}}),
       ]}),
       t("button",{onClick:()=>{logTx(txType,txAmt,txNote.trim());sTxAmt("");sTxNote("")},className:"w100 act95 tr",style:{padding:"10px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),border:"none",borderRadius:10,fontSize:13,fontWeight:600},children:txType==="repay"?"Log repayment":txType==="draw"?"Log drawdown":"Log interest payment"}),
-      txType==="draw"&&parseFloat(txAmt)>availDraw&&t("div",{style:{fontSize:11.5,color:c.co,marginTop:8,lineHeight:1.4},children:`Heads up: that's ${fm(Math.round(parseFloat(txAmt)-availDraw),currency)} over your available drawdown at ${ltvPct}% LTV.`}),
+      txType==="draw"&&parseFloat(txAmt)>availDraw&&t("div",{style:{fontSize:12,color:c.co,marginTop:8,lineHeight:1.4},children:`Heads up: that's ${fm(Math.round(parseFloat(txAmt)-availDraw),currency)} over your available drawdown at ${ltvPct}% LTV.`}),
     ]}),
     txns.length>0&&o("div",{style:{...cardS,padding:0,overflow:"hidden"},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,padding:"13px 14px 3px"},children:"HISTORY"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,padding:"13px 14px 3px"},children:"History"}),
       txns.map(x=>{const m=txMeta[x.type]||txMeta.repay;return o("div",{key:x.id,className:"f ia jb",style:{padding:"10px 14px",borderTop:`1px solid ${c.brs}`},children:[
         o("div",{className:"f ia minw0",style:{gap:10},children:[
           t("span",{style:{fontSize:15},children:m.e}),
           o("div",{className:"minw0",children:[
             t("div",{className:"tru",style:{fontSize:12.5,color:c.tx},children:x.note||m.l}),
-            t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,marginTop:1},children:m.l+" · "+new Date(x.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}),
+            t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:1},children:m.l+" · "+new Date(x.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}),
           ]}),
         ]}),
         o("div",{className:"f ia",style:{gap:10,flexShrink:0},children:[
@@ -390,18 +390,18 @@ function LASView({data,persist,onClose,onView}){
       ]})}),
     ]}),
     o("div",{style:cardS,children:[
-      o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"WHERE THE MONEY WENT"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm},children:"deployed "+fm(deployed,currency)})]}),
+      o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Where the money went"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"deployed "+fm(deployed,currency)})]}),
       usageDonut.length>0?o("div",{className:"f ia",style:{gap:16},children:[
         t("div",{style:{width:120,flexShrink:0},children:t(SvgDonut,{data:usageDonut,size:120,innerR:34,outerR:54})}),
-        o("div",{className:"f1 minw0",style:{display:"flex",flexDirection:"column",gap:8},children:usageDonut.map((d,i)=>{const tot=deployed+remaining;const p=tot>0?d.value/tot*100:0;return o("div",{key:i,className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:6,minWidth:0},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:d.color,flexShrink:0}}),t("span",{className:"tru",style:{fontSize:12,color:c.td},children:d.label})]}),o("span",{style:{flexShrink:0,whiteSpace:"nowrap"},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,fontWeight:600,color:c.tx},children:fm(d.value,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,marginLeft:6},children:p.toFixed(0)+"%"})]})]})})}),
+        o("div",{className:"f1 minw0",style:{display:"flex",flexDirection:"column",gap:8},children:usageDonut.map((d,i)=>{const tot=deployed+remaining;const p=tot>0?d.value/tot*100:0;return o("div",{key:i,className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:6,minWidth:0},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:d.color,flexShrink:0}}),t("span",{className:"tru",style:{fontSize:12,color:c.td},children:d.label})]}),o("span",{style:{flexShrink:0,whiteSpace:"nowrap"},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,fontWeight:600,color:c.tx},children:fm(d.value,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginLeft:6},children:p.toFixed(0)+"%"})]})]})})}),
       ]}):t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",padding:"10px 0"},children:"Add a usage entry to see how your loan is deployed."}),
       o("div",{className:"g g2",style:{gap:8,marginTop:12},children:[
-        o("div",{style:{background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:8,color:c.tm,letterSpacing:1},children:"REMAINING IN HAND"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:14,fontWeight:600,color:c.mt,marginTop:4},children:fm(remaining,currency)})]}),
-        o("div",{style:{background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:8,color:c.tm,letterSpacing:1},children:"INVESTED NOW"}),o("div",{className:"f ia",style:{gap:6,marginTop:4},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14,fontWeight:600,color:c.tx},children:fm(investedNow,currency)}),investedCost>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:investGain>=0?c.mt:c.co},children:(investGain>=0?"▲+":"▼−")+fm(Math.abs(investGain),currency)})]})]}),
+        o("div",{style:{background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Remaining in hand"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:14,fontWeight:600,color:c.mt,marginTop:4},children:fm(remaining,currency)})]}),
+        o("div",{style:{background:c.sf2,borderRadius:10,padding:"9px 11px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Invested now"}),o("div",{className:"f ia",style:{gap:6,marginTop:4},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:14,fontWeight:600,color:c.tx},children:fm(investedNow,currency)}),investedCost>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:investGain>=0?c.mt:c.co},children:(investGain>=0?"▲+":"▼−")+fm(Math.abs(investGain),currency)})]})]}),
       ]}),
     ]}),
     o("div",{style:cardS,children:[
-      o("div",{className:"f ia jb",style:{marginBottom:usage.length?10:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"USAGE ENTRIES"}),t("button",{onClick:()=>sUOpen(v=>!v),className:"act95 tr",style:{padding:"5px 10px",background:uOpen?c.ac:c.sf2,border:`1px solid ${uOpen?c.ac:c.brs}`,borderRadius:8,fontSize:11,fontFamily:'var(--nf)',color:uOpen?"#0a0a0a":c.td,fontWeight:600},children:uOpen?"Close":"+ Add"})]}),
+      o("div",{className:"f ia jb",style:{marginBottom:usage.length?10:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Usage entries"}),t("button",{onClick:()=>sUOpen(v=>!v),className:"act95 tr",style:{padding:"5px 10px",background:uOpen?c.ac:c.sf2,border:`1px solid ${uOpen?c.ac:c.brs}`,borderRadius:8,fontSize:12,fontFamily:'var(--nf)',color:uOpen?"#0a0a0a":c.td,fontWeight:600},children:uOpen?"Close":"+ Add"})]}),
       uOpen&&o("div",{style:{background:c.sf2,borderRadius:12,padding:12,marginBottom:usage.length?12:0,display:"flex",flexDirection:"column",gap:8},children:[
         t("input",{value:uLabel,onChange:e=>sULabel(e.target.value),placeholder:"What for? e.g. Home renovation",style:inS}),
         t("input",{value:uAmt2,onChange:e=>sUAmt(e.target.value.replace(/[^\d.]/g,"")),placeholder:"Amount deployed",inputMode:"decimal",style:inS}),
@@ -411,34 +411,34 @@ function LASView({data,persist,onClose,onView}){
         t("button",{onClick:addUsage,className:"w100 act95 tr",style:{padding:"9px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),border:"none",borderRadius:9,fontSize:12.5,fontWeight:600},children:"Add usage"}),
       ]}),
       usage.length>0&&o("div",{style:{display:"flex",flexDirection:"column",gap:8},children:usage.map((u,i)=>{const g=u.invested?((Number(u.currentValue)||0)-(Number(u.amount)||0)):0;return o("div",{key:u.id,style:{background:c.sf2,borderRadius:12,padding:"10px 12px"},children:[
-        o("div",{className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:8,minWidth:0},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:uPal(i),flexShrink:0}}),o("span",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,fontWeight:600,color:c.tx},children:u.label}),u.invested&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:g>=0?c.mt:c.co,marginTop:2},children:"now "+fm(Number(u.currentValue)||0,currency)+" ("+(g>=0?"+":"−")+fm(Math.abs(g),currency)+")"})]})]}),o("span",{className:"f ia",style:{gap:8,flexShrink:0},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:13,fontWeight:600,color:c.tx},children:fm(u.amount,currency)}),t("button",{onClick:()=>delUsage(u.id),style:{background:"transparent",border:"none",color:c.tm,display:"flex",padding:0},children:t(X,{size:13})})]})]}),
-        u.note&&t("div",{style:{fontSize:11,color:c.tm,marginTop:5},children:u.note}),
-        u.invested&&o("div",{className:"f ia",style:{gap:6,marginTop:7},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm},children:"Update value"}),t("input",{defaultValue:u.currentValue!=null?String(u.currentValue):"",onBlur:e=>updUsageCur(u.id,e.target.value.replace(/[^\d.]/g,"")),inputMode:"decimal",placeholder:"₹",style:{...inS,width:130,padding:"6px 9px",fontSize:12}})]}),
+        o("div",{className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:8,minWidth:0},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:uPal(i),flexShrink:0}}),o("span",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,fontWeight:600,color:c.tx},children:u.label}),u.invested&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:g>=0?c.mt:c.co,marginTop:2},children:"now "+fm(Number(u.currentValue)||0,currency)+" ("+(g>=0?"+":"−")+fm(Math.abs(g),currency)+")"})]})]}),o("span",{className:"f ia",style:{gap:8,flexShrink:0},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:13,fontWeight:600,color:c.tx},children:fm(u.amount,currency)}),t("button",{onClick:()=>delUsage(u.id),style:{background:"transparent",border:"none",color:c.tm,display:"flex",padding:0},children:t(X,{size:13})})]})]}),
+        u.note&&t("div",{style:{fontSize:12,color:c.tm,marginTop:5},children:u.note}),
+        u.invested&&o("div",{className:"f ia",style:{gap:6,marginTop:7},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Update value"}),t("input",{defaultValue:u.currentValue!=null?String(u.currentValue):"",onBlur:e=>updUsageCur(u.id,e.target.value.replace(/[^\d.]/g,"")),inputMode:"decimal",placeholder:"₹",style:{...inS,width:130,padding:"6px 9px",fontSize:12}})]}),
       ]})})}),
     ]}),
     (totalCharges>0||procFee>0||gstPct>0)&&o("div",{style:cardS,children:[
-      t("button",{onClick:()=>sChargesOpen(v=>{const nv=!v;sSec("lasCharges",nv);return nv}),className:"w100 tl act98 trt",style:{display:"block",background:"transparent",border:"none",padding:0,cursor:"pointer"},children:o("div",{className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:8},children:[t("span",{children:"💳"}),t("span",{style:{fontSize:13,fontWeight:600,color:c.tx},children:"Total charges to date"})]}),o("span",{className:"f ia",style:{gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:c.gd},children:fm(totalCharges,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.tm},children:chargesOpen?"▾":"▸"})]})]})}),
+      t("button",{onClick:()=>sChargesOpen(v=>{const nv=!v;sSec("lasCharges",nv);return nv}),className:"w100 tl act98 trt",style:{display:"block",background:"transparent",border:"none",padding:0,cursor:"pointer"},children:o("div",{className:"f ia jb",children:[o("span",{className:"f ia",style:{gap:8},children:[t("span",{children:"💳"}),t("span",{style:{fontSize:13,fontWeight:600,color:c.tx},children:"Total charges to date"})]}),o("span",{className:"f ia",style:{gap:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:c.gd},children:fm(totalCharges,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:chargesOpen?"▾":"▸"})]})]})}),
       chargesOpen&&o("div",{style:{marginTop:11,paddingTop:11,borderTop:`1px solid ${c.brs}`,display:"flex",flexDirection:"column",gap:8},children:[
-        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.tm},children:"Processing / documentation"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11.5,color:c.td},children:fm(procFee,currency)})]}),
-        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.tm},children:"Pledge fees · "+holdings.length+"×"+fm(scripFee,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11.5,color:c.td},children:fm(pledgeFees,currency)})]}),
-        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.tm},children:"GST ("+gstPct+"%)"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11.5,color:c.td},children:fm(gstAmt,currency)})]}),
-        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.tm},children:"Interest paid to date"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:11.5,color:c.td},children:fm(interestPaid,currency)})]}),
-        o("div",{className:"f ia jb",style:{borderTop:`1px solid ${c.brs}`,paddingTop:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10.5,color:c.td},children:"Total"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,fontWeight:700,color:c.gd},children:fm(totalCharges,currency)})]}),
+        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Processing / documentation"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(procFee,currency)})]}),
+        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Pledge fees · "+holdings.length+"×"+fm(scripFee,currency)}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(pledgeFees,currency)})]}),
+        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"GST ("+gstPct+"%)"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(gstAmt,currency)})]}),
+        o("div",{className:"f ia jb",children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Interest paid to date"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:fm(interestPaid,currency)})]}),
+        o("div",{className:"f ia jb",style:{borderTop:`1px solid ${c.brs}`,paddingTop:8},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:"Total"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12.5,fontWeight:700,color:c.gd},children:fm(totalCharges,currency)})]}),
       ]}),
     ]}),
     o("div",{style:cardS,children:[
-      o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"LOAN DOCUMENTS"}),docs.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm},children:docs.length+" file"+(docs.length===1?"":"s")})]}),
+      o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Loan documents"}),docs.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:docs.length+" file"+(docs.length===1?"":"s")})]}),
       t("input",{ref:docRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:e=>{addDocs(e.target.files);e.target.value=""}}),
       docs.length===0?o("button",{onClick:()=>docRef.current&&docRef.current.click(),className:"w100 act95 tr f fc ia jc",style:{gap:6,padding:"18px 0",background:"transparent",border:`1px dashed ${c.brs}`,borderRadius:12,color:c.td,fontSize:12.5},children:[t("span",{style:{fontSize:22},children:"📎"}),"Upload sanction letter / pledge receipt"]}):o("div",{className:"f sx",style:{gap:8,overflowX:"auto"},children:[...docs.map(p=>o("div",{key:p.id,style:{position:"relative",width:80,height:80,flexShrink:0,borderRadius:10,overflow:"hidden",border:`1px solid ${c.brs}`,background:c.sf2},children:[docSrc(p)?t("img",{src:docSrc(p),style:{width:"100%",height:"100%",objectFit:"cover"}}):t("div",{style:{width:"100%",height:"100%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22},children:"📄"}),t("button",{onClick:()=>delDoc(p.id),style:{position:"absolute",top:3,right:3,width:20,height:20,borderRadius:6,background:"rgba(0,0,0,.6)",border:"none",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center"},children:t(X,{size:11})})]})),t("button",{onClick:()=>docRef.current&&docRef.current.click(),style:{width:80,height:80,flexShrink:0,borderRadius:10,border:`1px dashed ${c.brs}`,background:"transparent",color:c.td,fontSize:22},children:"+"})]}),
     ]}),
     o("div",{style:cardS,children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:10},children:"NOTES"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Notes"}),
       o("div",{className:"f ia",style:{gap:8,marginBottom:lasNotes.length?12:0},children:[t("input",{value:noteTxt,onChange:e=>sNoteTxt(e.target.value),onKeyDown:e=>{if(e.key==="Enter")addNote()},placeholder:"Jot a note about this loan…",style:inS}),t("button",{onClick:addNote,disabled:!noteTxt.trim(),className:"act95 tr",style:{padding:"9px 14px",background:noteTxt.trim()?c.ac:c.sf2,color:noteTxt.trim()?(c.onAc||"#0a0a0a"):c.tm,border:"none",borderRadius:10,fontSize:12,fontWeight:600,flexShrink:0},children:"Add"})]}),
-      lasNotes.length>0&&o("div",{style:{display:"flex",flexDirection:"column",gap:6},children:lasNotes.map(n=>o("div",{key:n.id,className:"f ia jb",style:{gap:8,background:c.sf2,borderRadius:10,padding:"9px 12px"},children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:12.5,color:c.tx,lineHeight:1.4,wordBreak:"break-word"},children:n.text}),t("div",{style:{fontFamily:'var(--nf)',fontSize:9.5,color:c.tm,marginTop:2},children:agoStr(n.createdAt)})]}),t("button",{onClick:()=>delNote(n.id),style:{background:"transparent",border:"none",color:c.tm,display:"flex",flexShrink:0,padding:2},children:t(X,{size:14})})]}))}),
+      lasNotes.length>0&&o("div",{style:{display:"flex",flexDirection:"column",gap:6},children:lasNotes.map(n=>o("div",{key:n.id,className:"f ia jb",style:{gap:8,background:c.sf2,borderRadius:10,padding:"9px 12px"},children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:12.5,color:c.tx,lineHeight:1.4,wordBreak:"break-word"},children:n.text}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:2},children:agoStr(n.createdAt)})]}),t("button",{onClick:()=>delNote(n.id),style:{background:"transparent",border:"none",color:c.tm,display:"flex",flexShrink:0,padding:2},children:t(X,{size:14})})]}))}),
     ]}),
     o("div",{style:{...cardS,marginBottom:0},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:8},children:"ZERODHA CAPITAL LAS RULES"}),
-      o("div",{style:{fontSize:11.5,color:c.td,lineHeight:1.7},children:[
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Zerodha capital LAS rules"}),
+      o("div",{style:{fontSize:12,color:c.td,lineHeight:1.7},children:[
         "• You can borrow up to 45% of the value of approved pledged securities (drawdown LTV).",t("br"),
         "• If LTV stays above 50% for 6 consecutive days, pledged securities can be liquidated; at 60%+ action can be immediate.",t("br"),
         "• Interest accrues daily on the outstanding amount, is charged monthly, and is payable on the dashboard between the 1st and 7th.",t("br"),

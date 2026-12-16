@@ -31,7 +31,7 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
           t("span",{style:{fontWeight:600,fontSize:15,color:c.tx},children:a.name})
         ]}),
         o("div",{className:"trg",children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:.5},children:"APP BALANCE"}),
+          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"App balance"}),
           t("div",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.td,marginTop:1},children:fm(curBal,a.currency||data.currency)})
         ]})
       ]}),
@@ -49,20 +49,20 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
         t("div",{style:{fontSize:12,color:c.td,marginTop:4,lineHeight:1.5},children:"Enter each account's opening balance at the start of the date below. Transactions on or after that date keep counting; earlier ones no longer affect the balance."})
       ]}),
       o("div",{style:{marginBottom:18},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:6},children:"AS OF DATE"}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"As of date"}),
         t("input",{type:"date",value:dateIso,max:todayIso,onChange:e=>sDateIso(e.target.value),style:dateInpSty})
       ]}),
       recon.length===0&&t("div",{style:{padding:"32px 0",textAlign:"center",color:c.tm,fontSize:13},children:"No savings, checking, cash, or other accounts found."}),
-      trackerAccts.length>0&&bankAccts.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:10},children:"ACCOUNTS TO RESET"}),
+      trackerAccts.length>0&&bankAccts.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Accounts to reset"}),
       ...trackerAccts.map(row),
       bankAccts.length>0&&o("div",{style:{marginTop:trackerAccts.length?18:0,marginBottom:10},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1},children:"🏦 BANK ACCOUNTS · OPTIONAL"}),
-        t("div",{style:{fontSize:11,color:c.tm,marginTop:3,lineHeight:1.4},children:"Only fill these to correct a bank balance — they're not part of the monthly reset."})
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"🏦 Bank accounts · optional"}),
+        t("div",{style:{fontSize:12,color:c.tm,marginTop:3,lineHeight:1.4},children:"Only fill these to correct a bank balance — they're not part of the monthly reset."})
       ]}),
       ...bankAccts.map(row),
       recon.length>0&&t("button",{disabled:!canSubmit,onClick:handle,className:"w100 act98 tr",style:{marginTop:10,padding:"16px 0",background:canSubmit?c.ac:c.sf2,color:canSubmit?(c.onAc||"#0a0a0a"):c.tm,borderRadius:14,fontWeight:600,fontSize:15,letterSpacing:.3,border:"none"},children:canSubmit?"Set Opening Balance":(trackerAccts.length>0?"Fill in all accounts to reset":"Enter at least one balance")}),
       log.length>0&&o("div",{style:{marginTop:28},children:[
-        t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:10},children:"RECONCILE LOG · "+log.length}),
+        t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Reconcile log · "+log.length}),
         t("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:log.map((ob,i)=>{
           const acc=accMap[ob.accountId];const cur=(acc&&acc.currency)||data.currency;const last=i===log.length-1;
           if(editId===ob.id)return o("div",{key:ob.id,style:{padding:"14px",borderBottom:last?"none":`1px solid ${c.brs}`,background:c.sf2},children:[
@@ -83,7 +83,7 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
               t("span",{style:{fontSize:18},children:acc?acc.emoji:"💼"}),
               o("div",{className:"tl minw0",children:[
                 t("div",{style:{fontSize:14,fontWeight:500,color:c.tx},children:acc?acc.name:"Unknown account"}),
-                t("div",{style:{fontSize:11,color:c.tm,marginTop:1,fontFamily:'var(--nf)'},children:new Date(ob.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})})
+                t("div",{style:{fontSize:12,color:c.tm,marginTop:1,fontFamily:'var(--nf)'},children:new Date(ob.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})})
               ]})
             ]}),
             t("div",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.tx,fontWeight:500,flexShrink:0},children:fm(ob.amount,cur)})
@@ -113,20 +113,20 @@ function MonthAcctDetail({data,mk,accountId,onBack}){
   const monLabel=new Date(start).toLocaleDateString("en-US",{month:"long",year:"numeric"});
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:acc.name}),onBack}),
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.tm,letterSpacing:1,marginBottom:12},children:monLabel.toUpperCase()+(acc.isBank?" · BANK":"")}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:12},children:monLabel+(acc.isBank?" · Bank":"")}),
     o("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,padding:16,marginBottom:16},children:[
       o("div",{className:"g g2",style:{gap:12},children:[
-        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"OPENING BALANCE"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:opening<0?c.co:c.tx,marginTop:3},children:fm(opening,cur)})]}),
-        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:"CLOSING BALANCE"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:closing<0?c.co:c.tx,marginTop:3},children:fm(closing,cur)})]}),
+        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Opening balance"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:opening<0?c.co:c.tx,marginTop:3},children:fm(opening,cur)})]}),
+        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Closing balance"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:closing<0?c.co:c.tx,marginTop:3},children:fm(closing,cur)})]}),
       ]}),
       t(Hr,{mt:"14px",mb:"12px"}),
       o("div",{className:"g g2",style:{gap:12},children:[
-        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.mt,letterSpacing:1},children:"TOTAL INCOME"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:c.mt,marginTop:3},children:"+"+fm(totalIncome,cur)})]}),
-        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.co,letterSpacing:1},children:"TOTAL EXPENSES"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:c.co,marginTop:3},children:"−"+fm(totalExpense,cur)})]}),
+        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt},children:"Total income"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:c.mt,marginTop:3},children:"+"+fm(totalIncome,cur)})]}),
+        o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.co},children:"Total expenses"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:16,fontWeight:600,color:c.co,marginTop:3},children:"−"+fm(totalExpense,cur)})]}),
       ]}),
     ]}),
-    o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.5},children:"TRANSACTIONS"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm},children:`${list.length} ${(sort==="income"||sort==="expense")?"SHOWN":"TOTAL"}`})]}),
-    t("div",{className:"f sx",style:{gap:6,overflowX:"auto",paddingBottom:8,marginBottom:4},children:SORTS.map(([k,l])=>t("button",{key:k,onClick:()=>sSort(k),className:"act95 tr",style:{flexShrink:0,padding:"6px 11px",background:sort===k?c.ac:c.sfg,color:sort===k?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${sort===k?c.ac:c.brs}`,borderRadius:999,fontSize:11,fontFamily:'var(--nf)',fontWeight:sort===k?700:400,whiteSpace:"nowrap"},children:l}))}),
+    o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Transactions"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:`${list.length} ${(sort==="income"||sort==="expense")?"Shown":"Total"}`})]}),
+    t("div",{className:"f sx",style:{gap:6,overflowX:"auto",paddingBottom:8,marginBottom:4},children:SORTS.map(([k,l])=>t("button",{key:k,onClick:()=>sSort(k),className:"act95 tr",style:{flexShrink:0,padding:"6px 11px",background:sort===k?c.ac:c.sfg,color:sort===k?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${sort===k?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)',fontWeight:sort===k?700:400,whiteSpace:"nowrap"},children:l}))}),
     list.length===0?t("div",{style:{padding:"32px 16px",textAlign:"center",background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,color:c.tm,fontSize:13},children:"No transactions this month"}):t("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`},children:list.map((e,i)=>t(TX,{ctx:"list",key:e.id,expense:e,accounts:data.accounts,cards:data.cards||[],isLast:i===list.length-1}))}),
   ]});
 }
@@ -161,7 +161,7 @@ function MonthHist({data,onClose}){
         o("div",{className:"f ia jb",style:{padding:"13px 16px",borderBottom:`1px solid ${c.brs}`,background:c.sf2},children:[
           t("div",{style:{fontFamily:c.hf,fontSize:14,fontWeight:600,color:c.tx},children:monLabel(mk)}),
           o("div",{className:"trg",children:[
-            t("div",{style:{fontFamily:'var(--nf)',fontSize:8.5,color:c.tm,letterSpacing:1},children:"NET"}),
+            t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Net"}),
             t("div",{style:{fontFamily:'var(--nf)',fontSize:13,fontWeight:600,color:net<0?c.co:c.mt,marginTop:1},children:(net<0?"−":"+")+fm(Math.abs(net),data.currency)})
           ]})
         ]}),
@@ -173,13 +173,13 @@ function MonthHist({data,onClose}){
                 t("span",{style:{fontSize:17},children:a.emoji}),
                 o("div",{className:"tl minw0",children:[
                   t("div",{style:{fontSize:14,fontWeight:500,color:c.tx},children:a.name+(a.isBank?" · Bank":"")}),
-                  cell.reset!=null&&t("div",{style:{fontSize:10.5,color:c.gd,marginTop:1,fontFamily:'var(--nf)'},children:"RESET → "+fm(cell.reset,cur)})
+                  cell.reset!=null&&t("div",{style:{fontSize:12,color:c.gd,marginTop:1,fontFamily:'var(--nf)'},children:"Reset → "+fm(cell.reset,cur)})
                 ]})
               ]}),
               o("div",{className:"trg",style:{flexShrink:0},children:[
                 cell.spent>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.co},children:"−"+fm(cell.spent,cur)}),
                 cell.credited>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,marginTop:1},children:"+"+fm(cell.credited,cur)}),
-                cell.spent===0&&cell.credited===0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:11,color:c.tm},children:"no activity"})
+                cell.spent===0&&cell.credited===0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"no activity"})
               ]})
             ]})
           });

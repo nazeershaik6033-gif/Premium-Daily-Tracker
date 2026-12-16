@@ -146,7 +146,7 @@ function VoiceDraft({v,data,onChange,onRemove}){
       o("div",{className:"f ia",style:{gap:6},children:[
         chip(!inc,"Expense",()=>inc&&onChange({...v,kind:"expense",category:"other"}),"ke"),
         chip(inc,"Income",()=>!inc&&onChange({...v,kind:"income",category:"income_other"}),"ki"),
-        v.mm?t("span",{title:"Prefilled from your history for this merchant",style:{fontFamily:'var(--nf)',fontSize:9,color:c.lv,letterSpacing:.5},children:"🧠 MEMORY"}):null
+        v.mm?t("span",{title:"Prefilled from your history for this merchant",style:{fontFamily:'var(--nf)',fontSize:12,color:c.lv},children:"🧠 Memory"}):null
       ]}),
       t("button",{onClick:onRemove,"aria-label":"remove",className:"act90 trt",style:{color:c.tm,display:"flex",padding:4},children:t(X,{size:16})})
     ]}),
@@ -163,7 +163,7 @@ function VoiceDraft({v,data,onChange,onRemove}){
       t("input",{value:catQ,onChange:e=>sCatQ(e.target.value),placeholder:"Search categories…",style:{flex:1,background:"transparent",border:"none",color:c.tx,fontSize:12,minWidth:0}}),
       catQ?t("button",{onClick:()=>sCatQ(""),"aria-label":"clear search",className:"act90",style:{color:c.tm,display:"flex",padding:2,flexShrink:0},children:t(X,{size:13})}):null
     ]}),
-    cats.length?t("div",{className:"f sx",style:{gap:6,overflowX:"auto",marginBottom:(accs.length+cards.length)>1?8:0},children:cats.map(ct=>chip(v.category===ct.id,`${ct.emoji} ${ct.label}`,()=>onChange({...v,category:ct.id}),ct.id))}):t("div",{style:{fontSize:11,color:c.tm,fontStyle:"italic",marginBottom:(accs.length+cards.length)>1?8:0},children:`No category matches "${catQ.trim()}"`}),
+    cats.length?t("div",{className:"f sx",style:{gap:6,overflowX:"auto",marginBottom:(accs.length+cards.length)>1?8:0},children:cats.map(ct=>chip(v.category===ct.id,`${ct.emoji} ${ct.label}`,()=>onChange({...v,category:ct.id}),ct.id))}):t("div",{style:{fontSize:12,color:c.tm,fontStyle:"italic",marginBottom:(accs.length+cards.length)>1?8:0},children:`No category matches "${catQ.trim()}"`}),
     (accs.length+cards.length)>1?t("div",{className:"f sx",style:{gap:6,overflowX:"auto"},children:[
       ...accs.map(a=>chip(!v.cardId&&v.accountId===a.id,`${a.emoji||"🏦"} ${a.name}`,()=>onChange({...v,accountId:a.id,cardId:null}),a.id)),
       ...cards.map(cr=>chip(v.cardId===cr.id,`💳 ${cr.name}`,()=>onChange({...v,cardId:cr.id,accountId:null}),cr.id))
@@ -266,13 +266,13 @@ function VoiceAdd({data,onAddMany,onClose}){
     children:t(Mic,{size:38})
   });
   const provName=(AI_PROVIDERS[gProv()]||AI_PROVIDERS.anthropic).name;
-  const smartLine=t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:.5,textAlign:"center",marginTop:14},children:gAK()?`✨ SMART PARSE · ${provName.toUpperCase()} + MERCHANT MEMORY`:"⚡ ON-DEVICE PARSE — ADD AN AI KEY IN SETTINGS FOR SMARTER RESULTS"});
+  const smartLine=t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center",marginTop:14},children:gAK()?`✨ SMART PARSE · ${provName.toUpperCase()} + MERCHANT MEMORY`:"⚡ On-device PARSE — ADD AN AI KEY IN SETTINGS FOR SMARTER RESULTS"});
   const idleView=o(Fragment,{children:[
     t("div",{style:{marginTop:24},children:micBtn}),
     t("div",{style:{textAlign:"center",fontSize:13,color:c.td,marginTop:14},children:supported?"Tap the mic and just say it":"Voice needs Chrome, Edge or Safari — you can still type below"}),
     smartLine,
     o("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,padding:16,marginTop:22},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1,marginBottom:10},children:"TRY SAYING"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Try saying"}),
       ...['"Spent 450 at Swiggy yesterday"','"Coffee 60 and auto 120"','"Got 50k salary today"','"Petrol 1.5k last Friday on credit card"'].map((s,i)=>t("div",{key:i,style:{fontSize:13,color:c.td,fontStyle:"italic",marginBottom:i<3?7:0},children:s}))
     ]}),
     o("div",{className:"f ia",style:{gap:6,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,padding:"8px 10px",marginTop:14},children:[
@@ -301,8 +301,8 @@ function VoiceAdd({data,onAddMany,onClose}){
       t("button",{onClick:()=>{const el=editRef.current;if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}},title:"Edit text","aria-label":"edit text",className:"act90 trt",style:{width:30,height:30,borderRadius:8,background:c.sf2,color:c.td,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:t(Pencil,{size:13})}),
       t("button",{onClick:()=>parse(txt),title:"Re-parse",disabled:!txt.trim(),"aria-label":"re-parse",className:"act90 trt",style:{width:30,height:30,borderRadius:8,background:txtEdited?c.ac:c.sf2,color:txtEdited?(c.onAc||"#0a0a0a"):c.td,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},children:t(Rpt,{size:14})})
     ]}),
-    t("div",{style:{fontSize:10,color:txtEdited?c.ac:c.tm,margin:"6px 2px 14px"},children:txtEdited?"Text edited — tap ⟳ to re-parse it":"Misheard? Tap ✎ to fix the text, then ⟳ to re-parse"}),
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.ac,letterSpacing:1,marginBottom:10},children:`✓ ${drafts.length} TRANSACTION${drafts.length>1?"S":""} FOUND${usedAI?" · AI":""}`}),
+    t("div",{style:{fontSize:12,color:txtEdited?c.ac:c.tm,margin:"6px 2px 14px"},children:txtEdited?"Text edited — tap ⟳ to re-parse it":"Misheard? Tap ✎ to fix the text, then ⟳ to re-parse"}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac,marginBottom:10},children:`✓ ${drafts.length} TRANSACTION${drafts.length>1?"S":""} FOUND${usedAI?" · AI":""}`}),
     ...drafts.map(v=>t(VoiceDraft,{key:v._id,v,data,onChange:nv=>sDrafts(ds2=>ds2.map(x=>x._id===v._id?nv:x)),onRemove:()=>sDrafts(ds2=>ds2.filter(x=>x._id!==v._id))})),
     o("div",{className:"g g2",style:{gap:8,marginTop:6},children:[
       t("button",{onClick:()=>{sDrafts([]);sTxt("");sPhase("idle")},className:"act98 trt",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:11,color:c.tx,fontSize:13},children:"Discard"}),

@@ -8,6 +8,8 @@ const NAV_TABS=[
   {id:"stats",icon:BarChart3,label:"stats"},
   {id:"calculators",icon:Calc,label:"calc"},
 ];
+// Visible names under the tab icons (the aria-labels stay as they were).
+const NAV_LBL={home:"Home",calendar:"Calendar",stats:"Stats",calculators:"Calculators"};
 // Tab order drives which way a screen slides in — see navDir() below.
 const NAV_ORDER=NAV_TABS.filter(x=>!x.main).map(x=>x.id);
 
@@ -76,7 +78,7 @@ function Nav({view,setView,onQuickPick,onVoice}){
         alignItems:"center",justifyContent:"center",color:tint,flexShrink:0},children:t(icon,{size:18})}),
       o("div",{children:[
         t("div",{style:{fontFamily:c.hf,fontWeight:700,fontSize:13,color:c.tx},children:title}),
-        t("div",{style:{fontSize:10,color:c.tm,marginTop:2},children:sub}),
+        t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:sub}),
       ]}),
     ]});
 
@@ -102,7 +104,8 @@ function Nav({view,setView,onQuickPick,onVoice}){
         "aria-label":tb.label,title:tb.label,"aria-current":a?"page":undefined,className:"nb-tab",children:[
           rip&&rip.id===tb.id&&t("span",{key:rip.k,className:"nb-rip",
             style:{left:rip.x,top:rip.y,width:rip.d,height:rip.d}}),
-          t("div",{className:"nb-ico",children:t(I,{size:23,strokeWidth:a?2.4:1.8})}),
+          t("div",{className:"nb-ico",children:t(I,{size:22,strokeWidth:a?2.3:1.8})}),
+          t("span",{className:"nb-lbl","aria-hidden":"true",children:NAV_LBL[tb.id]||tb.label}),
         ]});
     })]}),
 

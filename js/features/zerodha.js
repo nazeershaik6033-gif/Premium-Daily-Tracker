@@ -154,7 +154,7 @@ function ZjFundedBy({data,loanId,cost,value,since,onOpen}){
   if(!loanId)return null;
   const L=zjLoanOpts(data).find(x=>x.id===loanId);if(!L)return null;
   const cur=data.currency,days=Math.max(1,zjDays(since)),lc=_r2(cost*L.rate/100*days/365),gain=value!=null?_r2(value-cost):null,net=gain!=null?_r2(gain-lc):null;
-  const cell=(k,v,col,sub)=>o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14.5,color:col||c.tx,marginTop:3},children:v}),sub&&t("div",{style:{fontSize:10.5,color:c.tm,marginTop:1},children:sub})]});
+  const cell=(k,v,col,sub)=>o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14.5,color:col||c.tx,marginTop:3},children:v}),sub&&t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:sub})]});
   const good=net==null||net>=0;
   return o("div",{style:{marginTop:12,padding:14,borderRadius:14,background:(good?c.mt:c.co)+"14",border:`1px solid ${(good?c.mt:c.co)}40`},children:[
     o("div",{className:"f ia jb",style:{gap:8},children:[t("span",{style:{fontSize:13,fontWeight:600,color:c.tx},children:"Funded by "+L.name}),onOpen&&t("button",{onClick:onOpen,className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:12.5,fontWeight:600,padding:0},children:loanId==="las"?"Open LAS ›":"Open in Reinvestments ›"})]}),
@@ -166,22 +166,22 @@ function ZjLoanCard({data,loanId,onOpen,onItem}){
   // One loan: every holding it paid for, each one tappable. All loans: one line per loan.
   if(loanId){const L=loans[0],x=sh.get(L.id);
     const row=(k,name,sub,val,pct,fn)=>o("button",{key:k,onClick:fn||undefined,disabled:!fn,className:"w100 f ia jb act98 trt",style:{padding:"11px 0",background:"transparent",border:"none",borderTop:`1px solid ${c.brs}`,color:"inherit",textAlign:"left",gap:10,cursor:fn?"pointer":"default"},children:[
-      o("div",{className:"tl minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:name}),t("span",{style:{fontSize:9.5,fontWeight:600,color:c.sk,background:c.sk+"1c",borderRadius:999,padding:"2px 7px",flexShrink:0},children:"Zerodha"})]}),t("div",{style:{fontSize:11.5,color:c.tm,marginTop:2},children:sub})]}),
-      o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:c.tx},children:giM(val,cur)}),pct!=null&&t("div",{style:{fontSize:11,color:zjCol(pct)},children:(pct>=0?"+":"")+pct.toFixed(1)+"%"+(fn?" ›":"")})]})]});
+      o("div",{className:"tl minw0",children:[o("div",{className:"f ia",style:{gap:6},children:[t("span",{className:"tru",style:{fontSize:14,fontWeight:600,color:c.tx},children:name}),t("span",{style:{fontSize:12,fontWeight:600,color:c.sk,background:c.sk+"1c",borderRadius:999,padding:"2px 7px",flexShrink:0},children:"Zerodha"})]}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:sub})]}),
+      o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:c.tx},children:giM(val,cur)}),pct!=null&&t("div",{style:{fontSize:12,color:zjCol(pct)},children:(pct>=0?"+":"")+pct.toFixed(1)+"%"+(fn?" ›":"")})]})]});
     return o("div",{style:{padding:"16px 16px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.2},children:"IN ZERODHA FROM THIS LOAN"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"In Zerodha from this loan"}),
       o("div",{className:"f ia jb",style:{margin:"6px 0 2px",gap:10},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:24,color:c.tx},children:giM(x.invested,cur)}),t("span",{style:{fontSize:13,fontWeight:600,color:zjCol(x.gain)},children:"worth "+giM(x.value,cur)})]}),
       t("div",{style:{fontSize:12,color:c.td,marginBottom:8},children:zjSign(x.gain,cur)+" ("+x.pct.toFixed(1)+"%)"+(L.rate?" · loan costs "+L.rate+"% a year":"")}),
       ...x.items.map(it=>row(it.sym||it.mf||it.name,it.name,"put in "+giM(it.inv,cur),it.val,it.inv>0?(it.val-it.inv)/it.inv*100:null,onItem?()=>onItem(it):null)),
       x.rest>0&&row("rest","Cash & untagged holdings","this loan's share of the rest of the account",x.restVal,null,null),
-      t("div",{style:{fontSize:10.5,color:c.tm,padding:"8px 0 8px",lineHeight:1.45},children:"Set by “Bought with” on a holding or “Whose money was it?” on money added to Zerodha. These count as Invested in Where it went."})]});
+      t("div",{style:{fontSize:12,color:c.tm,padding:"8px 0 8px",lineHeight:1.45},children:"Set by “Bought with” on a holding or “Whose money was it?” on money added to Zerodha. These count as Invested in Where it went."})]});
   }
   return o("div",{style:{padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12},children:[
-    o("div",{className:"f ia jb",style:{marginBottom:8},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:10,color:c.tm,letterSpacing:1.2},children:"💹 IN ZERODHA (FROM LOANS)"}),onOpen&&t("button",{onClick:onOpen,className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:12},children:"Open ›"})]}),
+    o("div",{className:"f ia jb",style:{marginBottom:8},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"💹 In Zerodha (from loans)"}),onOpen&&t("button",{onClick:onOpen,className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:12},children:"Open ›"})]}),
     ...loans.map(L=>{const x=sh.get(L.id),rate=L.rate;return o("div",{key:L.id,style:{padding:"8px 0",borderTop:`1px solid ${c.brs}`},children:[
       o("div",{className:"f ia jb",style:{gap:8},children:[t("span",{className:"tru",style:{fontSize:13.5,fontWeight:600,color:c.tx},children:L.name+(L.purpose?" · "+L.purpose:"")}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:zjCol(x.gain)},children:zjSign(x.gain,cur)+" ("+x.pct.toFixed(1)+"%)"})]}),
-      t("div",{style:{fontSize:11.5,color:c.td,marginTop:3},children:"Put in "+giM(x.invested,cur)+" · worth "+giM(x.value,cur)+(rate?" · loan costs "+rate+"% a year":"")}),
-      x.items.length>0&&t("div",{style:{fontSize:11,color:c.tm,marginTop:3},children:x.items.map(i=>i.name).join(", ")+(x.rest>0?" + "+giM(x.rest,cur)+" share of the rest":"")})]})})]});
+      t("div",{style:{fontSize:12,color:c.td,marginTop:3},children:"Put in "+giM(x.invested,cur)+" · worth "+giM(x.value,cur)+(rate?" · loan costs "+rate+"% a year":"")}),
+      x.items.length>0&&t("div",{style:{fontSize:12,color:c.tm,marginTop:3},children:x.items.map(i=>i.name).join(", ")+(x.rest>0?" + "+giM(x.rest,cur)+" share of the rest":"")})]})})]});
 }
 // Start Zerodha Portfolio from scratch; bank lines linked to its funds go back to "To review".
 function zjResetAll(data){

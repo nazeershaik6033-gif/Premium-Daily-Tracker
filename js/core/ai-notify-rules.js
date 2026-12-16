@@ -44,7 +44,7 @@ const tagMeta=(id)=>RULE_TAGS.find(x=>x.id===id)||RULE_TAGS[3];
 return o("div",{style:{padding:`8px ${GUT}px 32px`},className:"st",children:[
   t(SH,{title:t("em",{children:"Rules & Learnings"}),onBack:onClose,right:t("button",{onClick:()=>sAdding(!adding),className:"act90 trt",style:{width:38,height:38,borderRadius:12,background:adding?c.sf3:c.ac,color:adding?c.tx:(c.onAc||"#0a0a0a"),display:"flex",alignItems:"center",justifyContent:"center",border:"none"},children:t(Plus,{size:20,strokeWidth:2.5})})}),
   adding&&o("div",{style:{background:c.sfg,borderRadius:16,border:`1px solid ${c.ac}40`,padding:16,marginBottom:16},children:[
-    t("div",{style:{fontFamily:'var(--nf)',fontSize:9,color:c.tm,letterSpacing:1,marginBottom:8},children:"TAG"}),
+    t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Tag"}),
     t("div",{className:"f fw",style:{gap:6,marginBottom:12},children:RULE_TAGS.map(tg=>t("button",{key:tg.id,onClick:()=>sRuleTag(tg.id),className:"act95 tr",style:{padding:"5px 12px",borderRadius:999,fontSize:12,background:ruleTag===tg.id?tg.bg:c.sf2,border:`1px solid ${ruleTag===tg.id?tg.color:c.brs}`,color:ruleTag===tg.id?tg.color:c.td},children:tg.id}))}),
     t("textarea",{value:ruleText,onChange:e=>sRuleText(e.target.value),placeholder:"Write a rule or learning… (e.g. Never invest money needed in <3 years)",rows:4,autoFocus:true,style:{width:"100%",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,padding:"10px 14px",color:c.tx,fontSize:14,outline:"none",resize:"vertical",fontFamily:'var(--tf)',boxSizing:"border-box"}}),
     o("div",{className:"f",style:{gap:8,marginTop:10},children:[
@@ -64,11 +64,11 @@ return o("div",{style:{padding:`8px ${GUT}px 32px`},className:"st",children:[
       ]})
     :t("div",{style:{display:"flex",flexDirection:"column",gap:10},children:filtered.map(r=>{const tm=tagMeta(r.tag);return o("div",{key:r.id,style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,padding:14},children:[
         o("div",{className:"f ia jb",style:{marginBottom:8},children:[
-          t("span",{style:{fontSize:11,fontFamily:'var(--nf)',padding:"3px 10px",borderRadius:999,background:tm.bg,color:tm.color,border:`1px solid ${tm.color}40`,letterSpacing:.3},children:r.tag}),
+          t("span",{style:{fontSize:12,fontFamily:'var(--nf)',padding:"3px 10px",borderRadius:999,background:tm.bg,color:tm.color,border:`1px solid ${tm.color}40`,letterSpacing:.3},children:r.tag}),
           t("button",{onClick:()=>delRule(r.id),className:"act90 trt",style:{width:28,height:28,borderRadius:8,background:"transparent",border:"none",color:c.tm,display:"flex",alignItems:"center",justifyContent:"center"},children:t(X,{size:14})}),
         ]}),
         t("div",{style:{fontSize:14,color:c.tx,lineHeight:1.6,whiteSpace:"pre-wrap"},children:r.text}),
-        t("div",{style:{fontSize:10,color:c.tm,fontFamily:'var(--nf)',marginTop:8},children:new Date(r.createdAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}),
+        t("div",{style:{fontSize:12,color:c.tm,fontFamily:'var(--nf)',marginTop:8},children:new Date(r.createdAt).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}),
       ]})})}),
 ]});
 }
@@ -103,7 +103,7 @@ function ReimbLinkSht({ prompt, expenses, currency, onLink, onClose }) {
                   children: "Reimbursement received?"
                 }),
                 t("div", {
-                  style: { fontSize: 11, color: c.tm, marginTop: 2 },
+                  style: { fontSize: 12, color: c.tm, marginTop: 2 },
                   children: "This income matches a pending reimbursable expense"
                 })
               ]
@@ -165,7 +165,7 @@ function ReimbLinkSht({ prompt, expenses, currency, onLink, onClose }) {
                       children: e.merchant || e.payee || cat.label
                     }),
                     t("div", {
-                      style: { fontFamily: "var(--nf)", fontSize: 11, color: c.tm },
+                      style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm },
                       children: new Date(e.date).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric"

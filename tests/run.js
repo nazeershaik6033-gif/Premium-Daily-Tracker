@@ -243,19 +243,19 @@ test('Stats: month-end report and this-vs-last-month render with drivers', async
   const p = await newPage({ seed: {} });
   await p.goto(base + '?view=stats'); await mounted(p);
   const me = await p.locator('#stsec-monthend').innerText();
-  assert.match(me, /MONTH-END REPORT/);
-  assert.doesNotMatch(me, /WHAT MOVED/, 'starts minimised: summary only');
+  assert.match(me, /MONTH-END REPORT/i);
+  assert.doesNotMatch(me, /(^|\n)\s*What moved/i, 'starts minimised: summary only');
   await p.locator('#stsec-monthend button:has-text("Show what moved")').click();
   const meFull = await p.locator('#stsec-monthend').innerText();
-  assert.match(meFull, /WHAT MOVED/);
+  assert.match(meFull, /(^|\n)\s*What moved/i);
   assert.match(meFull, /Croma/, 'one-entry or merchant driver for shopping');
   assert.match(meFull, /Over budget|budget/, 'budget column shown');
   const cmp = await p.locator('#stsec-mcmp').innerText();
-  assert.match(cmp, /THIS VS LAST MONTH/);
+  assert.match(cmp, /THIS VS LAST MONTH/i);
   assert.match(cmp, /Spent ₹/, 'collapsed: one-line summary');
-  assert.doesNotMatch(cmp, /BIGGEST CHANGES/, 'starts collapsed');
+  assert.doesNotMatch(cmp, /BIGGEST CHANGES/i, 'starts collapsed');
   await p.locator('#stsec-mcmp button[aria-label="Expand this vs last month"]').click();
-  assert.match(await p.locator('#stsec-mcmp').innerText(), /BIGGEST CHANGES/);
+  assert.match(await p.locator('#stsec-mcmp').innerText(), /BIGGEST CHANGES/i);
   assert.equal(await p.evaluate(() => localStorage.getItem('etp-mcmp-open')), '1', 'open state remembered');
   await p.locator('#stsec-mcmp button:has-text("Full months")').click();
   assert.match(await p.locator('#stsec-mcmp').innerText(), /compared with/);
@@ -449,7 +449,7 @@ assert.match(sheet, /Profit before charges\s*\+₹8,000/); assert.match(sheet, /
   await p.locator('button:has-text("Breakout")').click(); await p.locator('button:has-text("Sold too early")').click();
   await p.locator('button:has-text("Save")').last().click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Overview")').click(); await p.waitForTimeout(200);
-  assert.match(await p.locator('#root').innerText(), /CAPITAL\s*₹100,000/);
+  assert.match(await p.locator('#root').innerText(), /Capital\s*₹1,00,000/i);
   const zj = (await stored(p)).zjournal;
   assert.equal(zj.fills.length, 4); assert.equal(zj.funds[0].amount, 100000);
   assert.deepEqual(zj.meta.INFY, { type: 'swing', target: 1800, sl: 1400, plan: '' });
@@ -470,7 +470,7 @@ test('Home header: pie chart opens Wealth Tracker (loans, reinvest, Zerodha); se
   assert.match(txt, /Loan Tracker/); assert.match(txt, /Loan Against Securities/);
   await p.getByRole('button', { name: 'Stats', exact: true }).click(); await p.waitForTimeout(200);
   txt = await p.locator('#root').innerText();
-  for (const k of ['How am I doing', 'NET WORTH', 'EMIs as % of income', 'Interest cost per year', 'ASSETS VS WHAT THE LOANS COST', 'Where loan money went', 'HOW TO READ THIS']) assert.match(txt, new RegExp(k), k);
+  for (const k of ['How am I doing', 'NET WORTH', 'EMIs as % of income', 'Interest cost per year', 'ASSETS VS WHAT THE LOANS COST', 'Where loan money went', 'HOW TO READ THIS']) assert.match(txt, new RegExp(k, 'i'), k);
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 0, 'pie, not search, on Wealth Tracker too');
   await p.locator('button[aria-label="calendar"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 1, 'search only on Calendar');
@@ -511,7 +511,7 @@ test('Bank Statement ↔ Zerodha funds: link instead of duplicate, pull the rest
   await p.locator('button[aria-label="Wealth Tracker"]').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Zerodha Portfolio")').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Funds")').first().click(); await p.waitForTimeout(200);
-  assert.match(await p.locator('#root').innerText(), /2 NOT IN THE LOG/);
+  assert.match(await p.locator('#root').innerText(), /2 not in the log/i);
   await p.locator('button:has-text("Add all")').click(); await p.waitForTimeout(400);
   const txt = await p.locator('#root').innerText();
   assert.match(txt, /matches your bank statements/);
@@ -560,11 +560,11 @@ test('Zerodha holding: Buy more and Sell open a fresh trade form (no blank scree
   await p.locator('button:has-text("Holdings")').first().click(); await p.waitForTimeout(200);
   await p.locator('button:has-text("QPOWER")').click(); await p.waitForTimeout(300);
   let txt = await p.locator('body').innerText();
-  assert.match(txt, /Funded by LAS/); assert.match(txt, /LOAN COST/); assert.match(txt, /ahead of the loan|behind the loan/);
+  assert.match(txt, /Funded by LAS/); assert.match(txt, /loan cost/i); assert.match(txt, /ahead of the loan|behind the loan/);
   assert.ok(await p.locator('button:has-text("📈 LAS")').count(), 'LAS is a "Bought with" choice');
   await p.getByRole('button', { name: 'Sell', exact: true }).click(); await p.waitForTimeout(300);
   txt = await p.locator('body').innerText();
-  assert.match(txt, /Add a buy or sell/); assert.match(txt, /QUANTITY/);
+  assert.match(txt, /Add a buy or sell/); assert.match(txt, /quantity/i);
   await p.locator('input[inputmode="decimal"]').nth(0).fill('5'); await p.locator('input[inputmode="decimal"]').nth(1).fill('1500');
   await p.locator('button:has-text("Save")').last().click(); await p.waitForTimeout(300);
   const fills = (await stored(p)).zjournal.fills;
@@ -585,11 +585,11 @@ test('Where it went: LAS fills in from the LAS tracker and Zerodha tags; hero + 
   await p.getByRole('button', { name: 'Stats', exact: true }).click(); await p.waitForTimeout(200);
   await p.locator('button:has-text("Where loan money went")').click(); await p.waitForTimeout(500);
   let txt = await p.locator('#root').innerText();
-  assert.match(txt, /BORROWED · 1 LOAN/); assert.match(txt, /50%/); assert.match(txt, /LTV 40% · from LAS tracker/);
+  assert.match(txt, /borrowed · 1 loan/i); assert.match(txt, /50%/); assert.match(txt, /LTV 40% · from LAS tracker/);
   assert.doesNotMatch(txt, /Nothing recorded yet/);
   await p.locator('button:has-text("LAS")').first().click(); await p.waitForTimeout(300);
   txt = await p.locator('#root').innerText();
-  assert.match(txt, /OWED NOW/); assert.match(txt, /LAS interest/); assert.match(txt, /GOLDBEES/);
+  assert.match(txt, /owed now/i); assert.match(txt, /LAS interest/); assert.match(txt, /GOLDBEES/);
   // A LAS interest line paid from your own pocket can be taken out.
   await p.locator('button:has-text("LAS interest")').first().click(); await p.waitForTimeout(200);
   await p.locator('button:has-text("Not from LAS money")').click(); await p.waitForTimeout(300);
@@ -682,7 +682,7 @@ test('Settings: month-end report boxes stay inside their card even with Safari-w
   await p.addStyleTag({ content: 'input[type=number]{width:180px}' });
   await p.locator('button').first().click(); await p.waitForTimeout(300);
   await p.locator('text=/^Settings$/').first().click(); await p.waitForTimeout(500);
-  const r = await p.getByText('MONTH-END REPORT', { exact: true }).evaluate(h => {
+  const r = await p.getByText(/^Month-end report$/i).evaluate(h => {
     const card = h.nextElementSibling, cr = card.getBoundingClientRect();
     return [...card.querySelectorAll('input')].map(i => { const b = i.parentElement.getBoundingClientRect(); return [b.left >= cr.left, b.right <= cr.right + 0.5]; });
   });
@@ -770,11 +770,11 @@ test('Threads: header opens the Threads section; sidebar has AI instead and no t
   assert.doesNotMatch(sb, /Car upkeep/);
   assert.equal(await p.locator('button[aria-label="AI tools"]').count(), 1, 'AI tile at the top of the sidebar');
   assert.equal(await p.locator('button[aria-label="Groceries"]').count(), 1, 'Groceries tile at the top of the sidebar');
-  assert.doesNotMatch(sb, /ADVANCED/, 'Advanced tile replaced');
+  assert.doesNotMatch(sb, /(^|\n)Advanced(\n|$)/i, 'Advanced tile replaced');
   await p.keyboard.press('Escape'); await p.goto(base); await mounted(p);
   await p.locator('button[aria-label="Threads"]').click(); await p.waitForTimeout(400);
   const txt = await p.locator('#root').innerText();
-  for (const k of ['Threads', 'Pregnancy', 'Car upkeep', 'Freelance', 'OVER BUDGET', 'Family', '1 archived thread']) assert.match(txt, new RegExp(k), k);
+  for (const k of ['Threads', 'Pregnancy', 'Car upkeep', 'Freelance', 'OVER BUDGET', 'Family', '1 archived thread']) assert.match(txt, new RegExp(k, 'i'), k);
   assert.doesNotMatch(txt, /Old trip/, 'archived threads are hidden by default');
   assert.deepEqual(p.errors, []);
 });
@@ -812,7 +812,7 @@ test('Thread detail: Entries · Notes · Insights tabs, search, sort and month f
   await p.goto(base + '?view=threads'); await mounted(p);
   await p.locator('button[aria-label="Open Pregnancy"]').click(); await p.waitForTimeout(400);
   let txt = await p.locator('#root').innerText();
-  for (const k of ['Pregnancy', 'Family', 'THIS MONTH', 'AVG / MONTH', 'Apollo Clinic', 'Apollo Pharmacy']) assert.match(txt, new RegExp(k), k);
+  for (const k of ['Pregnancy', 'Family', 'THIS MONTH', 'AVG / MONTH', 'Apollo Clinic', 'Apollo Pharmacy']) assert.match(txt, new RegExp(k, 'i'), k);
   await p.locator('input[aria-label="Search entries"]').fill('pharmacy');
   txt = await p.locator('#root').innerText();
   assert.match(txt, /Apollo Pharmacy/); assert.doesNotMatch(txt, /Apollo Clinic/);
@@ -824,7 +824,7 @@ test('Thread detail: Entries · Notes · Insights tabs, search, sort and month f
   assert.match(await p.locator('#root').innerText(), /Next scan on the 14th/);
   await p.getByRole('tab', { name: /Insights/ }).click();
   txt = await p.locator('#root').innerText();
-  assert.match(txt, /MONTH BY MONTH/); assert.match(txt, /TOP MERCHANTS/);
+  assert.match(txt, /month by month/i); assert.match(txt, /top merchants/i);
   assert.deepEqual(p.errors, []);
 });
 
@@ -873,7 +873,7 @@ test('Groceries: add items to a spend logged elsewhere — amount stays, gap bec
   await p.locator('button[aria-label="Add items to DMART"]').click(); await p.waitForTimeout(300);
   assert.match(await p.locator('body').innerText(), /Add items to this bill/);
   await p.locator('input[placeholder="Item name"]').first().fill('Toor Dal');
-  await p.locator('div:has(> span:text-is("PAID")) input').first().fill('160');
+  await p.locator('div:has(> span:text-matches("^paid$", "i")) input').first().fill('160');
   assert.match(await p.locator('body').innerText(), /Unlisted \/ charges/);
   await p.locator('button:has-text("Save items")').click(); await p.waitForTimeout(400);
   const e = (await stored(p)).expenses.find(x => x.id === 'u1');
@@ -889,8 +889,8 @@ test('Add expense: Grocery category offers Add items; the items save on the expe
   await p.getByText('Grocery', { exact: true }).first().click();
   await p.locator('button[aria-label="Add items"]').click(); await p.waitForTimeout(300);
   await p.locator('input[placeholder="Item name"]').first().fill('Basmati Rice 1kg');
-  await p.locator('div:has(> span:text-is("QTY")) input').first().fill('2');
-  await p.locator('div:has(> span:text-is("PAID")) input').first().fill('120');
+  await p.locator('div:has(> span:text-matches("^qty$", "i")) input').first().fill('2');
+  await p.locator('div:has(> span:text-matches("^paid$", "i")) input').first().fill('120');
   await p.locator('button:has-text("Use these items")').click(); await p.waitForTimeout(300);
   assert.match(await p.locator('#root').innerText(), /1 item on this bill/);
   assert.doesNotMatch(await p.locator('#root').innerText(), /Break into subcategories/, 'the old splitter is gone');
@@ -920,7 +920,7 @@ test('Money: Cash keeps its transfers on a fresh device; lent shows what is stil
   const p = await newPage({ seed: moneySeed() });
   assert.equal((await balances(p)).Cash, 5000, 'transfer into an account named Cash is not unlinked on load');
   const txt = await p.locator('#root').innerText();
-  assert.match(txt, /LENT · OUTSTANDING/); assert.match(txt, /₹600\.00 lent · ₹250\.00 back · ₹350\.00/);
+  assert.match(txt, /lent · outstanding/i); assert.match(txt, /₹600 lent · ₹250 back · ₹350/);
   assert.doesNotMatch(txt, /NET INCL\. CARDPAY/);
   assert.deepEqual(p.errors, []);
 });
@@ -966,7 +966,7 @@ test('Goal investing: places per goal; Wealth statement with manual entry and se
   await p.getByRole('button', { name: 'Stats', exact: true }).click();
   await p.getByRole('tab', { name: 'Statement' }).click(); await p.waitForTimeout(300);
   let txt = await p.locator('#root').innerText();
-  for (const k of ['OPENING', 'CREDITS', 'DEBITS', 'CLOSING', 'Loan taken', 'Funds added', 'EMI #1 · principal']) assert.match(txt, new RegExp(k), k);
+  for (const k of ['OPENING', 'CREDITS', 'DEBITS', 'CLOSING', 'Loan taken', 'Funds added', 'EMI #1 · principal']) assert.match(txt, new RegExp(k, 'i'), k);
   const closing = async () => Number(await p.locator('[data-closing]').getAttribute('data-closing'));
   const c0 = await closing();
   await p.locator('button:has-text("Manual entry")').click(); await p.locator('input[aria-label="Description"]').fill('Gold'); await p.locator('input[aria-label="Amount"]').fill('20000'); await p.locator('button:has-text("Save")').last().click(); await p.waitForTimeout(300);
@@ -979,7 +979,7 @@ test('Goal investing: places per goal; Wealth statement with manual entry and se
   await p.locator('button:has-text("Other place")').click(); await p.locator('input[aria-label="Place name"]').fill('SBI RD');
   await p.locator('button:has-text("Save")').last().click(); await p.waitForTimeout(300);
   txt = await p.locator('#root').innerText();
-  assert.match(txt, /WHERE IT'S KEPT/); assert.match(txt, /SBI RD/);
+  assert.match(txt, /where it's kept/i); assert.match(txt, /SBI RD/);
   const g = (await stored(p)).goalInvest[0];
   assert.equal(g.places[0].name, 'SBI RD'); assert.equal(g.entries[0].placeId, g.places[0].id);
   assert.deepEqual(p.errors, []);
@@ -1004,6 +1004,49 @@ test('offline: after one online visit the app opens without network', async () =
   await p.context().setOffline(true);
   await p.reload(); await mounted(p);
   assert.deepEqual(p.errors, []);
+});
+
+// ---------- Aurora redesign safeguards (docs/aurora-spec.md) ----------
+test('every screen opens: each routed view renders without errors', async () => {
+  const views = [...new Set([...fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8').matchAll(/v==="([a-zA-Z]+)"/g)].map(m => m[1]))];
+  assert.ok(views.length >= 90, 'found the routed views (' + views.length + ')');
+  const p = await newPage({ seed: {} });
+  const bad = [];
+  for (const v of views) {
+    p.errors.length = 0;
+    await p.evaluate(v => window.__etpGo(v), v); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => ({ len: document.getElementById('root').innerText.trim().length }));
+    if (p.errors.length || r.len < 20) bad.push(v + ': ' + (p.errors[0] || 'blank screen'));
+    await p.keyboard.press('Escape').catch(() => {});
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('contrast: text colours reach 4.5:1 on cards in every theme', async () => {
+  const p = await newPage();
+  const low = await p.evaluate(() => {
+    const L = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+    const out = [];
+    for (const [name, th] of Object.entries(THEMES)) for (const k of ['tx', 'td', 'tm']) { const r = cr(th[k], th.sfg); if (r < 4.5) out.push(`${name}.${k} ${r.toFixed(2)}`); }
+    return out;
+  });
+  assert.deepEqual(low, []);
+});
+
+test('Aurora: new installs open in Aurora Dark; switching themes clears Aurora-only colours', async () => {
+  const p = await newPage({ seed: {} });
+  assert.equal(await p.evaluate(() => document.body.dataset.theme), 'auroraDark');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(11, 13, 26)');
+  await p.evaluate(() => localStorage.setItem('etp-theme', 'dark')); await p.reload(); await mounted(p);
+  assert.deepEqual(await p.evaluate(() => [c.aurora, c.g1]), [undefined, undefined]);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Aurora numbers: lakh grouping, paise only when not zero; old saved mono default migrates', async () => {
+  const p = await newPage();
+  const r = await p.evaluate(() => [fm(120152), fm(3047.18), fm(-28198), fm(1500, '$'), numFontId({ fontPrefs: { numFont: 'mono' } }), numFontId({ fontPrefs: { numFont: 'mono', aur: 1 } })]);
+  assert.deepEqual(r, ['₹1,20,152', '₹3,047.18', '₹-28,198', '$1,500', 'system', 'mono']);
 });
 
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
