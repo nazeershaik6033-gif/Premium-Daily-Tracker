@@ -201,7 +201,7 @@ function Zerodha({data,persist,onClose,onView}){
       flash(`✓ ${add.length} trade${add.length===1?"":"s"} added`+(r.fills.length-add.length?`, ${r.fills.length-add.length} already here`:"")+(r.fno?`, ${r.fno} F&O rows left out`:"")+(r.bad?`, ${r.bad} unreadable`:""));
     }catch(e2){flash("⚠️ Couldn't read this file: "+(e2&&e2.message||e2))}};
   const tabBtn=(k,l)=>t("button",{key:k,onClick:()=>sTab(k),className:"act95 tr",style:{flex:1,padding:"9px 0",borderRadius:10,fontSize:12.5,fontWeight:600,border:"none",background:tab===k?c.sf3:"transparent",color:tab===k?c.tx:c.td},children:l});
-  const card=(children,extra)=>t("div",{style:{padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12,...extra},children});
+  const card=(children,extra,hero)=>t("div",{"data-hero":hero||undefined,className:hero&&c.aurora?"au-hero":undefined,style:{padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginBottom:12,...extra},children});
   const lbl=x=>t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:x});
   const px=s=>zj.prices[s]&&zj.prices[s].ltp>0?+zj.prices[s].ltp:null;
   // ---- overview ----
@@ -215,15 +215,15 @@ function Zerodha({data,persist,onClose,onView}){
     return o(Fragment,{children:[
       t("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:8,marginBottom:4},children:ZJ_PER.filter(p2=>p2[0]!=="custom").map(([k,l])=>riChip(ovPer===k,l,()=>sOvPer(k),k))}),
       ovPer!=="all"&&card([lbl("In this period · "+(ZJ_PER.find(p2=>p2[0]===ovPer)||[0,""])[1].toUpperCase()),
-        o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("ADDED",zjMoney(_r2(pIn),cur),c.mt),giStat("WITHDRAWN",zjMoney(_r2(pOut),cur),pOut?c.co:null),giStat("BOOKED (NET)",zjSign(pst.net,cur),zjCol(pst.net))]}),
+        o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("ADDED",zjMoney(_r2(pIn),cur),c.mt),giStat("WITHDRAWN",zjMoney(_r2(pOut),cur),pOut?c.co:null),giStat("Booked (net)",zjSign(pst.net,cur),zjCol(pst.net))]}),
         o("div",{className:"f",style:{gap:10},children:[giStat("TRADES CLOSED",String(pst.n)),giStat("WIN RATE",pst.n?Math.round(pst.winRate)+"%":"—"),giStat("CHARGES",zjMoney(_r2(pc.reduce((a,t2)=>a+t2.charges,0)),cur))]})]),
       card([lbl("Your Zerodha money"),
         o("div",{className:"f ia jb",style:{marginBottom:4},children:[t("span",{style:{fontFamily:c.hf,fontSize:28,fontWeight:700,color:zjCol(S.total)},children:zjSign(S.total,cur)}),S.roc!=null&&t("span",{style:{fontSize:13,color:zjCol(S.total)},children:(S.roc>=0?"+":"")+S.roc.toFixed(1)+"% on capital"})]}),
         t("div",{style:{fontSize:12,color:c.tm,marginBottom:12},children:"Booked profit after charges + unrealised on holdings + mutual funds"}),
-        o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("CAPITAL",zjMoney(S.capital,cur)),giStat("INVESTED NOW",zjMoney(S.cost+S.mfInv,cur)),giStat("VALUE NOW",zjMoney(S.value+S.mfVal,cur))]}),
-        o("div",{className:"f",style:{gap:10},children:[giStat("BOOKED (NET)",zjSign(S.netRealized,cur),zjCol(S.netRealized)),giStat("UNREALISED",zjSign(S.unreal+(S.mfVal-S.mfInv),cur),zjCol(S.unreal+(S.mfVal-S.mfInv))),giStat("FREE CASH ≈",zjMoney(S.cash,cur),S.cash<0?c.co:null)]}),
+        o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("Capital",zjMoney(S.capital,cur)),giStat("Invested now",zjMoney(S.cost+S.mfInv,cur)),giStat("Value now",zjMoney(S.value+S.mfVal,cur))]}),
+        o("div",{className:"f",style:{gap:10},children:[giStat("Booked (net)",zjSign(S.netRealized,cur),zjCol(S.netRealized)),giStat("Unrealised",zjSign(S.unreal+(S.mfVal-S.mfInv),cur),zjCol(S.unreal+(S.mfVal-S.mfInv))),giStat("Free cash ≈",zjMoney(S.cash,cur),S.cash<0?c.co:null)]}),
         S.open.length>0&&S.priced<S.open.length&&t("button",{onClick:()=>sSh({k:"prices"}),className:"w100 act98 tr",style:{marginTop:12,padding:"9px 0",background:c.sf2,border:`1px solid ${c.cr}66`,borderRadius:10,color:c.tx,fontSize:12.5},children:`Enter today's price for ${S.open.length-S.priced} holding${S.open.length-S.priced===1?"":"s"} to see the real value`}),
-        S.cash<0&&t("div",{style:{fontSize:12,color:c.co,marginTop:10,lineHeight:1.45},children:"Free cash is below zero: some money you added isn't in the Funds log yet, or an MF was paid straight from your bank (mark it so in Mutual funds)."})]),
+        S.cash<0&&t("div",{style:{fontSize:12,color:c.co,marginTop:10,lineHeight:1.45},children:"Free cash is below zero: some money you added isn't in the Funds log yet, or an MF was paid straight from your bank (mark it so in Mutual funds)."})],undefined,"zerodha"),
       tot>0&&card([lbl("Where IT is"),t("div",{className:"f",style:{height:10,borderRadius:999,overflow:"hidden",background:c.sf2,marginBottom:10},children:parts.filter(p=>p[1]>0).map(p=>t("div",{key:p[0],style:{width:p[1]/tot*100+"%",background:p[2]}}))}),
         ...parts.map(p=>o("div",{key:p[0],className:"f ia jb",style:{fontSize:12.5,padding:"3px 0"},children:[o("span",{className:"f ia",style:{gap:8,color:c.td},children:[t("span",{style:{width:9,height:9,borderRadius:3,background:p[2]}}),p[0]]}),t("span",{style:{fontFamily:'var(--nf)',color:c.tx},children:zjMoney(p[1],cur)+(tot?" · "+Math.round(p[1]/tot*100)+"%":"")})]}))]),
       mk.length>0&&card([lbl("Month by month"),...mk.map(k=>{const m=months[k];return o("div",{key:k,style:{padding:"7px 0",borderTop:`1px solid ${c.brs}`},children:[
@@ -278,7 +278,7 @@ function Zerodha({data,persist,onClose,onView}){
     const inRange=from!=null?zj.funds.filter(f=>f.date>=new Date(from).setHours(0,0,0,0)&&f.date<=to):[],lIn=_r2(inRange.filter(f=>f.kind!=="out").reduce((a,f)=>a+(+f.amount||0),0)),lOut=_r2(inRange.filter(f=>f.kind==="out").reduce((a,f)=>a+(+f.amount||0),0));
     const noSrc=inRange.filter(f=>!f.src).length,okAll=Math.abs(bIn-lIn)<0.01&&Math.abs(bOut-lOut)<0.01;
     return o(Fragment,{children:[
-    card(o("div",{className:"f",style:{gap:10},children:[giStat("ADDED",zjMoney(S.fin,cur),c.mt),giStat("WITHDRAWN",zjMoney(S.fout,cur),c.co),giStat("CAPITAL",zjMoney(S.capital,cur))]})),
+    card(o("div",{className:"f",style:{gap:10},children:[giStat("ADDED",zjMoney(S.fin,cur),c.mt),giStat("WITHDRAWN",zjMoney(S.fout,cur),c.co),giStat("Capital",zjMoney(S.capital,cur))]})),
     lnBtn("＋ Add funds / withdrawal",()=>sSh({k:"fund"}),true,{flex:"none",width:"100%",marginBottom:10}),
     pend.length>0&&card([o("div",{className:"f ia jb",style:{marginBottom:8},children:[lbl("From your bank statements · "+pend.length+" Not in the log"),t("button",{onClick:()=>{persist(zjApplyBank(data,pend));flash("✓ "+pend.length+" bank line"+(pend.length===1?"":"s")+" added or linked")},className:"act95 tr",style:{padding:"6px 12px",borderRadius:999,fontSize:12,fontWeight:700,border:"none",background:c.ac,color:(c.onAc||"#0a0a0a"),marginTop:-8},children:"Add all"})]}),
       ...pend.map(({s:s2,r})=>{const cand=zjFundCand(zj,r);return o("div",{key:r.id,className:"f ia jb",style:{gap:8,padding:"8px 0",borderTop:`1px solid ${c.brs}`},children:[

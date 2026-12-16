@@ -266,14 +266,14 @@ function LASView({data,persist,onClose,onView}){
         o("div",{children:[t("label",{style:lbS,children:"Drawdown LTV %"}),t("input",{value:fLtv,onChange:e=>sFLtv(e.target.value.replace(/[^\d.]/g,"")),placeholder:"45",inputMode:"decimal",style:inS})]}),
         o("div",{children:[t("label",{style:lbS,children:"Fee per scrip"}),t("input",{value:fFee,onChange:e=>sFFee(e.target.value.replace(/[^\d.]/g,"")),placeholder:"32",inputMode:"decimal",style:inS})]}),
       ]}),
-      o("div",{style:{marginBottom:10},children:[t("label",{style:lbS,children:"LOAN DATE · used for accrued interest"}),t("input",{type:"date",value:fDate,onChange:e=>sFDate(e.target.value),style:{...inS,colorScheme:c.dk?"dark":"light"}})]}),
+      o("div",{style:{marginBottom:10},children:[t("label",{style:lbS,children:"Loan date · used for accrued interest"}),t("input",{type:"date",value:fDate,onChange:e=>sFDate(e.target.value),style:{...inS,colorScheme:c.dk?"dark":"light"}})]}),
       o("div",{className:"g g2",style:{gap:8,marginBottom:10},children:[
         o("div",{children:[t("label",{style:lbS,children:"Processing / doc fee"}),t("input",{value:fProc,onChange:e=>sFProc(e.target.value.replace(/[^\d.]/g,"")),placeholder:"0",inputMode:"decimal",style:inS})]}),
         o("div",{children:[t("label",{style:lbS,children:"GST %"}),t("input",{value:fGst,onChange:e=>sFGst(e.target.value.replace(/[^\d.]/g,"")),placeholder:"18",inputMode:"decimal",style:inS})]}),
       ]}),
       t("button",{onClick:saveSet,className:"w100 act95 tr",style:{padding:"10px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),border:"none",borderRadius:10,fontSize:13,fontWeight:600},children:"Save"}),
     ]}),
-    o("div",{style:{...cardS,padding:"16px 16px 14px"},children:[
+    o("div",{"data-hero":"las",className:c.aurora?"au-hero":undefined,style:{...cardS,padding:"16px 16px 14px"},children:[
       o("div",{className:"f ib jb",children:[
         o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"Outstanding loan"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:26,fontWeight:600,color:c.tx},children:fm(loan,currency)}),loanDate&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:4},children:"📅 "+new Date(loanDate).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+(accruedInt!=null&&loan>0?" · accrued "+fm(Math.round(accruedInt),currency)+" ("+daysSinceLoan+"d)":"")})]}),
         o("div",{style:{textAlign:"right"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"Pledged value"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:c.td},children:fm(pledged,currency)})]}),
