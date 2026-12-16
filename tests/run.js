@@ -1242,6 +1242,7 @@ test('Calculators: budget hero, tool tiles with live numbers, EMI calculator, re
   await p.getByRole('button', { name: '⇅ Reorder' }).click(); await p.waitForTimeout(200);
   await p.locator('button[aria-label="Move after Goal investing"]').click(); await p.waitForTimeout(300);
   assert.deepEqual((await stored(p)).calculators.order.slice(0, 2), ['bankStmt', 'goalInvest']);
+  assert.deepEqual(p.errors, []);
 });
 
 test('Calendar: Gross, Card pay and Net are always shown; Card pay chip filters card bills', async () => {
