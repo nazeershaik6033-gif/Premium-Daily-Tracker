@@ -94,7 +94,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/loans.js | Loan maths and loan sheets (`Ln*Sheet`, `LnWizard`) |
 | js/features/reinvest-data.js | Loan-funded reinvestment helpers (`riOf`…) |
 | js/features/reinvest-trading.js | Trading profit from loan money, reinvestment sheets |
-| js/features/loans-screens.js | `LoanTracker`, `LnDetail`, `LnOverview`, `LnList`, `LoanTrackerCard` |
+| js/features/loans-screens.js | `LoanTracker`, `LnOverview` (loans hub), `LnDetail` (loan page with tabs), `LoanTrackerCard` |
 | js/features/budget-page.js | `BudgetPage` |
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |

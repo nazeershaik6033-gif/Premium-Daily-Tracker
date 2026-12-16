@@ -1268,6 +1268,46 @@ test('Calendar: Gross, Card pay and Net are always shown; Card pay chip filters 
   assert.deepEqual(p.errors, []);
 });
 
+test('Loans hub: one screen with hero, due soon, borrowed/lent/closed; loan page has Pay now, actions and top tabs', async () => {
+  const now = new Date(), D = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const p = await newPage({ seed: { loanTracker: [
+    { id: 'L1', kind: 'personal', lender: 'HDFC', purpose: 'Wedding', principal: 100000, rate: 12, tenure: 24, sanction: D(-2, 1), emiStart: D(-1, 5), emi: 4707, payments: [{ n: 1, date: D(-1, 5), amount: 4707 }], prepayments: [], odTxns: [] },
+    { id: 'L2', kind: 'friends', direction: 'lent', lender: 'Ravi', principal: 20000, rate: 0, tenure: 4, sanction: D(-1, 1), emiStart: D(1, 1), payments: [], prepayments: [] } ] } });
+  await p.evaluate(() => window.__etpGo('loanTracker')); await p.waitForTimeout(500);
+  const hero = await p.locator('[data-hero="loans"]').innerText();
+  assert.match(hero, /You owe/); assert.match(hero, /EMIs ₹4,707 a month/); assert.match(hero, /To receive\s*₹20/);
+  let txt = await p.locator('#root').innerText();
+  assert.match(txt, /Borrowed · 1/); assert.match(txt, /Lent · 1/); assert.match(txt, /Closed · 0/);
+  assert.match(txt, /Due soon[\s\S]*HDFC EMI/); assert.match(txt, /Your loans[\s\S]*HDFC/);
+  assert.match(txt, /Loan mix/); assert.match(txt, /Where it went/);
+  // Lent tab shows Ravi; the interest toggle switches the hero total.
+  await p.getByRole('tab', { name: 'Lent · 1' }).click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('#root').innerText(), /Money you lent[\s\S]*Ravi/);
+  const withInt = await p.locator('[data-hero="loans"]').innerText();
+  await p.locator('[data-ln="incint"]').click(); await p.waitForTimeout(200);
+  assert.notEqual(await p.locator('[data-hero="loans"]').innerText(), withInt);
+  assert.match(await p.locator('[data-ln="incint"]').innerText(), /Principal only/);
+  // Pay from the hub opens the loan with the payment sheet.
+  await p.getByRole('tab', { name: 'Borrowed · 1' }).click(); await p.waitForTimeout(200);
+  await p.locator('[data-ln="pay"]').first().click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('body').innerText(), /Record EMI payment/);
+  await p.reload(); await mounted(p);
+  await p.evaluate(() => window.__etpGo('loanTracker')); await p.waitForTimeout(400);
+  await p.locator('[data-ln="loan"][data-id="L1"]').click(); await p.waitForTimeout(400);
+  const lh = await p.locator('[data-hero="loan"]').innerText();
+  assert.match(lh, /left to pay/); assert.match(lh, /Pay now/);
+  for (const a of ['Rate', 'Prepay', 'Close', 'Remind', 'More']) assert.equal(await p.locator(`[data-ln="act-${a}"]`).count(), 1, a);
+  const tabs = await p.locator('[data-ln="tabs"] [role="tab"]').evaluateAll(es => es.map(e => e.textContent));
+  assert.deepEqual(tabs, ['Overview', 'Schedule', 'Money trail', 'Payments', 'Files', 'Activity']);
+  txt = await p.locator('#root').innerText(); assert.match(txt, /Loan Health/); assert.match(txt, /Monthly EMI/);
+  await p.getByRole('tab', { name: 'Schedule' }).click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('#root').innerText(), /Tap an unpaid row to record that EMI/);
+  await p.getByRole('tab', { name: 'Payments' }).click(); await p.waitForTimeout(200);
+  await p.locator('[data-ln="act-More"]').click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('body').innerText(), /Manage Loan[\s\S]*Export PDF[\s\S]*Delete loan/);
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- main ----------
 (async () => {
   const srv = await serve();

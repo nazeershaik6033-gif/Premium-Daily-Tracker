@@ -45,7 +45,7 @@ function AppHeader({onMenu,onSearch,onToggleTheme,isDark,theme,onHome,onThreads,
   ]})})
 }
 const SB_ORDER_KEY="etp-sidebar-order";
-const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","calculators","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
+const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","loanTracker","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","calculators","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
 const SB_META = {
   calculators: { e: "🧮", l: "Calculators", s: "Budget planner, loans, Zerodha & more" },
   upiShortcut: { e: "📲", l: "UPI Share Shortcut", s: "Share a Kiwi / PhonePe / GPay receipt → expense" },
@@ -87,6 +87,7 @@ const SB_META = {
   tips: { e: "💡", l: "Financial Health", s: "Tips & scores" },
   dailyLesson: { e: "📖", l: "Daily Money Lesson", s: "One finance lesson a day" },
   autopilot: { e: "🔮", l: "Autopilot Forecast", s: "30-day cash-flow projection", acc: true },
+  loanTracker: { e: "🏦", l: "Loans", s: "EMIs, debt-free date, money you lent", acc: true },
   debtPlan: { e: "⚔️", l: "Debt Destroyer", s: "Avalanche vs snowball payoff plan", acc: true },
   las: { e: "🏛️", l: "Loan Against Securities", s: "Zerodha LAS · LTV, pledge & unpledge" },
   wrapped: { e: "🎁", l: "Year in Review", s: "Wrapped, heatmap, badges" },
