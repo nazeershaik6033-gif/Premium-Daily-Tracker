@@ -27,7 +27,7 @@ function Breakdown({data,persist,onClose,onTx}){const{expenses,currency,monthSta
         o("div",{className:"trg",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:600,color:c.tx},children:fm(subAmt,currency)}),income>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:pctOf(subAmt)+"% of income"})]})
       ]}),
       subItems.length===0
-        ?t(ES,{title:t("em",{children:"nothing here"}),subtitle:`No ${sub} transactions this month`})
+        ?t(ES,{title:t("em",{children:"Nothing here"}),subtitle:`No ${sub} transactions this month`})
         :t("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,overflow:"hidden"},children:subItems.map((e,i)=>{
           const acc=data.accounts.find(a=>a.id===e.accountId);const cat=co(e.category);const nw=nwOf(e);
           return o("div",{key:e.id,style:{borderBottom:i===subItems.length-1?"none":`1px solid ${c.brs}`,padding:"12px 16px"},children:[
@@ -189,7 +189,7 @@ function BudgetLoans({data,onClose,onPay,onDelete,onDeletePay,onEditPay,onUpdate
     ]})};
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"Budget Loans"}),onBack:onClose}),
-    loans.length===0?t(ES,{title:t("em",{children:"no budget loans"}),subtitle:"Turn a month's overspend into an interest-free loan to yourself, then track repayments here.",cta:"Open Budget Tracker",onCta:onOpenTracker}):o(Fragment,{children:[
+    loans.length===0?t(ES,{title:t("em",{children:"No budget loans"}),subtitle:"Turn a month's overspend into an interest-free loan to yourself, then track repayments here.",cta:"Open Budget Tracker",onCta:onOpenTracker}):o(Fragment,{children:[
       o("div",{style:{background:`linear-gradient(135deg,${c.gd}1f 0%,${c.sfg} 58%)`,borderRadius:20,border:`1px solid ${c.brs}`,padding:18,marginBottom:14},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Outstanding to repay"}),
         t("div",{style:{fontFamily:"var(--nf)",fontSize:34,fontWeight:300,marginTop:4,color:totRemain>0?c.gd:c.mt,letterSpacing:-1,lineHeight:1},children:fm(totRemain,currency)}),

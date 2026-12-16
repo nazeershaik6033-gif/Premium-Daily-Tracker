@@ -1092,6 +1092,18 @@ test('Aurora Stats and AI: spending hero with forecast; orb greeting on the AI s
   assert.deepEqual(p.errors, []);
 });
 
+test('Aurora money screens: net worth, total saved and cashback heroes; hero buttons stay readable', async () => {
+  const p = await newPage({ seed: {} });
+  for (const [v, h] of [['accounts', 'networth'], ['savings', 'saved'], ['cashback', 'cashback']]) {
+    await p.evaluate(v => window.__etpGo(v), v); await p.waitForTimeout(400);
+    assert.equal(await p.locator(`[data-hero="${h}"].au-hero`).count(), 1, v + ' hero');
+  }
+  await p.evaluate(() => window.__etpGo('savings')); await p.waitForTimeout(300);
+  const bg = await p.locator('[data-hero="saved"] button').first().evaluate(b => getComputedStyle(b).backgroundColor);
+  assert.notEqual(bg, 'rgb(255, 255, 255)', 'frosted, not white, so white text shows');
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);

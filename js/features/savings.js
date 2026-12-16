@@ -176,13 +176,13 @@ function SavingsView({data,onClose,onMove,onAddPot,onUpdatePot,onDeletePot,onSet
       o("div",{className:"minw0",children:[t("div",{style:{fontSize:13.5,fontWeight:600,color:c.tx},children:legacy.length+" old savings entr"+(legacy.length===1?"y counts":"ies count")+" as income"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:"Convert them into moves from your bank into savings"})]}),
       t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.gd,fontWeight:700,flexShrink:0},children:"Fix →"})]}),
     // --- hero ---
-    o("div",{style:cardSt({padding:18,marginBottom:12}),children:[
+    o("div",{"data-hero":"saved",className:c.aurora?"au-hero":undefined,style:cardSt({padding:18,marginBottom:12}),children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Total saved"}),
       t("div",{style:{...numS,fontSize:38,color:c.mt,marginTop:4,lineHeight:1.05},children:fm(total,currency)}),
       o("div",{className:"f ia",style:{gap:8,marginTop:10,flexWrap:"wrap"},children:[
         t(Pl,{col:thisMonth>=0?c.mt:c.co,children:`${thisMonth>=0?"+":""}${fs(thisMonth,currency)} this month`}),
         monInc>0&&t(Pl,{col:c.sk,children:`${rate.toFixed(0)}% of income`}),
-        t(Pl,{col:c.td,children:`${pots.length} pot${pots.length===1?"":"S"}`}),
+        t(Pl,{col:c.td,children:`${pots.length} pot${pots.length===1?"":"s"}`}),
       ]}),
       onMoveMoney&&o("div",{className:"f",style:{gap:8,marginTop:14},children:[
         t("button",{onClick:()=>onMoveMoney("save"),className:"f1 act95 tr",style:{padding:"12px 0",background:c.mt,border:"none",borderRadius:12,color:fgOn(c.mt),fontSize:13.5,fontWeight:700},children:"＋ Save money"}),
@@ -231,7 +231,7 @@ function SavingsView({data,onClose,onMove,onAddPot,onUpdatePot,onDeletePot,onSet
     ]}),
 
     // --- pots ---
-    pots.length===0?t(ES,{title:t("em",{children:"no savings pots yet"}),subtitle:"A pot is where money you set aside lives — SIP, FD, emergency fund, gold. Link one to an account, or let it stand on its own.",cta:"+ Create first pot",onCta:()=>sPotSht({})}):o("div",{style:{marginBottom:16},children:[
+    pots.length===0?t(ES,{title:t("em",{children:"No savings pots yet"}),subtitle:"A pot is where money you set aside lives — SIP, FD, emergency fund, gold. Link one to an account, or let it stand on its own.",cta:"+ Create first pot",onCta:()=>sPotSht({})}):o("div",{style:{marginBottom:16},children:[
       lbl("Pots"),
       t("div",{style:{display:"flex",flexDirection:"column",gap:12},children:pots.map(p=>t(SavPotCard,{key:p.id,pot:p,data,onDeposit:()=>sMoveSht({pot:p,kind:"deposit"}),onWithdraw:()=>sMoveSht({pot:p,kind:"withdraw"}),onEdit:()=>sPotSht({editing:p}),onDelete:()=>sDelPot(p),onOpen:()=>sDetail(p)}))}),
     ]}),
@@ -549,7 +549,7 @@ function SavTargetSht({data,onClose,onSave}){
 function Goals({data,onClose,onAdd,onEdit,onDelete,onContribute}){const{goals=[],currency}=data;const save=goals.filter(g=>g.kind==="save"),debt=goals.filter(g=>g.kind==="debt");const[contrib,sContrib]=useState(null);const[contribAmt,sCA]=useState("");const[delId,sDelId]=useState(null);
 return o("div",{style:{padding:`8px ${GUT}px 32px`},className:"st",children:[
   t(SH,{title:t("em",{children:"Goals"}),onBack:onClose,right:t("button",{onClick:onAdd,className:"act90 trt",style:{width:38,height:38,borderRadius:12,background:c.ac,color:(c.onAc||"#0a0a0a"),display:"flex",alignItems:"center",justifyContent:"center",border:"none"},children:t(Plus,{size:20,strokeWidth:2.5})})}),
-  goals.length===0?t(ES,{title:t("em",{children:"no goals yet"}),subtitle:"Track savings targets and debt payoff progress",cta:"+ Create first goal",onCta:onAdd}):o(Fragment,{children:[
+  goals.length===0?t(ES,{title:t("em",{children:"No goals yet"}),subtitle:"Track savings targets and debt payoff progress",cta:"+ Create first goal",onCta:onAdd}):o(Fragment,{children:[
     save.length>0&&o("div",{style:{marginBottom:24},children:[o("div",{className:"f ib jb",style:{marginBottom:12},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Savings"}),t(Pl,{col:c.gd,children:`${save.length} active`})]}),t("div",{style:{display:"flex",flexDirection:"column",gap:12},children:save.map(g=>t(GoalCard,{key:g.id,goal:g,currency,onContribute:()=>{sContrib(g);sCA("")},onEdit:()=>onEdit(g),onDelete:()=>sDelId(g.id)}))})]}),
     debt.length>0&&o("div",{children:[o("div",{className:"f ib jb",style:{marginBottom:12},children:[t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Debt payoff"}),t(Pl,{col:c.co,children:`${debt.length} active`})]}),t("div",{style:{display:"flex",flexDirection:"column",gap:12},children:debt.map(g=>t(GoalCard,{key:g.id,goal:g,currency,onContribute:()=>{sContrib(g);sCA("")},onEdit:()=>onEdit(g),onDelete:()=>sDelId(g.id),debt:true}))})]}),
   ]}),

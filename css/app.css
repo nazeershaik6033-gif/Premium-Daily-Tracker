@@ -255,6 +255,10 @@ body[data-theme^="aurora"] .neu-flat{background:linear-gradient(135deg,#4F66E8 0
 body[data-theme^="aurora"] input,body[data-theme^="aurora"] select,body[data-theme^="aurora"] textarea{border-radius:12px}
 body[data-theme^="aurora"] em{font-style:normal;font-weight:700;letter-spacing:-.01em}
 .amt-hero input::placeholder{color:rgba(255,255,255,.55)}
+/* A screen's hero card (Aurora): gradient, white text; inner bars and tags keep their own fills */
+.au-hero{background:linear-gradient(135deg,#4F66E8 0%,#6A52E6 55%,#A84AD2 100%)!important;border:none!important;border-radius:22px!important;box-shadow:0 14px 34px rgba(106,82,230,.30)!important}
+.au-hero,.au-hero *{color:#FFFFFF!important}
+.au-hero button{background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.32)!important;box-shadow:none!important}
 @media (prefers-reduced-transparency:reduce){.nb::before{-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* === REDUCED MOTION === honour the OS setting rather than ignoring it */

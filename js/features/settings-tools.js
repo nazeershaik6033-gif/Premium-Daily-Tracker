@@ -76,7 +76,7 @@ function UpcomingExp({data,onAdd,onDelete,onUpdate,onClose}){
       t("input",{value:note,onChange:e=>sNote(e.target.value),placeholder:"Note (optional)",style:{width:"100%",padding:"10px 12px",borderRadius:10,border:`1px solid ${c.brs}`,background:c.sf2,color:c.tx,fontSize:14,fontFamily:'var(--tf)',boxSizing:"border-box",marginBottom:12,outline:"none"}}),
       t("button",{onClick:doAdd,className:"act90 trt",style:{width:"100%",padding:"12px",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:10,fontSize:14,fontWeight:600,border:"none"},children:"Add Planned Expense"}),
     ]}),
-    sorted.length===0&&!showForm?t(ES,{title:t("em",{children:"no upcoming expenses"}),subtitle:"Plan future big purchases to get alerts on the home screen",cta:"+ Plan expense",onCta:()=>sShowForm(true)}):
+    sorted.length===0&&!showForm?t(ES,{title:t("em",{children:"No upcoming expenses"}),subtitle:"Plan future big purchases to get alerts on the home screen",cta:"+ Plan expense",onCta:()=>sShowForm(true)}):
     o("div",{style:{display:"flex",flexDirection:"column",gap:10},children:sorted.map(e=>{
       const isBig=threshold>0&&e.amount>=threshold;
       const isPast=e.date<now;
