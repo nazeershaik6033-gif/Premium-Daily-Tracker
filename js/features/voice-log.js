@@ -266,7 +266,7 @@ function VoiceAdd({data,onAddMany,onClose}){
     children:t(Mic,{size:38})
   });
   const provName=(AI_PROVIDERS[gProv()]||AI_PROVIDERS.anthropic).name;
-  const smartLine=t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center",marginTop:14},children:gAK()?`✨ SMART PARSE · ${provName.toUpperCase()} + MERCHANT MEMORY`:"⚡ On-device PARSE — ADD AN AI KEY IN SETTINGS FOR SMARTER RESULTS"});
+  const smartLine=t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center",marginTop:14},children:gAK()?`✨ Smart parse · ${provName} + merchant memory`:"⚡ On-device parse — add an AI key in Settings for smarter results"});
   const idleView=o(Fragment,{children:[
     t("div",{style:{marginTop:24},children:micBtn}),
     t("div",{style:{textAlign:"center",fontSize:13,color:c.td,marginTop:14},children:supported?"Tap the mic and just say it":"Voice needs Chrome, Edge or Safari — you can still type below"}),

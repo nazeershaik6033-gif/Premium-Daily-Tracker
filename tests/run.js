@@ -1065,6 +1065,19 @@ test('Aurora Home: safe-to-spend hero with full breakdown, action circles, quote
   assert.deepEqual(p.errors, []);
 });
 
+test('Aurora Add: amount hero with working calculator keys; Expense/Income switch', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
+  const hero = p.locator('[data-hero="amount"]');
+  assert.equal(await hero.count(), 1, 'amount hero');
+  const amt = hero.locator('input[aria-label="Amount"]');
+  await amt.fill('120'); await p.locator('button[aria-label="Plus"]').click(); await amt.press('End'); await amt.type('30');
+  assert.match(await hero.innerText(), /= ₹150/, 'calculator result');
+  await p.locator('button', { hasText: 'Income' }).first().click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('#root').innerText(), /New income/);
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);

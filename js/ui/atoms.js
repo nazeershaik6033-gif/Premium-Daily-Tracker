@@ -25,7 +25,7 @@ function CountUp({v,fmt,style,className}){
 }
 const IB=({onClick,children,size=36})=>t("button",{onClick,className:"act90 trt neu neu-press",style:{width:size,height:size,borderRadius:12,background:c.sfg,border:`1px solid ${c.brs}`,display:"flex",alignItems:"center",justifyContent:"center"},children});
 const BB=({onClick})=>c.dk?t("button",{onClick,"aria-label":"back",className:"neu-circ neu-press act95 f ia jc",style:{width:38,height:38,borderRadius:999,background:c.sfg,border:`1px solid ${c.brs}`},children:t(CL,{size:18,color:c.cu})}):t(IB,{onClick,size:38,children:t(CL,{size:20,color:c.tx})});
-const SH=({title,onBack,right})=>o("div",{className:"f ia jb",style:{padding:"0 24px",marginBottom:20},children:[onBack?t(BB,{onClick:onBack}):t("div",{style:{width:38}}),t("div",{style:{fontFamily:c.hf,fontSize:24},children:title}),right||t("div",{style:{width:38}})]});
+const SH=({title,onBack,right})=>o("div",{className:"f ia jb",style:{padding:"0 24px",marginBottom:20},children:[onBack?t(BB,{onClick:onBack}):t("div",{style:{width:38}}),t("div",{style:{fontFamily:c.hf,fontSize:c.aurora?22:24,fontWeight:c.aurora?700:undefined,letterSpacing:c.aurora?-.3:undefined},children:title}),right||t("div",{style:{width:38}})]});
 // A save action pinned to the viewport so it's always reachable, even on a long
 // scrolling form — unlike a button placed inline in a header or at the bottom
 // of the content, which scrolls out of reach as soon as you scroll past it.

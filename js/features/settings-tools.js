@@ -350,7 +350,7 @@ function ExpPlanner({data,onSave,onDelete,onClose}){
         t("input",{value:rate,onChange:e=>sRate(e.target.value),placeholder:"Interest % p.a.",type:"number",style:{padding:"10px 12px",borderRadius:10,border:`1px solid ${c.brs}`,background:c.sf2,color:c.tx,fontSize:14,fontFamily:'var(--nf)',outline:"none",width:"100%",boxSizing:"border-box"}}),
       ]}),
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"EMI tenure"}),
-      t("div",{style:{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14},children:TENURES.map(t2=>t("button",{key:t2.v,onClick:()=>setTenure(t2.v),className:"act90 trt",style:{padding:"6px 12px",borderRadius:8,background:tenure===t2.v?c.ac:"transparent",color:tenure===t2.v?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${tenure===t2.v?c.ac:c.brs}`,fontSize:12,fontFamily:'var(--nf)'},children:t2.l}))}),
+      t("div",{style:{display:"flex",gap:6,flexWrap:"wrap",marginBottom:14},children:TENURES.map(t2=>t("button",{key:t2.v,onClick:()=>setTenure(t2.v),className:"act90 trt",style:{padding:"6px 12px",borderRadius:8,background:tenure===t2.v?(c.aurora?c.ac+"24":c.ac):"transparent",color:tenure===t2.v?(c.aurora?c.ac:(c.onAc||"#0a0a0a")):c.td,border:`1px solid ${tenure===t2.v?c.ac:c.brs}`,fontSize:12,fontFamily:'var(--nf)'},children:t2.l}))}),
       o("div",{style:{background:c.sf2,borderRadius:10,padding:"10px 12px",marginBottom:14},children:[
         o("div",{className:"f ia jb",style:{marginBottom:8},children:[
           t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:editDet?"Edit values":"Auto-detected from your data"}),

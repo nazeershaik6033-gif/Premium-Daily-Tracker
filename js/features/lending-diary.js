@@ -169,7 +169,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
           ]})
         ]}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:eNote,onChange:sENote,placeholder:"e.g., lunch, cash"})}),
-        o("div",{style:{marginBottom:16},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Date"}),t("input",{type:"date",value:eDate,max:today(),onChange:e=>sEDate(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+        o("div",{style:{marginBottom:16},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Date"}),t("input",{type:"date",value:eDate,max:today(),onChange:e=>sEDate(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"}})]}),
         o("div",{style:{marginBottom:18},children:[
           o("div",{className:"f jb",style:{marginBottom:6,fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:[t("span",{children:"Proof photos (optional)"}),t("span",{children:ePhotos.length>0&&`${ePhotos.length} attached`})]}),
           t("input",{ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:e=>{addEntryPhotos(Array.from(e.target.files||[]));e.target.value=""}}),
@@ -187,7 +187,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
         ]}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Name",value:edName,onChange:sEdName,placeholder:"Name"})}),
         o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:edNote,onChange:sEdNote,placeholder:"e.g., colleague"})}),
-        o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:edDue,onChange:e=>sEdDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+        o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:edDue,onChange:e=>sEdDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"}})]}),
         t("button",{onClick:()=>{onUpdatePerson(editP.id,{name:edName,note:edNote,dueDate:edDue?new Date(edDue).getTime():null,photo:photoPayload(edPhoto)});sEditP(null)},className:"w100 act98 tr",style:{padding:"14px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:12,fontWeight:600,fontSize:15,border:"none"},children:"Save changes"})
       ]})}),
       delP&&t(Sht,{onClose:()=>sDelP(null),children:o(Fragment,{children:[
@@ -242,7 +242,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
       ]}),
       o("div",{style:{marginBottom:14},children:t(FI,{label:"Name",value:pName,onChange:sPName,placeholder:"e.g., Rahul"})}),
       o("div",{style:{marginBottom:14},children:t(FI,{label:"Note (optional)",value:pNote,onChange:sPNote,placeholder:"e.g., flatmate"})}),
-      o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:pDue,onChange:e=>sPDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"}})]}),
+      o("div",{style:{marginBottom:20},children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Remind me by (optional)"}),t("input",{type:"date",value:pDue,onChange:e=>sPDue(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:14,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"}})]}),
       t("button",{disabled:!pName.trim(),onClick:()=>{const id=onAddPerson({name:pName,note:pNote,dueDate:pDue?new Date(pDue).getTime():null,photo:photoPayload(pPhoto)});sAddP(false);sPPhoto(null);if(id)sSel(id)},className:"w100 act98 tr",style:{padding:"14px 0",background:pName.trim()?c.ac:c.sf2,color:pName.trim()?(c.onAc||"#0a0a0a"):c.tm,borderRadius:12,fontWeight:600,fontSize:15,border:"none"},children:"Add person"})
     ]})})
   ]});

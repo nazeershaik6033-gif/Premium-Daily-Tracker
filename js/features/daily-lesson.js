@@ -68,7 +68,7 @@ function DailyLesson({data,persist,onClose}){
   const TABS=[{id:"standard",l:"Standard"},{id:"quotes",l:"My Quotes"}];
   return o("div",{style:{padding:`8px ${GUT}px 32px`},children:[
     t(SH,{title:t("em",{children:"Daily money lesson"}),onBack:onClose}),
-    o("div",{className:"f ia",style:{gap:4,background:c.sfg,borderRadius:10,padding:3,border:`1px solid ${c.brs}`,marginTop:8,marginBottom:14},children:TABS.map(tb=>t("button",{key:tb.id,onClick:()=>sTab(tb.id),className:"act95 tr f1",style:{padding:"8px 0",background:tab===tb.id?c.ac:"transparent",color:tab===tb.id?(c.onAc||"#0a0a0a"):c.td,borderRadius:8,fontSize:12,fontFamily:'var(--nf)',fontWeight:tab===tb.id?700:400,border:"none"},children:tb.l}))}),
+    o("div",{className:"f ia",style:{gap:4,background:c.sfg,borderRadius:10,padding:3,border:`1px solid ${c.brs}`,marginTop:8,marginBottom:14},children:TABS.map(tb=>t("button",{key:tb.id,onClick:()=>sTab(tb.id),className:"act95 tr f1",style:{padding:"8px 0",background:tab===tb.id?(c.aurora?c.ac+"24":c.ac):"transparent",color:tab===tb.id?(c.aurora?c.ac:(c.onAc||"#0a0a0a")):c.td,borderRadius:8,fontSize:12,fontFamily:'var(--nf)',fontWeight:tab===tb.id?700:400,border:"none"},children:tb.l}))}),
     tab==="standard"?o(Fragment,{children:[
       o("div",{className:"f ia jb",style:{marginBottom:10},children:[
         t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:isToday?c.ac:c.tm},children:isToday?"Today's lesson":`Lesson ${idx+1} of ${LESSONS.length}`}),

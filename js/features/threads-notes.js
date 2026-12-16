@@ -267,7 +267,7 @@ function ThreadSummary({entries,f,setF,data}){
   const days=new Set(shownExp.map(e=>tsToYMD(e.date))).size;
   const big=shownExp.reduce((a,e)=>(!a||amt(e)>amt(a))?e:a,null);
   const chip=(on,label,onClick,key)=>t("button",{key,onClick,className:"act95 trt",style:{padding:"6px 11px",borderRadius:999,fontSize:12,background:on?c.ac+"26":c.sf2,border:`1px solid ${on?c.ac:c.brs}`,color:on?c.tx:c.td,fontWeight:on?600:400},children:label});
-  const inp={width:"100%",boxSizing:"border-box",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13.5,outline:"none",fontFamily:'var(--tf)',colorScheme:"dark"};
+  const inp={width:"100%",boxSizing:"border-box",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13.5,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"};
   const lbl=x=>t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,margin:"12px 0 6px"},children:x});
   const accOpts=[...(data.accounts||[]).map(a=>["acc:"+a.id,(a.emoji||"")+" "+a.name]),...(data.cards||[]).map(cd=>["card:"+cd.id,"💳 "+cd.name])];
   if(!st.exp.length&&!st.inc.length)return null;

@@ -206,7 +206,7 @@ function ChStatements({info,data,onAddExpenses,onMarkChecked,onTx,onUpdateCard,c
   const del=id=>onUpdateCard({id:card.id,stmtHist:hist.filter(x=>x.id!==id)});
   const histIds=new Set(hist.map(x=>x.id));
   const oldRec=rec.filter(r=>!r.histId||!histIds.has(r.histId));
-  const seg=(k,l)=>t("button",{key:k,onClick:()=>sView(k),className:"tr f1",style:{padding:"8px 0",borderRadius:999,border:"none",fontSize:12,fontWeight:600,background:view===k?c.ac:"transparent",color:view===k?(c.onAc||"#0a0a0a"):c.td},children:l});
+  const seg=(k,l)=>t("button",{key:k,onClick:()=>sView(k),className:"tr f1",style:{padding:"8px 0",borderRadius:999,border:"none",fontSize:12,fontWeight:600,background:view===k?(c.aurora?c.ac+"24":c.ac):"transparent",color:view===k?(c.aurora?c.ac:(c.onAc||"#0a0a0a")):c.td},children:l});
   return o(Fragment,{children:[
     o("div",{className:"f",style:{gap:4,background:c.sf2,borderRadius:999,padding:4,marginTop:12},children:[seg("new","New check"),seg("hist","History · "+(hist.length+oldRec.length))]}),
     view==="hist"&&o("div",{style:{marginTop:12},children:[
@@ -438,7 +438,7 @@ function CardReconcile({card,data,onClose,onConfirm}){
     lastRec&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:20},children:"Last set: "+new Date(lastRec.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}),
     !lastRec&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:20},children:"Sets the opening balance — transactions stay untouched"}),
     t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Cycle start date"}),
-    t("input",{type:"date",value:cycleDate,max:today,onChange:e=>sCycleDate(e.target.value),style:{width:"100%",padding:"11px 12px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14,fontFamily:'var(--nf)',outline:"none",colorScheme:"dark",boxSizing:"border-box",marginBottom:16}}),
+    t("input",{type:"date",value:cycleDate,max:today,onChange:e=>sCycleDate(e.target.value),style:{width:"100%",padding:"11px 12px",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14,fontFamily:'var(--nf)',outline:"none",colorScheme:c.dk?"dark":"light",boxSizing:"border-box",marginBottom:16}}),
     t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"What is the outstanding balance?"}),
     o("div",{style:{display:"flex",gap:8,marginBottom:16},children:[
       t("button",{onClick:()=>sMode("settle"),className:"act95 tr",style:{flex:1,padding:"11px 0",borderRadius:12,border:`1px solid ${mode==="settle"?c.ac:c.brs}`,background:mode==="settle"?c.ac+"18":"transparent",color:mode==="settle"?c.ac:c.td,fontSize:13,fontWeight:mode==="settle"?600:400},children:"Fully paid — ₹0"}),
