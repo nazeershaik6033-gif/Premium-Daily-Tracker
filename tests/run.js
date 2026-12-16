@@ -1242,6 +1242,28 @@ test('Calculators: budget hero, tool tiles with live numbers, EMI calculator, re
   await p.getByRole('button', { name: '⇅ Reorder' }).click(); await p.waitForTimeout(200);
   await p.locator('button[aria-label="Move after Goal investing"]').click(); await p.waitForTimeout(300);
   assert.deepEqual((await stored(p)).calculators.order.slice(0, 2), ['bankStmt', 'goalInvest']);
+});
+
+test('Calendar: Gross, Card pay and Net are always shown; Card pay chip filters card bills', async () => {
+  const now = new Date(), d1 = new Date(now.getFullYear(), now.getMonth(), 1, 12).getTime();
+  let p = await newPage({ seed: { expenses: [
+    { id: 'e1', type: 'expense', amount: 5000, category: 'food', date: d1, merchant: 'Cafe', accountId: 'acc_bank' },
+    { id: 'cp', type: 'card-payment', amount: 24000, date: d1, cardId: 'cardA', accountId: 'acc_bank' } ] } });
+  await p.evaluate(() => window.__etpGo('calendar')); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-gn="gross"]').innerText(), /₹29,000/);
+  assert.match(await p.locator('[data-gn="cardpay"]').innerText(), /−₹24,000/);
+  assert.match(await p.locator('[data-gn="net"]').innerText(), /₹5,000/);
+  await p.locator('[data-gn="cardpay"]').click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('[data-gn="details"]').innerText(), /Card bill pay[\s\S]*−₹24,000[\s\S]*Net expense[\s\S]*₹5,000/);
+  assert.match(await p.locator('#root').innerText(), /💳 ₹24\.0k/, 'card pay on the month line');
+  await p.getByRole('button', { name: '💳 Card pay', exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('#root').innerText(), /Spent this month · Card pay[\s\S]*₹24,000/);
+  assert.deepEqual(p.errors, []);
+  // A month with no card bill still shows the tiles, at ₹0.
+  p = await newPage({ seed: { expenses: [{ id: 'e1', type: 'expense', amount: 700, category: 'food', date: d1, merchant: 'Cafe', accountId: 'acc_bank' }] } });
+  await p.evaluate(() => window.__etpGo('calendar')); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-gn="cardpay"]').innerText(), /₹0/);
+  assert.match(await p.locator('[data-gn="net"]').innerText(), /₹700/);
   assert.deepEqual(p.errors, []);
 });
 
