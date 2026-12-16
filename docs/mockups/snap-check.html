@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snap &amp; check — layout mockups</title>
+<style>
+:root{
+  --bg:#0B0D1A;--sf:#161A2E;--sf2:#1E2340;--sf3:#272D4E;--br:#2C3354;
+  --tx:#F2F4FB;--td:#AEB5CF;--tm:#8E96B4;--ac:#7FA2FF;--mt:#4ADE94;--co:#FF7A80;--gd:#FFB547;
+  --g:linear-gradient(135deg,#4F66E8 0%,#6A52E6 55%,#A84AD2 100%);
+  --fab:linear-gradient(135deg,#8E4BE8,#C2338F);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05060D;font-family:Inter,system-ui,sans-serif;color:var(--tx);
+  font-variant-numeric:tabular-nums;padding:32px;display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start}
+.cap{width:390px;margin-bottom:10px}
+.cap b{display:block;font-size:17px;font-weight:600}
+.cap span{font-size:13px;color:var(--tm);line-height:1.45;display:block;margin-top:4px}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;position:relative;overflow:hidden;
+  box-shadow:0 0 0 10px #1a1c26,0 30px 60px rgba(0,0,0,.6)}
+.sb{height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 34px;font-size:15px;font-weight:600}
+.sb i{font-style:normal;font-size:12px;letter-spacing:1px}
+.top{display:flex;align-items:center;gap:12px;padding:4px 16px 12px}
+.ib{width:40px;height:40px;border-radius:999px;background:var(--sf);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--td);flex:none}
+.ttl{font-size:22px;font-weight:700;flex:1}
+.sub{font-size:13px;color:var(--tm)}
+.body{padding:0 16px}
+.panel{background:var(--sf);border-radius:18px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.hero{background:var(--g);border-radius:22px;padding:18px;box-shadow:0 14px 30px rgba(106,82,230,.35);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-50px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.10)}
+.hl{font-size:13px;color:rgba(255,255,255,.82)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.big small{font-size:19px;opacity:.6}
+.fp{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:500;color:#fff}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:500;background:var(--sf);color:var(--td);white-space:nowrap}
+.chip.on{background:var(--ac);color:#0B0D1A;font-weight:600}
+.chip.out{background:transparent;border:1px solid var(--br)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px}
+.sec b{font-size:17px;font-weight:600}
+.sec a{font-size:13px;color:var(--ac);text-decoration:none}
+.tx{display:flex;align-items:center;gap:12px;padding:11px 0}
+.tx+.tx{border-top:1px solid #1d2240}
+.av{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm span{font-size:13px;color:var(--tm)}
+.am{text-align:right;flex:none}
+.am b{display:block;font-size:15px;font-weight:600}
+.st{font-size:12px;font-weight:500}
+.ok{color:var(--mt)}.miss{color:var(--co)}.dif{color:var(--gd)}
+.btn{height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;border:none;width:100%}
+.btn.p{background:var(--g);color:#fff;box-shadow:0 10px 24px rgba(106,82,230,.4)}
+.btn.s{background:var(--sf2);color:var(--tx)}
+.btn.t{background:none;color:var(--ac);height:40px}
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:66px;background:#14172B;border-radius:999px;display:flex;align-items:center;justify-content:space-around;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.nav div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--td);gap:3px}
+.nav .fab{font-size:30px;font-weight:300;color:#fff}
+.nav .ic{font-size:18px;filter:grayscale(1) brightness(1.6)}
+.fab{width:56px;height:56px;border-radius:999px;background:var(--fab);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;box-shadow:0 0 0 6px #14172B,0 0 26px rgba(194,51,143,.7);margin-top:-8px}
+.drop{border:1.5px dashed #3a4270;border-radius:18px;padding:22px 16px;text-align:center;background:rgba(127,162,255,.05)}
+.drop .em{font-size:34px}
+.drop b{display:block;font-size:17px;font-weight:600;margin-top:8px}
+.drop span{display:block;font-size:13px;color:var(--tm);margin-top:4px;line-height:1.45}
+.thumbs{display:flex;gap:10px;margin-top:12px}
+.th{width:74px;height:98px;border-radius:12px;background:#f4f5f8;position:relative;overflow:hidden;flex:none}
+.th .ln{height:6px;border-radius:3px;background:#cfd3de;margin:9px 8px 0}
+.th .ln.s{width:50%}
+.badge{position:absolute;left:6px;bottom:6px;right:6px;border-radius:999px;font-size:11px;font-weight:600;text-align:center;padding:3px 0}
+.badge.ok{background:#0f3b27;color:var(--mt)}
+.badge.run{background:#232a52;color:var(--ac)}
+.ring{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;
+  background:conic-gradient(var(--ac) 0 62%,#c9cede 62% 100%);display:flex;align-items:center;justify-content:center}
+.ring:after{content:"";width:14px;height:14px;border-radius:50%;background:#f4f5f8}
+.skel{height:40px;border-radius:12px;background:linear-gradient(90deg,var(--sf2),var(--sf3),var(--sf2));margin-top:10px;opacity:.7}
+.yr{display:flex;align-items:center;gap:10px;background:rgba(255,181,71,.10);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--td);margin-top:12px}
+.yr b{color:var(--tx);font-weight:600}
+.yr a{margin-left:auto;color:var(--ac);font-weight:600;text-decoration:none;white-space:nowrap}
+.seg{display:flex;background:var(--sf);border-radius:999px;padding:4px;gap:2px}
+.seg div{flex:1;text-align:center;font-size:13px;font-weight:500;color:var(--td);padding:8px 0;border-radius:999px}
+.seg .on{background:var(--sf3);color:var(--tx);font-weight:600}
+.dock{position:absolute;left:0;right:0;bottom:100px;padding:14px 16px 10px;background:linear-gradient(180deg,rgba(11,13,26,0),var(--bg) 30%)}
+.dim{position:absolute;inset:0;background:rgba(3,4,10,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#141830;border-radius:28px 28px 0 0;padding:10px 16px 26px;box-shadow:0 -20px 40px rgba(0,0,0,.5)}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a4166;margin:0 auto 14px}
+.lbl{font-size:12px;font-weight:500;color:var(--tm);margin:14px 0 6px}
+.fi{height:52px;border-radius:12px;background:var(--sf2);display:flex;align-items:center;padding:0 14px;font-size:15px;gap:8px}
+.fi.f{box-shadow:0 0 0 2px var(--ac)}
+.src{background:#f4f5f8;border-radius:12px;padding:10px 12px;color:#1b1f2c;display:flex;align-items:center;gap:10px;position:relative}
+.src .hlb{position:absolute;inset:4px;border:2px solid #FFB547;border-radius:10px}
+.src b{font-size:14px;font-weight:600;display:block}
+.src span{font-size:12px;color:#6b7186}
+.sug{border-radius:14px;padding:12px 14px;background:rgba(255,181,71,.10);border:1px solid rgba(255,181,71,.35);margin-top:14px}
+.sug b{font-size:15px;font-weight:600;display:block}
+.sug span{font-size:13px;color:var(--td);line-height:1.45;display:block;margin-top:3px}
+.opt{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--sf2);margin-top:8px}
+.opt.on{box-shadow:0 0 0 2px var(--ac);background:#1f2650}
+.opt b{font-size:15px;font-weight:600;display:block}
+.opt span{font-size:13px;color:var(--tm)}
+.rad{width:22px;height:22px;border-radius:50%;border:2px solid #4a5280;flex:none;margin-left:auto}
+.opt.on .rad{border:7px solid var(--ac)}
+.mini{display:flex;gap:6px;margin-top:14px}
+.mini div{flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 10px}
+.mini b{display:block;font-size:17px;font-weight:700}
+.mini span{font-size:12px;color:rgba(255,255,255,.85)}
+.tim{font-size:12px;color:var(--tm)}
+</style>
+</head>
+<body>
+
+<!-- 1 · START -->
+<section id="s1">
+  <div class="cap"><b>1 · Start: pick photos, reading begins at once</b>
+    <span>No Extract button. The card is chosen first. Photo library is one tap away.</span></div>
+  <div class="phone">
+    <div class="sb">11:41<i>●●● 58</i></div>
+    <div class="top"><div class="ib">‹</div><div style="flex:1"><div class="ttl">Check statement</div><div class="sub">Matches each line against what you logged</div></div></div>
+    <div class="body">
+      <div class="panel" style="display:flex;align-items:center;gap:12px;padding:12px 14px">
+        <div class="av" style="background:#22305e">💳</div>
+        <div class="nm"><b>KIWI ··0243</b><span>Yes Bank RuPay · cycle closes 16 Jan</span></div>
+        <div class="chip out" style="padding:7px 12px">Change</div>
+      </div>
+      <div class="drop" style="margin-top:12px">
+        <div class="em">📸</div>
+        <b>Add screenshots or photos</b>
+        <span>UPI app history, card app, or a paper statement.<br>Each photo starts reading the moment you pick it.</span>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <div class="btn p" style="height:46px;font-size:14px">🖼️ Photo library</div>
+          <div class="btn s" style="height:46px;font-size:14px;width:62%">📷 Camera</div>
+        </div>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div class="chip">📄 CSV / Excel file</div><div class="chip">📋 Paste text</div><div class="chip">✏️ Hint for AI</div>
+      </div>
+      <div class="sec"><b>Recent checks</b><a href="#">See all</a></div>
+      <div class="panel" style="padding:4px 16px">
+        <div class="tx"><div class="av" style="background:#123a2a">✅</div><div class="nm"><b>Swiggy HDFC · Oct 2026</b><span>18 rows · 6 s</span></div><div class="am"><b>₹6,240</b><div class="st ok">All logged</div></div></div>
+        <div class="tx"><div class="av" style="background:#3a1c24">🧾</div><div class="nm"><b>Axis Privilege · Oct 2026</b><span>24 rows · 9 s</span></div><div class="am"><b>₹18,905</b><div class="st miss">2 missing</div></div></div>
+      </div>
+    </div>
+    <div class="nav"><div><span class="ic">🏠</span>Home</div><div><span class="ic">📅</span>Calendar</div><div class="fab">+</div><div><span class="ic">📊</span>Stats</div><div><span class="ic">▦</span>Summary</div></div>
+  </div>
+</section>
+
+<!-- 2 · LIVE READING -->
+<section id="s2">
+  <div class="cap"><b>2 · Live: rows appear as each photo finishes</b>
+    <span>Photos are read side by side. Each row is matched the moment it lands. Missing year is filled in and shown.</span></div>
+  <div class="phone">
+    <div class="sb">11:41<i>●●● 58</i></div>
+    <div class="top"><div class="ib">‹</div><div style="flex:1"><div class="ttl">Check statement</div><div class="sub">KIWI ··0243</div></div></div>
+    <div class="body">
+      <div class="hero">
+        <div class="hl">Read so far</div>
+        <div class="big">₹882</div>
+        <div class="row2" style="margin-top:10px;position:relative;z-index:1">
+          <div class="fp">✓ Photo 1 · 4 rows · 2.1 s</div><div class="fp">◌ Photo 2 reading…</div>
+        </div>
+      </div>
+      <div class="thumbs">
+        <div class="th"><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="badge ok">✓ 4 rows</div></div>
+        <div class="th"><div class="ring"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="badge run">Reading</div></div>
+        <div class="th" style="background:var(--sf);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ac)">+</div>
+      </div>
+      <div class="yr">📅 <div>Dates had no year, read as <b>2026</b></div><a href="#">Change</a></div>
+      <div class="sec" style="margin-top:16px"><b>From photo 1</b><span class="tim">matching…</span></div>
+      <div class="panel" style="padding:4px 16px">
+        <div class="tx"><div class="av" style="background:#3a2a14">🥐</div><div class="nm"><b>Best Bakery</b><span>1 Nov 2026</span></div><div class="am"><b>₹375</b><div class="st ok">Logged</div></div></div>
+        <div class="tx"><div class="av" style="background:#3a1c24">🍛</div><div class="nm"><b>Mehfil Restaurant</b><span>3 Nov 2026</span></div><div class="am"><b>₹147</b><div class="st miss">Not logged</div></div></div>
+        <div class="tx"><div class="av" style="background:#2a1f3e">💇</div><div class="nm"><b>Hair Salon</b><span>12 Nov 2026</span></div><div class="am"><b>₹200</b><div class="st ok">Logged</div></div></div>
+        <div class="tx"><div class="av" style="background:#3a2a14">🍲</div><div class="nm"><b>Svc Foods 02</b><span>12 Nov 2026</span></div><div class="am"><b>₹160</b><div class="st dif">Logged ₹150</div></div></div>
+      </div>
+      <div class="skel"></div><div class="skel" style="opacity:.45"></div>
+    </div>
+    <div class="nav"><div><span class="ic">🏠</span>Home</div><div><span class="ic">📅</span>Calendar</div><div class="fab">+</div><div><span class="ic">📊</span>Stats</div><div><span class="ic">▦</span>Summary</div></div>
+  </div>
+</section>
+
+<!-- 3 · RESULTS -->
+<section id="s3">
+  <div class="cap"><b>3 · Result: one number, one action</b>
+    <span>Compared over the statement's own dates, so no "nothing to compare" dead end. Filter, then log all missing in one tap.</span></div>
+  <div class="phone">
+    <div class="sb">11:41<i>●●● 58</i></div>
+    <div class="top"><div class="ib">‹</div><div style="flex:1"><div class="ttl">Check statement</div><div class="sub">KIWI ··0243 · 1–13 Nov 2026 · 4.3 s</div></div><div class="ib">⋯</div></div>
+    <div class="body">
+      <div class="hero">
+        <div class="hl">Not logged yet</div>
+        <div class="big">₹207</div>
+        <div class="mini" style="position:relative;z-index:1">
+          <div><b>4</b><span>Logged</span></div><div><b>2</b><span>Missing</span></div><div><b>1</b><span>Amount differs</span></div>
+        </div>
+      </div>
+      <div class="seg" style="margin-top:14px"><div>All 7</div><div class="on">Missing 2</div><div>Differs 1</div><div>Logged 4</div></div>
+      <div class="panel" style="padding:4px 16px;margin-top:12px">
+        <div class="tx"><div class="av" style="background:#3a1c24">🍛</div><div class="nm"><b>Mehfil Restaurant</b><span>3 Nov · Food · photo 1</span></div><div class="am"><b>₹147</b><div class="st miss">Not logged</div></div></div>
+        <div class="tx"><div class="av" style="background:#3a1c24">🍱</div><div class="nm"><b>Chaitanyas Food Court</b><span>9 Nov · Food · photo 2</span></div><div class="am"><b>₹50</b><div class="st miss">Not logged</div></div></div>
+      </div>
+      <div class="sec" style="margin-top:18px"><b>Check this one</b></div>
+      <div class="panel" style="padding:4px 16px">
+        <div class="tx"><div class="av" style="background:#3a2a14">🍲</div><div class="nm"><b>Svc Foods 02</b><span>12 Nov · you logged ₹150</span></div><div class="am"><b>₹160</b><div class="st dif">₹10 more</div></div></div>
+      </div>
+      <div style="font-size:12px;color:var(--tm);margin-top:10px;text-align:center">Swipe a row right to log it · left to ignore it</div>
+    </div>
+    <div class="dock">
+      <div class="btn p">Log 2 missing to KIWI · ₹197</div>
+    </div>
+    <div class="nav"><div><span class="ic">🏠</span>Home</div><div><span class="ic">📅</span>Calendar</div><div class="fab">+</div><div><span class="ic">📊</span>Stats</div><div><span class="ic">▦</span>Summary</div></div>
+  </div>
+</section>
+
+<!-- 4 · FIX A ROW -->
+<section id="s4">
+  <div class="cap"><b>4 · Tap a row: fix it on the spot</b>
+    <span>The line from your photo sits on top. Change date, amount or merchant; the match updates as you type.</span></div>
+  <div class="phone">
+    <div class="sb">11:41<i>●●● 58</i></div>
+    <div class="top"><div class="ib">‹</div><div style="flex:1"><div class="ttl">Check statement</div></div></div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><div style="font-size:17px;font-weight:600">Svc Foods 02</div><div class="st dif" style="font-size:13px">Amount differs</div></div>
+      <div class="lbl">From photo 2</div>
+      <div class="src"><div class="hlb"></div><div style="width:30px;height:30px;border-radius:50%;background:#e4e7ef;display:flex;align-items:center;justify-content:center">🍲</div><div style="flex:1"><b>Svc Foods 02 Ind</b><span>food and drinks</span></div><div style="text-align:right"><b>₹160.00</b><span>12 Nov</span></div></div>
+      <div style="display:flex;gap:10px">
+        <div style="flex:1"><div class="lbl">Amount</div><div class="fi f">₹ <b style="font-weight:600">160</b></div></div>
+        <div style="flex:1.25"><div class="lbl">Date</div><div class="fi">12 Nov <span class="chip on" style="padding:4px 10px;margin-left:auto;font-size:12px">2026</span></div></div>
+      </div>
+      <div class="lbl">Merchant</div>
+      <div class="fi">Svc Foods 02 <span style="margin-left:auto;font-size:13px;color:var(--tm)">🍴 Food</span></div>
+      <div class="sug"><b>You logged ₹150 for Svc Foods on 12 Nov</b><span>Statement says ₹160. A tip or a typo? Update your entry to match.</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+        <div class="btn p">Update my entry to ₹160</div>
+        <div style="display:flex;gap:8px"><div class="btn s">Log as new</div><div class="btn s">Ignore row</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · YEAR -->
+<section id="s5">
+  <div class="cap"><b>5 · "Change" year: one tap fixes every row</b>
+    <span>Shown only when the photos print no year. The default is the most recent date that isn't in the future.</span></div>
+  <div class="phone">
+    <div class="sb">11:41<i>●●● 58</i></div>
+    <div class="top"><div class="ib">‹</div><div style="flex:1"><div class="ttl">Check statement</div></div></div>
+    <div class="dim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <div style="font-size:17px;font-weight:600">Which year are these from?</div>
+      <div style="font-size:13px;color:var(--tm);margin-top:4px;line-height:1.45">Your screenshots show "1 Nov" to "13 Nov" but no year.</div>
+      <div class="opt on"><div><b>2026</b><span>1 Nov 2026 → 13 Nov 2026 · most recent</span></div><div class="rad"></div></div>
+      <div class="opt"><div><b>2025</b><span>1 Nov 2025 → 13 Nov 2025</span></div><div class="rad"></div></div>
+      <div class="opt"><div><b>Other year</b><span>Type a year</span></div><div class="rad"></div></div>
+      <div class="lbl" style="margin-top:16px">Remember for this card</div>
+      <div class="opt" style="margin-top:0"><div><b>Always use the latest year</b><span>Don't ask again for KIWI screenshots</span></div><div style="margin-left:auto;width:46px;height:28px;border-radius:999px;background:var(--mt);position:relative;flex:none"><div style="position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff"></div></div></div>
+      <div style="margin-top:18px"><div class="btn p">Use 2026 for all 7 rows</div></div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -354,6 +354,8 @@ function App(){
   // ticked are skipped so re-comparing the same statement never re-writes or re-renders for
   // nothing. toggleStmtChecked is the one deliberate way to clear a wrong tick, from the expense
   // detail sheet.
+  // A small change to one expense from a statement check (fix its amount, date or card).
+  const patchExpense=(id,patch)=>{const L=d.expenses.map(x=>x.id===id?{...x,...patch}:x).sort((a,b)=>b.date-a.date);pst({expenses:L})};
   const markStmtChecked=(ids)=>{const idSet=new Set(ids);let changed=false;const L=d.expenses.map(x=>{if(idSet.has(x.id)&&!x.stmtChecked){changed=true;return{...x,stmtChecked:true}}return x});if(changed)pst({expenses:L})};
   const toggleStmtChecked=(id)=>{const L=d.expenses.map(x=>x.id===id?{...x,stmtChecked:false}:x);pst({expenses:L});sAtx(a=>a&&a.id===id?{...a,stmtChecked:false}:a)};
   const chCbStatus=(id,st)=>{bulkEdit([id],{__cbStatus:st});sAtx(a=>a&&a.id===id?{...a,cashbackStatus:st}:a)};
@@ -648,7 +650,7 @@ function App(){
         v==="newAccount"&&t(NewAcc,{onSave:a=>{aA(a);sV("accounts")},onCancel:()=>sV("accounts")}),
         v==="editAccount"&&eAcc&&t(NewAcc,{onSave:a=>{uA({...eAcc,...a});sEAcc(null);sV("accounts")},onCancel:()=>{sEAcc(null);sV("accounts")},editing:eAcc}),
         v==="rules"&&t(Rules,{data:d,persist:pst,onClose:()=>sV(navFromRef.current)}),
-        v==="cards"&&t(CardsHub,{data:d,onClose:()=>sV("home"),onAdd:()=>sV("newCard"),onPay:aCP,onUpdateCard:uC,onTx:sAtx,onAddExpenses:aEMany,onMarkChecked:markStmtChecked,onEdit:cr=>{cdFromRef.current="cards";sCdId(cr.id);sECa(cr);sV("editCard")},onCashback:()=>{navFromRef.current="cards";sV("cashback")},onSelect:cr=>{cdFromRef.current="cards";sCdId(cr.id);sV("cardDetail")},onFlt:sFlt,onReorder:(newCards)=>pst({cards:newCards})}),
+        v==="cards"&&t(CardsHub,{data:d,onClose:()=>sV("home"),onAdd:()=>sV("newCard"),onPay:aCP,onUpdateCard:uC,onTx:sAtx,onAddExpenses:aEMany,onMarkChecked:markStmtChecked,onPatchExpense:patchExpense,onEdit:cr=>{cdFromRef.current="cards";sCdId(cr.id);sECa(cr);sV("editCard")},onCashback:()=>{navFromRef.current="cards";sV("cashback")},onSelect:cr=>{cdFromRef.current="cards";sCdId(cr.id);sV("cardDetail")},onFlt:sFlt,onReorder:(newCards)=>pst({cards:newCards})}),
         v==="cashback"&&t(CashbackSummary,{data:d,onClose:()=>sV(navFromRef.current&&navFromRef.current!=="cashback"?navFromRef.current:"cards"),onSelectCard:cr=>{cdFromRef.current="cashback";sCdId(cr.id);sV("cardDetail")}}),
         v==="cardDetail"&&cdId&&t(CardDet,{data:d,cardId:cdId,onBulkEdit:bulkEdit,onClose:()=>{const b=cdFromRef.current||"cards";cdFromRef.current="cards";sV(b)},onEdit:()=>{const cr=(d.cards||[]).find(x=>x.id===cdId);sECa(cr);sV("editCard")},onPay:({accountId,amount})=>aCP({cardId:cdId,accountId,amount,date:Date.now()}),onEditPay:(id,patch)=>uCP(id,patch),onDeletePay:(id)=>dCP(id),onDelete:()=>{dC(cdId);sCdId(null);sV("cards")},onTx:sAtx,onAddStmt:aSt,onUpdStmt:uSt,onDelStmt:dSt,onCardReconcile:doCardReconcile,onRevertCardReconcile:doRevertCardReconcile}),
         v==="newCard"&&t(NewCard,{onSave:cr=>{aC(cr);sV("cards")},onCancel:()=>sV("cards")}),
@@ -715,7 +717,7 @@ function App(){
         v==="billScan"&&t(BillScan,{data:d,onAddExpense:aE,onClose:()=>sV("home")}),
         v==="voiceAdd"&&t(VoiceAdd,{data:d,onAddMany:aEMany,onClose:()=>sV(navFromRef.current||"home")}),
         v==="howToUse"&&t(HelpCenter,{onClose:()=>sV(navFromRef.current||"home"),onView:id=>{navFromRef.current="howToUse";sV(id)},onTour:()=>sShowTour(true)}),
-        v==="stmtAnalyze"&&t(StmtAnalyze,{data:d,onClose:()=>{_stmtDraft={};sV(navFromRef.current)},onAddExpenses:aEMany,onViewImports:()=>{navFromRef.current="stmtAnalyze";sV("stmtImports")},onMarkChecked:markStmtChecked}),
+        v==="stmtAnalyze"&&t(StmtAnalyze,{data:d,onClose:()=>{_stmtDraft={};sV(navFromRef.current)},onAddExpenses:aEMany,onViewImports:()=>{navFromRef.current="stmtAnalyze";sV("stmtImports")},onMarkChecked:markStmtChecked,onPatchExpense:patchExpense}),
         v==="stmtImports"&&t(StmtImports,{data:d,onClose:()=>sV(navFromRef.current),onTx:sAtx}),
         v==="aiInsights"&&t(AiInsights,{data:d,onClose:()=>sV(navFromRef.current)}),
         v==="cardPayFix"&&t(CardPayFix,{data:d,onConvert:convertToCardPayment,onIgnore:ignoreCardFix,onClose:()=>sV(navFromRef.current)}),

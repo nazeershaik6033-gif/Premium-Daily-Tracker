@@ -11,6 +11,44 @@ function stmtDate(raw){
   if(m){const mo=STMT_MONTHS[m[1].slice(0,3).toLowerCase()];if(mo!=null){const d=new Date(yy(m[3]),mo,+m[2]);if(d.getMonth()===mo)return d.getTime()}}
   const pd=new Date(s);return isNaN(pd.getTime())?0:pd.getTime();
 }
+// True when a printed date carries its own year: "13 Nov 2026", "13/11/26", "13 Nov 26", "Nov '26".
+function stmtHasYear(txt){
+  const s=String(txt||"");
+  if(/\b(19|20)\d{2}\b/.test(s)||/'\d{2}\b/.test(s))return true;
+  if(/\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2}\b/.test(s))return true;
+  return /\b\d{1,2}(?:st|nd|rd|th)?[\s\-\/.,]*[A-Za-z]{3,9}\.?[\s\-\/.,]+\d{2}\b(?!\s*[:.]\d)/.test(s);
+}
+// Day and month from a date printed without a year ("13 Nov", "Nov 13", "13/11"); null if none.
+function stmtDayMon(txt){
+  const s=String(txt||""),ok=(mo,d)=>mo!=null&&mo>=0&&mo<=11&&d>=1&&d<=31?{mo,day:d}:null;
+  let m=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?[\s\-\/.,]*([A-Za-z]{3,9})\b/);
+  if(m){const r=ok(STMT_MONTHS[m[2].slice(0,3).toLowerCase()],+m[1]);if(r)return r}
+  m=s.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/);
+  if(m){const r=ok(STMT_MONTHS[m[1].slice(0,3).toLowerCase()],+m[2]);if(r)return r}
+  m=s.match(/\b(\d{1,2})[\/.\-](\d{1,2})\b/);
+  if(m){let d=+m[1],mo=+m[2];if(mo>12&&d<=12){const x=d;d=mo;mo=x}return ok(mo-1,d)}
+  return null;
+}
+// The latest date with this day and month that isn't in the future (two days' grace for time zones).
+function stmtLatestYear(mo,day,now){
+  now=now||Date.now();const y=new Date(now).getFullYear();
+  for(const yy of[y,y-1,y-2]){const d=new Date(yy,mo,day);if(d.getMonth()===mo&&d.getTime()<=now+2*864e5)return d.getTime()}
+  return new Date(y-1,mo,day).getTime();
+}
+// A photo row's date. UPI screenshots print "13 Nov" or "Yesterday" with no year, and the AI then
+// guesses one (it read 2026 screenshots as 2023). When the printed text has no year, set it here.
+function stmtRowDate(iso,printed,now){
+  now=now||Date.now();const txt=String(printed==null?"":printed).trim(),ts=stmtDate(iso);
+  const day0=x=>{const d=new Date(x);d.setHours(0,0,0,0);return d.getTime()};
+  if(/\btoday\b/i.test(txt))return{ts:day0(now),noYear:false};
+  if(/\byesterday\b/i.test(txt))return{ts:day0(now-864e5),noYear:false};
+  if(!txt||stmtHasYear(txt))return{ts,noYear:false};
+  const dm=stmtDayMon(txt);
+  if(dm)return{ts:stmtLatestYear(dm.mo,dm.day,now),noYear:true};
+  const wd=txt.match(/\b(sun|mon|tue|wed|thu|fri|sat)(day|sday|nesday|rsday|urday)?\b/i);
+  if(wd){const want=["sun","mon","tue","wed","thu","fri","sat"].indexOf(wd[1].toLowerCase());let d=day0(day0(now)-864e5/2);for(let i=0;i<7&&new Date(d).getDay()!==want;i++)d=day0(d-864e5/2);return{ts:d,noYear:false}}
+  return{ts,noYear:false};
+}
 // First balanced {...} or [...] starting at index i, aware of strings; -1 if it never closes.
 function stmtBalanced(s,i){
   const open=s[i],close=open==="{"?"}":"]";let depth=0,inStr=false,esc=false;
@@ -36,7 +74,7 @@ function stmtAIRows(txt){
   const rows=[];
   for(let i=0;i<s.length;i++){
     if(s[i]!=="{")continue;const e=stmtBalanced(s,i);if(e<0)continue;
-    try{const o2=JSON.parse(fix(s.slice(i,e+1)));if(o2&&typeof o2==="object"&&("amount" in o2)&&("date" in o2||"merchant" in o2)){rows.push(o2);i=e}}catch(_){}
+    try{const o2=JSON.parse(fix(s.slice(i,e+1)));if(o2&&typeof o2==="object"&&("amount" in o2||"a" in o2)&&("date" in o2||"merchant" in o2||"d" in o2||"m" in o2)){rows.push(o2);i=e}}catch(_){}
   }
   return{rows,truncated:rows.length>0};
 }
@@ -68,7 +106,7 @@ function gapWhy(kind,it,ctx){const{expenses=[],cardId,cards=[],accounts=[],free=
  if(sameAmt)return{tag:"DATE DIFFERS",col:"gd",text:"Statement has the same amount on "+_gapDay(sameAmt.date)+". Fix the date or Match it from that line."};
  if(stmtEnd&&it.date>=stmtEnd-3*864e5)return{tag:"NEXT STATEMENT",col:"mt",text:"Logged in the last days of this statement, so it may post on the next one (closing around "+_gapDay(stmtEnd+30*864e5)+"). Nothing to do yet."};
  return{tag:"CHECK",col:"co",text:"Not on this statement. It may be on another card, still pending, or reversed — open it to check."}}
-function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fixedCardId,embedded,onReconcile,reconDone,onTx,onSaveHist,initial}){
+function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,onPatchExpense,fixedCardId,embedded,onReconcile,reconDone,onTx,onSaveHist,initial}){
   const{expenses,currency,accounts}=data;
   const cards=data.cards||[];
   const rupeeMode=currency==="₹";
@@ -83,7 +121,7 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
   useEffect(()=>{if(firstFix.current){firstFix.current=false;return}if(fixedCardId)sCmpCardId(fixedCardId);sLinks({})},[fixedCardId]);
   const[man,sMan]=useState(null);
   const[quick,sQuick]=useState(null);
-  const[photos,sPhotos]=useState([]);const[photoProgress,sPhotoProgress]=useState(null);
+  const[photos,sPhotos]=useState([]);
   const[file,sFile]=useState(()=>initial?{name:(initial.name||"Saved statement")+" · from history"}:(D0?D0.file:null));
   const[parsed,sParsed]=useState(()=>initial&&initial.rows?initial.rows.map(r=>({date:r.d,amount:r.a,merchant:r.m||"Unknown",category:guessCat(r.m||"Unknown")})):(D0?D0.parsed:null));
   const[analyzing,sAnalyzing]=useState(false);
@@ -100,11 +138,11 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
   },[useCustom,fromD,toD,period]);
   const[filter,sFilter]=useState(D0&&D0.filter||"unlogged");
   const[sortDir,sSortDir]=useState(D0&&D0.sortDir||"desc");
-  const[mode,sMode]=useState(D0&&D0.mode||"file");
+  const[mode,sMode]=useState(D0&&D0.mode||"photo");
   const[csvText,sCsvText]=useState(D0&&D0.csvText||"");
-  const[photoPrompt,sPhotoPrompt]=useState("");
+  const[photoPrompt,sPhotoPrompt]=useState("");const[hintOpen,sHintOpen]=useState(false);
   const[note,sNote]=useState(null);
-  const fileRef=useRef(null);const photoRef=useRef(null);
+  const fileRef=useRef(null);const photoRef=useRef(null);const camRef=useRef(null);
   // --- Photo verification -------------------------------------------------
   // OCR and vision models both misread rupee amounts (see stmtFindAmountToken): the ₹ can be read
   // as a stray leading "3", or dropped along with the amount's own first digit. Neither is
@@ -173,7 +211,7 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
       const wb=isText?X.read(await f.text(),{type:"string",raw:true}):X.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
       const rows=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
       const{txns,err,info}=rowsToTxns(rows);if(err){sErr(err);return}
-      sParsed(txns);sFile(f);sNote(info||null);
+      autoFit.current=true;sParsed(txns);sFile(f);sNote(info||null);
     }catch(e2){sErr("Parse error: "+e2.message)}
   };
   const parsePaste=()=>{
@@ -183,51 +221,78 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
       const X=window.XLSX||XLSX;const wb=X.read(txt,{type:"string",raw:true});const ws=wb.Sheets[wb.SheetNames[0]];
       const rows=X.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
       const{txns,err,info}=rowsToTxns(rows);if(err){sErr(err);return}
-      sParsed(txns);sFile({name:`Pasted CSV · ${txns.length} rows`});sNote(info||null);
+      autoFit.current=true;sParsed(txns);sFile({name:`Pasted CSV · ${txns.length} rows`});sNote(info||null);
     }catch(e2){sErr("Parse error: "+e2.message)}
   };
-  const pickPhotos=async(files)=>{const arr=Array.from(files||[]).filter(Boolean);if(!arr.length)return;sErr(null);const tooBig=arr.find(f=>f.size>1.2e7);if(tooBig){sErr(`Each image must be under 12MB — "${tooBig.name||"one photo"}" is too large.`);return}const loaded=[];let loadErr=null;for(const f of arr){try{const{b64}=await normalizePhotoForAI(f);loaded.push({id:uid(),file:f,preview:b64})}catch(e2){loadErr=`Could not read "${f.name||"one photo"}" — ${describeErr(e2)||"try a different photo"}.`}}if(loadErr)sErr(loadErr);sPhotos(p=>[...p,...loaded])};
-  const removePhoto=(id)=>sPhotos(p=>p.filter(x=>x.id!==id));
-  const extractPhoto=async()=>{
-    if(!photos.length){sErr("Pick at least one statement photo first.");return}sErr(null);sResult(null);
-    if(!gAK()){sErr("Add an AI API key in Settings first.");return}
-    sAnalyzing(true);sPhotoProgress(photos.length>1?{done:0,total:photos.length}:null);
-    const sys="You extract transactions from a bank or credit card statement image. Be thorough and accurate.";
-    const all=[];let firstErr=null,truncNote=false;
-    for(let i=0;i<photos.length;i++){
-      const ph=photos[i];
-      try{
-        const{b64}=ph.preview?{b64:ph.preview}:await normalizePhotoForAI(ph.file);
-        const u=[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64.split(",")[1]}},{type:"text",text:(photoPrompt.trim()?photoPrompt.trim()+"\n\n":"")+'Extract ALL spending transactions visible. Respond with ONLY a single JSON object — no markdown fences, no explanation, no apology — in this exact shape: {"transactions":[{"date":"YYYY-MM-DD","amount":N,"merchant":"name","amountText":"exact characters printed for the amount, including any currency symbol"}]}.\nIf the image is blurry, cropped, or you genuinely see no transactions, still return valid JSON with an empty transactions array — never reply with prose alone.\nAmount rules — read these carefully, they are the most common source of error:\n• Never let a currency symbol become a digit. A ₹ sitting flush against the number is NOT a 3.\n• Never drop the amount\'s own leading digit. ₹350.00 is 350.00, not 50.00.\n• Copy every digit exactly as printed; do not round, reformat or infer.\n• amount must be a positive plain number with no symbol, commas or spaces.'}];
-        const r=await cAPI({max_tokens:6000,system:sys,messages:[{role:"user",content:u}]});
-        const txt=r.content?.map(x=>x.text||"").join("")||"";
-        const got=stmtAIRows(txt);
-        if(!got.rows.length){const hint=txt.trim().slice(0,150);throw new Error(hint?`Couldn't find any transactions in the AI's reply: "${hint}${txt.trim().length>150?"…":""}"`:"The AI returned an empty reply.")}
-        if(got.truncated||r.stop_reason==="max_tokens"){truncNote=true}
-        const arr=got.rows;
-        for(const it of arr){
-          const amt=parseFloat(String(it.amount).replace(/[^0-9.]/g,""));if(!amt||isNaN(amt)||amt<=0)continue;
-          const ts=stmtDate(it.date)||0;if(!ts)continue;
-          // Same ₹-as-3 ambiguity as the OCR path: if the printed text carried no currency symbol
-          // and the amount starts with 3, keep the alternate reading so the row can be checked.
-          const raw=String(it.amountText||"");
-          let alt=null,amtFix=null;
-          if(rupeeMode&&!/[₹$€£]|rs\.?|inr/i.test(raw)&&/^-?3\d/.test(String(amt))){
-            const stripped=parseFloat(String(amt).replace(/^3/,""));
-            if(!isNaN(stripped)&&stripped>0){alt=stripped;amtFix="maybe3"}
-          }
-          all.push({date:ts,amount:amt,merchant:String(it.merchant||"Unknown").slice(0,60),photoId:ph.id,rawLine:raw||null,alt,amtFix});
-        }
-      }catch(e2){if(!firstErr)firstErr=`Photo ${i+1}: ${e2.message}`}
-      sPhotoProgress(photos.length>1?{done:i+1,total:photos.length}:null);
+  // --- Photo reading ----------------------------------------------------------
+  // Each photo starts reading the moment it is picked, up to three at once, and its rows join the
+  // list as soon as it finishes. Smaller images and a short reply format keep each read quick.
+  const runRef=useRef({active:0,queue:[],gen:0,gone:new Set()});
+  const autoFit=useRef(false);
+  const setPh=(id,patch)=>sPhotos(p=>p.map(x=>x.id===id?{...x,...patch}:x));
+  const photoBusy=photos.some(p=>p.st==="queued"||p.st==="reading");
+  const readPhoto=async(ph)=>{
+    const now=Date.now(),today=new Date(now).toLocaleDateString("en-CA");
+    const sys="You extract transactions from a bank or credit card statement image, or a payments-app screenshot. Be thorough and accurate.";
+    const ask=(photoPrompt.trim()?photoPrompt.trim()+"\n\n":"")+`Today is ${today}. Extract ALL spending transactions visible. Respond with ONLY one JSON object — no markdown, no explanation — in this exact shape: {"t":[{"d":"YYYY-MM-DD","p":"the date exactly as printed","a":N,"m":"merchant","x":"the amount exactly as printed, with any currency symbol"}]}.\nDates: copy the printed date into p as-is (e.g. "13 Nov", "Yesterday"). If it shows no year, give d the latest such date on or before today.\nIf the image is blurry or shows no transactions, return {"t":[]} — never prose alone.\nAmount rules — the most common source of error:\n• A ₹ flush against the number is NOT a 3.\n• Never drop the amount's own leading digit. ₹350.00 is 350.00, not 50.00.\n• Copy every digit exactly; do not round or infer.\n• a is a positive plain number: no symbol, commas or spaces.`;
+    const u=[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:ph.preview.split(",")[1]}},{type:"text",text:ask}];
+    const r=await cAPI({max_tokens:4096,system:sys,messages:[{role:"user",content:u}]});
+    const txt=r.content?.map(x=>x.text||"").join("")||"";
+    const got=stmtAIRows(txt);
+    if(!got.rows.length&&!/"t"\s*:\s*\[\s*\]/.test(txt)){const hint=txt.trim().slice(0,150);throw new Error(hint?`Couldn't find transactions in the AI's reply: "${hint}${txt.trim().length>150?"…":""}"`:"The AI returned an empty reply.")}
+    const rows=[];
+    for(const it of got.rows){
+      const amt=parseFloat(String(it.a??it.amount).replace(/[^0-9.]/g,""));if(!amt||isNaN(amt)||amt<=0)continue;
+      const{ts,noYear}=stmtRowDate(it.d??it.date,it.p??it.dateText,now);if(!ts)continue;
+      // ₹-as-3: with no currency symbol in the printed text and a leading 3, keep the other reading.
+      const raw=String(it.x??it.amountText??"");let alt=null,amtFix=null;
+      if(rupeeMode&&!/[₹$€£]|rs\.?|inr/i.test(raw)&&/^-?3\d/.test(String(amt))){const s2=parseFloat(String(amt).replace(/^3/,""));if(!isNaN(s2)&&s2>0){alt=s2;amtFix="maybe3"}}
+      const merchant=String(it.m??it.merchant??"Unknown").slice(0,60)||"Unknown";
+      rows.push({date:ts,amount:amt,merchant,category:guessCat(merchant),photoId:ph.id,rawLine:raw||null,alt,amtFix,...(noYear?{noYear:true}:{})});
     }
-    if(!all.length){sErr(firstErr||"No transactions found in the photo(s).");sAnalyzing(false);sPhotoProgress(null);return}
-    all.sort((a,b)=>b.date-a.date);sParsed(all);sFile({name:`${photos.length} photo${photos.length===1?"":"s"} · ${all.length} txns`});
-    sSrcPhotos(photos.map((p,pi)=>({id:p.id,preview:p.preview,label:`Photo #${pi+1}`})));csvSrcRef.current={};
-    if(firstErr)sErr(firstErr+" — other photos were still processed.");
-    if(truncNote)sNote("A long photo was cut off part-way, so some rows at the bottom may be missing. Take a second photo of the lower part and add it.");
-    sAnalyzing(false);sPhotoProgress(null);
+    return{rows,cut:got.truncated||r.stop_reason==="max_tokens"};
   };
+  // Overlapping screenshots repeat rows: drop one that another photo already gave (same day, amount, name).
+  const rowSig=x=>tsToYMD(x.date)+"|"+Number(x.amount).toFixed(2)+"|"+String(x.merchant||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,12);
+  const addRows=(rows,ph)=>sParsed(prev=>{
+    const cur=prev||[],seen=new Map(cur.map(x=>[rowSig(x),x.photoId]));let dup=0;
+    const fresh=rows.filter(x=>{const o2=seen.get(rowSig(x));if(o2&&o2!==ph.id){dup++;return false}return true});
+    if(dup)setPh(ph.id,{dup});
+    return[...cur,...fresh].sort((a,b)=>b.date-a.date);
+  });
+  const pump=()=>{
+    const R=runRef.current;
+    while(R.active<3&&R.queue.length){
+      const ph=R.queue.shift();if(R.gone.has(ph.id))continue;
+      R.active++;const gen=R.gen,t0=Date.now();setPh(ph.id,{st:"reading"});
+      readPhoto(ph).then(({rows,cut})=>{if(gen!==R.gen||R.gone.has(ph.id))return;setPh(ph.id,{st:"done",n:rows.length,ms:Date.now()-t0,cut});addRows(rows,ph)})
+        .catch(e2=>{if(gen!==R.gen||R.gone.has(ph.id))return;setPh(ph.id,{st:"err",err:describeErr?describeErr(e2):(e2&&e2.message)||"Could not read this photo"})})
+        .finally(()=>{if(gen!==R.gen)return;R.active--;pump()});
+    }
+  };
+  const pickPhotos=async(files)=>{
+    const arr=Array.from(files||[]).filter(Boolean);if(!arr.length)return;sErr(null);
+    if(!gAK()){sErr("Add an AI API key in Settings first, or use a CSV / Excel file.");return}
+    const tooBig=arr.find(f=>f.size>2.5e7);if(tooBig){sErr(`"${tooBig.name||"One photo"}" is too large to read.`);return}
+    // First photo of a new check: start a fresh list and fit the compare dates to the statement.
+    if(!photos.length){sParsed([]);sResult(null);sSrcPhotos([]);csvSrcRef.current={};autoFit.current=true}
+    const n0=photos.length;
+    const loaded=await Promise.all(arr.map(async(f,i)=>{try{const{b64}=await normalizePhotoForAI(f,1600,0.82);return{id:uid(),preview:b64,st:"queued",label:`Photo #${n0+i+1}`}}catch(e2){sErr(`Could not open "${f.name||"one photo"}" — ${describeErr(e2)||"try a different photo"}.`);return null}}));
+    const ok=loaded.filter(Boolean);if(!ok.length)return;
+    sPhotos(p=>[...p,...ok]);sSrcPhotos(p=>[...p,...ok.map(x=>({id:x.id,preview:x.preview,label:x.label}))]);
+    runRef.current.queue.push(...ok);pump();
+  };
+  const retryPhoto=(ph)=>{setPh(ph.id,{st:"queued",err:null});runRef.current.queue.push(ph);pump()};
+  const removePhoto=(id)=>{runRef.current.gone.add(id);sPhotos(p=>p.filter(x=>x.id!==id));sSrcPhotos(p=>p.filter(x=>x.id!==id));sParsed(prev=>prev?prev.filter(x=>x.photoId!==id):prev)};
+  const resetPhotos=()=>{const R=runRef.current;R.gen++;R.active=0;R.queue=[];R.gone=new Set();sPhotos([])};
+  // Name the check once every photo is read, for history ("2 photos · 7 txns").
+  useEffect(()=>{if(photos.length&&!photoBusy&&parsed&&parsed.some(x=>x.photoId))sFile({name:`${photos.length} photo${photos.length===1?"":"s"} · ${parsed.length} txns`})},[photoBusy,photos.length,parsed&&parsed.length]);
+  // A new statement is compared over its own dates, not a rolling period from today.
+  useEffect(()=>{if(!autoFit.current||!parsed||!parsed.length)return;let mn=Infinity,mx=-Infinity;for(const x of parsed){if(x.date<mn)mn=x.date;if(x.date>mx)mx=x.date}sFromD(tsToYMD(mn));sToD(tsToYMD(mx));sUseCustom(true)},[parsed]);
+  // Rows whose printed date had no year: move them all by whole years in one go.
+  const noYearRows=useMemo(()=>(parsed||[]).filter(x=>x.noYear),[parsed]);
+  const[yearSht,sYearSht]=useState(false);
+  const shiftYears=(dy)=>{if(!dy)return;autoFit.current=true;sParsed(prev=>(prev||[]).map(x=>{if(!x.noYear)return x;const d=new Date(x.date);d.setFullYear(d.getFullYear()+dy);return{...x,date:d.getTime()}}))};
   const[csvPhotos,sCsvPhotos]=useState([]);
   const[csvPhotoProgress,sCsvPhotoProgress]=useState(null);
   const[csvPhotoBusy,sCsvPhotoBusy]=useState(false);
@@ -330,7 +395,8 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
   useEffect(()=>{_stmtDraft[draftKey]={parsed,file,links,cmpCardId,mode,csvText,useCustom,fromD,toD,period,filter,sortDir}},[parsed,file,links,cmpCardId,mode,csvText,useCustom,fromD,toD,period,filter,sortDir]);
   const saveHistRef=useRef(null);saveHistRef.current=onSaveHist;
   useEffect(()=>{
-    if(!saveHistRef.current||!cmpCardId||!histSig||!parsed||!parsed.length||!recon.length)return;
+    // Wait until every photo is read, so one check makes one history entry.
+    if(photoBusy||!saveHistRef.current||!cmpCardId||!histSig||!parsed||!parsed.length||!recon.length)return;
     const tmr=setTimeout(()=>{
       const aOf=e=>e.splitId?(e.splitTotal??e.amount):(e.amount||0),stmtTot=recon.reduce((a,r)=>a+r.tx.amount,0),extras=recon.extras||[];
       const appTot=logged.reduce((a,r)=>a+aOf(r.match),0)+extras.reduce((a,e)=>a+(e.amount||0),0);
@@ -338,7 +404,7 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
       saveHistRef.current&&saveHistRef.current({id:histSig,cardId:cmpCardId,at:Date.now(),name:(file&&file.name)||"Statement",from:Math.min(...ds2),to:Math.max(...ds2),rows:parsed.slice(0,400).map(x=>({d:x.date,a:x.amount,m:String(x.merchant||"").slice(0,40)})),links,stmtTotal:Math.round(stmtTot*100)/100,appTotal:Math.round(appTot*100)/100,verified:logged.length,missing:recon.length-logged.length,extra:extras.length});
     },700);
     return()=>clearTimeout(tmr);
-  },[histSig,recon,links,cmpCardId]);
+  },[histSig,recon,links,cmpCardId,photoBusy]);
   const unlogged=recon.filter(r=>!r.match);
   // A recon match against an already-logged expense is proof it's in the statement, so tick it
   // the same as a freshly-logged row -- automatic, no extra confirm tap. The write only fires for
@@ -390,7 +456,23 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
   // Rows read from a photo whose amount may be misread (amtFix) and that nobody has checked yet are
   // held back from "Log all" — tap 🔍 Photo on each to confirm, then log it.
   const unsure=r=>!!r.tx.amtFix&&!r.tx.verified;
-  const logAll=()=>{const ok=unlogged.filter(r=>!unsure(r));if(ok.length&&onAddExpenses)onAddExpenses(ok.map(r=>mkExp(r.tx)))};
+  // Unlogged rows that look like an entry you already have (another card, a few days off, a slightly
+  // different amount) "differ": logging them again would count them twice, so they need a look first.
+  const gapOf=useMemo(()=>{const m=new Map();for(const r of recon)if(!r.match&&links[txKey(r.tx)]!=="none")m.set(r,gapWhy("tx",r.tx,gapCtx));return m},[recon,gapCtx,links]);
+  const differs=unlogged.filter(r=>{const g=gapOf.get(r);return!!(g&&g.exp)});
+  const missing=unlogged.filter(r=>!differs.includes(r));
+  const okMissing=missing.filter(r=>!unsure(r));
+  const logAll=()=>{if(okMissing.length&&onAddExpenses)onAddExpenses(okMissing.map(r=>mkExp(r.tx)))};
+  useNavAction(okMissing.length&&!photoBusy&&!verify&&!yearSht?`Log ${okMissing.length} missing`:null,logAll,{icon:Check});
+  // Make a logged entry agree with the statement line, then pair the two.
+  const fixEntry=(g,amt,ts)=>{
+    const e=g.exp,next=patchTx(verify.tx,{amount:amt,date:ts,merchant:(verify.merchant||"").trim()||verify.tx.merchant,verified:true,amtFix:null});
+    let patch={stmtChecked:true};
+    if(g.tag==="AMOUNT DIFFERS")patch.amount=amt;
+    else if(g.tag==="DATE DIFFERS"){const d=new Date(ts),o2=new Date(e.date);d.setHours(o2.getHours(),o2.getMinutes(),0,0);patch.date=d.getTime()}
+    else if(g.tag==="WRONG CARD?"&&cmpCardId)patch={...patch,cardId:cmpCardId,accountId:null};
+    onPatchExpense(e.id,patch);sLinks(l=>({...l,[txKey(next)]:e.id}));sVerify(null);
+  };
   const analyze=async()=>{
     if(!recon.length){sErr("Upload a statement first.");return}
     if(!gAK()){sErr("Add an AI API key in Settings first.");return}
@@ -409,12 +491,76 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
     const ctx=recon.slice(0,80).map(r=>({date:new Date(r.tx.date).toLocaleDateString("en-CA"),amount:r.tx.amount,merchant:r.tx.merchant,logged:!!r.match}));
     return `You are a financial assistant. The user uploaded a statement (currency ${sanitizeForPrompt(currency)}) reconciled against their expense app. ${logged.length} of ${recon.length} transactions are already logged; ${unlogged.length} are not. Transactions: ${JSON.stringify(sanitizeObj(ctx))}. Answer the user's questions concisely and helpfully.`;
   };
-  const shown=filter==="logged"?logged:filter==="unlogged"?unlogged:recon;
+  const shown=filter==="logged"?logged:filter==="unlogged"?missing:filter==="differs"?differs:recon;
   const shownSorted=useMemo(()=>[...shown].sort((a,b)=>sortDir==="asc"?a.tx.date-b.tx.date:b.tx.date-a.tx.date),[shown,sortDir]);
   const removeParsedTx=(tx)=>sParsed(prev=>(prev||[]).filter(x=>x!==tx));
+  // --- Snap & check: photo panel, top card, year strip ---------------------------------------
+  const cmpCard=cmpCardId?cards.find(x=>x.id===cmpCardId)||null:null;
+  const AU=!!c.aurora,hTx=AU?"#FFFFFF":c.tx,hSub=AU?"rgba(255,255,255,.84)":c.tm;
+  const heroBox={borderRadius:22,padding:"18px 18px 16px",marginBottom:12,...(AU?{background:`linear-gradient(135deg,${c.g1} 0%,${c.g2} 55%,${c.g3} 100%)`,boxShadow:"0 14px 34px rgba(106,82,230,.30)"}:{background:c.sfg,border:`1px solid ${c.brs}`})};
+  const hPill=(k,txt)=>t("span",{key:k,style:{display:"inline-flex",alignItems:"center",borderRadius:999,padding:"6px 11px",fontSize:12,fontWeight:500,color:hTx,background:AU?"rgba(255,255,255,.16)":c.sf2},children:txt});
+  const secs=ms=>ms<1e4?(ms/1e3).toFixed(1)+" s":Math.round(ms/1e3)+" s";
+  const phName=ph=>ph.label.replace("Photo #","Photo ");
+  const phLine=ph=>ph.st==="done"?`✓ ${phName(ph)} · ${ph.n} row${ph.n===1?"":"s"} · ${secs(ph.ms)}`:ph.st==="err"?`⚠ ${phName(ph)} couldn't be read`:ph.st==="reading"?`${phName(ph)} reading…`:`${phName(ph)} waiting`;
+  const amtOf=l=>l.reduce((a,x)=>a+(x.tx?x.tx.amount:x.amount),0);
+  const fmD=(ts,yr)=>new Date(ts).toLocaleDateString("en-GB",yr?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"});
+  const spin=t("span",{"aria-hidden":"true",className:"stspin",style:{width:10,height:10,borderRadius:999,border:"2px solid currentColor",borderTopColor:"transparent",display:"inline-block",marginRight:5,verticalAlign:"-1px"}});
+  const hero=(photoBusy||recon.length>0)?o("div",{"data-hero":"stmt",style:heroBox,children:photoBusy?[
+    t("div",{key:"l",style:{fontSize:13,color:hSub},children:parsed&&parsed.length?"Read so far":`Reading ${photos.length} photo${photos.length===1?"":"s"}…`}),
+    t("div",{key:"n",style:{fontSize:34,fontWeight:700,color:hTx,marginTop:2,lineHeight:1.15},children:t(Amt,{v:amtOf(parsed||[]),cu:currency})}),
+    o("div",{key:"p",className:"f",style:{gap:8,marginTop:10,flexWrap:"wrap"},children:photos.map(ph=>hPill(ph.id,phLine(ph)))})
+  ]:[
+    t("div",{key:"l",style:{fontSize:13,color:hSub},children:unlogged.length?"Not logged yet":"Everything is logged"}),
+    t("div",{key:"n",style:{fontSize:34,fontWeight:700,color:hTx,marginTop:2,lineHeight:1.15},children:t(Amt,{v:amtOf(unlogged),cu:currency})}),
+    o("div",{key:"m",className:"f",style:{gap:6,marginTop:14},children:[["logged","Logged",logged.length],["unlogged","Missing",missing.length],["differs","Differs",differs.length]].map(([k,l,v])=>o("button",{key:k,onClick:()=>sFilter(k),"aria-pressed":filter===k,className:"f1 act98 tr",style:{textAlign:"left",background:AU?(filter===k?"rgba(255,255,255,.26)":"rgba(255,255,255,.14)"):(filter===k?c.sf3:c.sf2),border:"none",borderRadius:12,padding:"8px 10px",color:hTx,minWidth:0},children:[t("div",{style:{fontSize:17,fontWeight:700},children:String(v)}),t("div",{style:{fontSize:12,color:hSub},children:l})]}))}),
+    stmtSpan&&t("div",{key:"s",style:{fontSize:12,color:hSub,marginTop:10},children:[spanLabel,cmpCard&&cmpCard.name,file&&file.name&&/photo/.test(file.name)&&photos.some(p=>p.ms)?"read in "+secs(Math.max(...photos.map(p=>p.ms||0))):null].filter(Boolean).join(" · ")})
+  ]}):null;
+  const yrs=noYearRows.length?[...new Set(noYearRows.map(x=>new Date(x.date).getFullYear()))].sort():[];
+  const yearStrip=yrs.length>0&&o("div",{className:"f ia",style:{gap:10,background:(c.gd||c.ac)+"1A",borderRadius:12,padding:"8px 8px 8px 12px",marginBottom:12,fontSize:13,color:c.td},children:[
+    t("span",{key:"i","aria-hidden":"true",children:"📅"}),
+    o("div",{key:"t",className:"f1",style:{lineHeight:1.4},children:["Dates had no year, read as ",t("b",{style:{color:c.tx,fontWeight:600},children:yrs.length>1?yrs[0]+"–"+yrs[yrs.length-1]:String(yrs[0])})]}),
+    t("button",{key:"b",onClick:()=>sYearSht(true),className:"act95 tr",style:{background:"none",border:"none",color:c.ac,fontWeight:600,fontSize:13,padding:"8px 6px",minHeight:44},children:"Change"})]});
+  const badge={position:"absolute",left:5,right:5,bottom:5,borderRadius:999,fontSize:12,fontWeight:600,textAlign:"center",padding:"3px 0",border:"none"};
+  const thumb=ph=>o("div",{key:ph.id,style:{position:"relative",width:74,height:98,borderRadius:12,overflow:"hidden",flex:"none",background:c.sf2},children:[
+    t("img",{src:ph.preview,alt:ph.label,style:{width:"100%",height:"100%",objectFit:"cover",objectPosition:"top",display:"block"}}),
+    t("button",{onClick:()=>removePhoto(ph.id),"aria-label":"Remove "+phName(ph),className:"act90 trt",style:{position:"absolute",top:4,right:4,width:24,height:24,borderRadius:999,background:"rgba(0,0,0,.6)",color:"#fff",border:"none",display:"flex",alignItems:"center",justifyContent:"center",padding:0},children:t(X,{size:12})}),
+    ph.st==="err"?t("button",{onClick:()=>retryPhoto(ph),className:"act95",style:{...badge,background:"#C2333D",color:"#fff"},children:"Retry"})
+    :t("div",{style:{...badge,background:ph.st==="done"?"rgba(6,40,26,.9)":"rgba(16,20,48,.9)",color:ph.st==="done"?"#4ADE94":"#BCD0FF"},children:ph.st==="done"?`✓ ${ph.n} row${ph.n===1?"":"s"}`:ph.st==="reading"?[spin,"Reading"]:"Waiting"})]});
+  const phErrs=photos.filter(p=>p.st==="err"),phCut=photos.filter(p=>p.cut),phDup=photos.reduce((a,p)=>a+(p.dup||0),0);
+  const pickBtn=(label,onClick,primary)=>t("button",{onClick,className:"f1 act98 tr",style:{height:46,borderRadius:999,border:"none",fontSize:14,fontWeight:600,background:primary?(AU?`linear-gradient(135deg,${c.g1} 0%,${c.g2} 55%,${c.g3} 100%)`:c.ac):c.sf2,color:primary?(AU?"#FFFFFF":(c.onAc||"#0a0a0a")):c.tx},children:label});
+  const photoPanel=o("div",{style:{marginBottom:16},children:[
+    photos.length===0?o("div",{key:"d",style:{border:`1.5px dashed ${c.br}`,borderRadius:18,padding:"22px 16px",textAlign:"center",background:c.ac+"0D"},children:[
+      t("div",{style:{fontSize:34},"aria-hidden":"true",children:"📸"}),
+      t("div",{style:{fontSize:17,fontWeight:600,color:c.tx,marginTop:8},children:"Add screenshots or photos"}),
+      t("div",{style:{fontSize:13,color:c.tm,marginTop:4,lineHeight:1.45},children:"UPI app history, card app or a paper statement. Each photo starts reading the moment you pick it."}),
+      o("div",{className:"f",style:{gap:8,marginTop:16},children:[pickBtn("🖼️ Photo library",()=>photoRef.current&&photoRef.current.click(),true),pickBtn("📷 Camera",()=>camRef.current&&camRef.current.click(),false)]})
+    ]}):o("div",{key:"t",className:"f",style:{gap:10,overflowX:"auto",paddingBottom:2},children:[...photos.map(thumb),
+      t("button",{key:"add",onClick:()=>photoRef.current&&photoRef.current.click(),"aria-label":"Add more photos",className:"act95 tr",style:{width:74,height:98,flex:"none",borderRadius:12,background:c.sf2,border:`1.5px dashed ${c.br}`,color:c.ac,fontSize:26},children:"+"})]}),
+    phErrs.map(p=>t("div",{key:"e"+p.id,style:{fontSize:12,color:c.co,marginTop:8,lineHeight:1.4},children:`${phName(p)}: ${p.err}`})),
+    phCut.length>0&&t("div",{key:"cut",style:{fontSize:12,color:c.gd||c.tm,marginTop:8,lineHeight:1.4},children:`${phCut.map(phName).join(", ")} ${phCut.length===1?"was":"were"} cut off part-way, so rows at the bottom may be missing. Add a photo of the lower part.`}),
+    phDup>0&&t("div",{key:"dup",style:{fontSize:12,color:c.tm,marginTop:8},children:`Skipped ${phDup} row${phDup===1?"":"s"} that appeared on two photos.`}),
+    o("div",{key:"h",className:"f ia",style:{gap:8,marginTop:12,flexWrap:"wrap"},children:[
+      t("button",{onClick:()=>sHintOpen(v=>!v),className:"act95 tr",style:{padding:"8px 13px",borderRadius:999,fontSize:13,background:hintOpen||photoPrompt.trim()?c.sf3:c.sf2,color:c.td,border:"none"},children:"✏️ Hint for AI"+(photoPrompt.trim()&&!hintOpen?" · on":"")}),
+      photos.length>0&&!photoBusy&&t("button",{onClick:()=>camRef.current&&camRef.current.click(),className:"act95 tr",style:{padding:"8px 13px",borderRadius:999,fontSize:13,background:c.sf2,color:c.td,border:"none"},children:"📷 Camera"})]}),
+    hintOpen&&t("input",{key:"hi",value:photoPrompt,onChange:e=>sPhotoPrompt(e.target.value),placeholder:"e.g. only debit transactions · used for the next photos",style:{width:"100%",marginTop:8,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:15,outline:"none",boxSizing:"border-box"}}),
+    t("input",{key:"pi",ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:async e=>{const fs2=e.target.files;await pickPhotos(fs2);e.target.value=""}}),
+    t("input",{key:"ci",ref:camRef,type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:async e=>{const fs2=e.target.files;await pickPhotos(fs2);e.target.value=""}})
+  ]});
+  const yearSheet=yearSht&&noYearRows.length>0&&(()=>{
+    const mn=Math.min(...noYearRows.map(x=>x.date)),mx=Math.max(...noYearRows.map(x=>x.date)),y0=new Date(mx).getFullYear();
+    const sh=(ts,dy)=>{const d=new Date(ts);d.setFullYear(d.getFullYear()+dy);return d.getTime()};
+    const opts=[1,0,-1,-2].filter(dy=>sh(mx,dy)<=Date.now()+2*864e5);
+    return t(Sht,{onClose:()=>sYearSht(false),children:o(Fragment,{children:[
+      t("div",{style:{fontSize:17,fontWeight:600,color:c.tx},children:"Which year are these from?"}),
+      t("div",{style:{fontSize:13,color:c.tm,marginTop:4,marginBottom:6,lineHeight:1.45},children:`Your photos show “${fmD(mn)}” to “${fmD(mx)}” but no year. ${noYearRows.length} row${noYearRows.length===1?"":"s"} will move.`}),
+      ...opts.map(dy=>{const on=dy===0;return o("button",{key:dy,onClick:()=>{shiftYears(dy);sYearSht(false)},className:"w100 f ia act98 tr",style:{gap:12,padding:14,marginTop:8,borderRadius:14,textAlign:"left",background:on?c.ac+"1F":c.sf2,border:`${on?2:1}px solid ${on?c.ac:c.brs}`,color:c.tx},children:[
+        o("div",{className:"f1",children:[t("div",{style:{fontSize:15,fontWeight:600},children:String(y0+dy)}),t("div",{style:{fontSize:13,color:c.tm,marginTop:2},children:fmD(sh(mn,dy),1)+(mn===mx?"":" → "+fmD(sh(mx,dy),1))+(on?" · now":"")})]}),
+        on&&t(Check,{size:18,color:c.ac})]})}),
+      t("div",{style:{height:8}})]})});
+  })();
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     embedded?null:t(SH,{title:t("em",{children:"Statement Analyzer"}),onBack:onClose,right:t("button",{onClick:onViewImports,className:"act95 trt",style:{padding:"8px 12px",background:c.sf2,color:c.td,border:`1px solid ${c.brs}`,borderRadius:10,fontSize:12,fontWeight:600,fontFamily:'var(--nf)'},children:"Imports"})}),
-    t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"Bring in your bank or credit card statement — upload a CSV/Excel file, paste CSV text, or snap one or more photos. Each transaction is matched against your logged expenses; log any that are missing, then ask the AI follow-up questions. Rows read from a photo keep that photo attached, so you can tap 🔍 Photo on any of them — logged or not — to check the amount against the original."}),
+    t("div",{style:{fontSize:13,color:c.td,marginBottom:14,lineHeight:1.5},children:"Snap or upload your statement. Every line is matched against what you logged, so you can log what's missing. Tap a row to check it against its photo."}),
     o("div",{className:"f ia",style:{gap:6,marginBottom:14},children:[{id:"file",l:"📄 File"},{id:"paste",l:"📋 Paste CSV"},{id:"photo",l:"📷 Photo"}].map(mm=>t("button",{key:mm.id,onClick:()=>{sMode(mm.id);sErr(null)},className:"act95 tr",style:{flex:1,padding:"9px 0",background:mode===mm.id?c.ac:c.sf2,color:mode===mm.id?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${mode===mm.id?c.ac:c.brs}`,borderRadius:10,fontSize:12,fontFamily:'var(--nf)'},children:mm.l}))}),
     mode==="file"&&o("div",{style:{background:c.sfg,borderRadius:16,border:`2px dashed ${file?c.mt:c.brs}`,padding:20,textAlign:"center",marginBottom:16,cursor:"pointer"},onClick:()=>fileRef.current?.click(),children:[
       t("div",{style:{fontSize:28,marginBottom:8},children:file?"✅":"📄"}),
@@ -454,35 +600,20 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
       t("div",{style:{fontSize:12,color:c.tm,margin:"6px 2px 10px"},children:"Paste rows with a header line — needs a Date column and an Amount column (a Description/Merchant column is optional)."}),
       t("button",{onClick:parsePaste,disabled:!csvText.trim(),className:"w100 act98 tr",style:{padding:"12px 0",background:csvText.trim()?c.ac:c.sf2,color:csvText.trim()?(c.onAc||"#0a0a0a"):c.tm,borderRadius:12,fontWeight:600,fontSize:14,border:"none"},children:"Parse CSV text"})
     ]}),
-    mode==="photo"&&o("div",{style:{marginBottom:16},children:[
-      photos.length>0&&o("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(90px,1fr))",gap:8,marginBottom:12},children:photos.map((ph,i)=>o("div",{key:ph.id,style:{position:"relative",borderRadius:10,overflow:"hidden",border:`1px solid ${c.brs}`,aspectRatio:"1"},children:[
-        t("img",{src:ph.preview,alt:"",style:{width:"100%",height:"100%",objectFit:"cover",display:"block"}}),
-        t("div",{style:{position:"absolute",bottom:0,left:0,right:0,background:"linear-gradient(transparent,rgba(0,0,0,.6))",color:"#fff",fontSize:12,fontFamily:'var(--nf)',padding:"8px 6px 4px",textAlign:"left"},children:"#"+(i+1)}),
-        !analyzing&&t("button",{onClick:()=>removePhoto(ph.id),className:"act90 trt",style:{position:"absolute",top:4,right:4,width:22,height:22,borderRadius:999,background:"rgba(0,0,0,.6)",color:"#fff",border:"none",display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,lineHeight:1,padding:0},children:"×"})
-      ]}))}),
-      o("div",{style:{background:c.sfg,borderRadius:16,border:`2px dashed ${photos.length?c.mt:c.brs}`,padding:photos.length?14:20,textAlign:"center",cursor:analyzing?"default":"pointer",marginBottom:12},onClick:()=>{if(!analyzing)photoRef.current?.click()},children:analyzing&&photoProgress?[
-        t("div",{key:"p",style:{fontSize:13,color:c.tm},children:`Reading statement ${photoProgress.done}/${photoProgress.total}…`})
-      ]:analyzing?[
-        t("div",{key:"r",style:{fontSize:13,color:c.tm},children:"Reading the statement…"})
-      ]:[
-        t("div",{key:"e",style:{fontSize:28,marginBottom:8},children:photos.length?"➕":"📷"}),
-        t("div",{key:"t",style:{fontSize:14,color:c.tx,fontWeight:500},children:photos.length?`Add more photos (${photos.length} added)`:"Tap to snap or upload statement photos"}),
-        t("div",{key:"s",style:{fontSize:12,color:c.tm,marginTop:4},children:photos.length?"Great for multi-page statements — each photo is read in turn":"Choose one or more from gallery or camera"})
-      ]}),
-      t("input",{ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:async e=>{await pickPhotos(e.target.files);e.target.value=""}}),
-      t("input",{value:photoPrompt,onChange:e=>sPhotoPrompt(e.target.value),placeholder:"Optional instructions — e.g. only debit transactions",style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"11px 14px",color:c.tx,fontSize:13,fontFamily:'var(--tf)',outline:"none",boxSizing:"border-box",marginBottom:10}}),
-      t("button",{disabled:!photos.length||analyzing,onClick:extractPhoto,className:"w100 act98 tr f ia jc",style:{gap:8,padding:"14px 0",background:photos.length&&!analyzing?c.ac:c.sf2,color:photos.length&&!analyzing?(c.onAc||"#0a0a0a"):c.tm,borderRadius:12,fontWeight:600,fontSize:15,border:"none"},children:analyzing?(photoProgress?`Reading ${photoProgress.done}/${photoProgress.total}…`:"Reading the statement…"):[t(Send,{key:"i",size:16}),photos.length>1?`Extract from ${photos.length} photos`:"Extract transactions"]})
-    ]}),
+    mode==="photo"&&photoPanel,
+    hero,
+    yearStrip,
+    photoBusy&&!(parsed&&parsed.length)&&o("div",{key:"sk",children:[0,1,2].map(i=>t("div",{key:i,className:"stskel",style:{height:52,borderRadius:12,background:c.sf2,marginBottom:8}}))}),
     parsed&&o("div",{style:{marginBottom:16},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Compare period"}),
       o("div",{className:"f ia",style:{gap:6,flexWrap:"wrap"},children:[
-        ...[1,3,6,12].map(mo=>t("button",{key:mo,onClick:()=>{sUseCustom(false);sPeriod(mo)},className:"act95 tr",style:{padding:"7px 14px",background:!useCustom&&period===mo?c.ac:c.sf2,color:!useCustom&&period===mo?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${!useCustom&&period===mo?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:mo===1?"1 month":mo+" months"})),
-        t("button",{key:"custom",onClick:()=>sUseCustom(true),className:"act95 tr",style:{padding:"7px 14px",background:useCustom?c.ac:c.sf2,color:useCustom?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${useCustom?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:"Custom"})
+        ...[1,3,6,12].map(mo=>t("button",{key:mo,onClick:()=>{autoFit.current=false;sUseCustom(false);sPeriod(mo)},className:"act95 tr",style:{padding:"7px 14px",background:!useCustom&&period===mo?c.ac:c.sf2,color:!useCustom&&period===mo?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${!useCustom&&period===mo?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:mo===1?"1 month":mo+" months"})),
+        t("button",{key:"custom",onClick:()=>{autoFit.current=false;sUseCustom(true)},className:"act95 tr",style:{padding:"7px 14px",background:useCustom?c.ac:c.sf2,color:useCustom?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${useCustom?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:"Custom"})
       ]}),
       useCustom&&o("div",{style:{marginTop:10},children:[
         o("div",{className:"f ia",style:{gap:8},children:[
-          o("label",{style:{flex:1,minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:5},children:"From"}),t("input",{type:"date",value:fromD,max:toD||undefined,onChange:e=>sFromD(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13,fontFamily:'var(--tf)',outline:"none",boxSizing:"border-box",colorScheme:c.dk?"dark":"light"}})]}),
-          o("label",{style:{flex:1,minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:5},children:"TO"}),t("input",{type:"date",value:toD,min:fromD||undefined,onChange:e=>sToD(e.target.value),style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13,fontFamily:'var(--tf)',outline:"none",boxSizing:"border-box",colorScheme:c.dk?"dark":"light"}})]})
+          o("label",{style:{flex:1,minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:5},children:"From"}),t("input",{type:"date",value:fromD,max:toD||undefined,onChange:e=>{autoFit.current=false;sFromD(e.target.value)},style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13,fontFamily:'var(--tf)',outline:"none",boxSizing:"border-box",colorScheme:c.dk?"dark":"light"}})]}),
+          o("label",{style:{flex:1,minWidth:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:5},children:"TO"}),t("input",{type:"date",value:toD,min:fromD||undefined,onChange:e=>{autoFit.current=false;sToD(e.target.value)},style:{width:"100%",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:10,padding:"9px 11px",color:c.tx,fontSize:13,fontFamily:'var(--tf)',outline:"none",boxSizing:"border-box",colorScheme:c.dk?"dark":"light"}})]})
         ]}),
         (!fromD||!toD)&&t("div",{style:{fontSize:12,color:c.tm,marginTop:7},children:"Pick a start and end date to match against that exact range."}),
         fromD&&toD&&new Date(fromD)>new Date(toD)&&t("div",{style:{fontSize:12,color:c.co,marginTop:7},children:"Start date must be on or before the end date."})
@@ -525,19 +656,11 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
           o("div",{className:"f",style:{gap:8,marginTop:8},children:[stat("VERIFIED",String(logged.length),c.mt),stat("NOT LOGGED",String(unlogged.length),unlogged.length?c.co:c.tx),stat(cmpCardId?"NOT ON STMT":"—",cmpCardId?String(extras.length):"pick a card",extras.length?c.gd:c.tx)]}),
           onReconcile&&cmpCardId&&o("div",{className:"f ia jb",style:{marginTop:12,gap:8},children:[t("span",{style:{fontSize:12,color:c.tm,lineHeight:1.4},children:reconDoneNow?"✓ Already marked reconciled for this period.":ok?"Everything lines up.":"You can still mark it reconciled, with the differences noted."}),t("button",{onClick:()=>onReconcile({id:"rc_"+uid(),histId:histSig,cardId:cmpCardId,at:Date.now(),from:Math.min(...recon.map(r=>r.tx.date)),to:Math.max(...recon.map(r=>r.tx.date)),stmtTotal:Math.round(stmtTot*100)/100,appTotal:Math.round(appTot*100)/100,verified:logged.length,missing:unlogged.length,extra:extras.length}),disabled:reconDoneNow,className:"act95 trt",style:{padding:"8px 14px",borderRadius:10,border:"none",background:reconDoneNow?c.sf2:c.ac,color:reconDoneNow?c.tm:(c.onAc||"#0a0a0a"),fontSize:12.5,fontWeight:600,flexShrink:0},children:reconDoneNow?"Reconciled":"Mark reconciled"})]})]})})(),
       o("div",{style:{marginBottom:16},children:t(AiChatBox,{getContext:stmtCtx,label:"Ask about this statement",intro:"Ask anything about these transactions — e.g. \"What's my biggest unlogged expense?\", \"Group the unlogged ones by merchant\", or \"Any subscriptions I forgot?\"",suggestions:["Biggest unlogged?","Group by merchant","Spot subscriptions"]})}),
-      o("div",{className:"g g2",style:{gap:10,marginBottom:14},children:[
-        o("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.mt}40`,padding:"12px 14px"},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,marginBottom:4},children:"Already logged"}),
-          t("div",{style:{fontFamily:"var(--nf)",fontSize:26,fontWeight:400,color:c.mt,lineHeight:1},children:String(logged.length)})
-        ]}),
-        o("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.co}40`,padding:"12px 14px"},children:[
-          t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.co,marginBottom:4},children:"Not logged"}),
-          t("div",{style:{fontFamily:"var(--nf)",fontSize:26,fontWeight:400,color:c.co,lineHeight:1},children:String(unlogged.length)})
-        ]})
-      ]}),
-      unlogged.length>0&&(()=>{const held=unlogged.filter(unsure).length,ok=unlogged.length-held;return o(Fragment,{children:[ok>0&&t("button",{onClick:logAll,className:"w100 act98 tr",style:{padding:"13px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:12,fontWeight:600,fontSize:14,border:"none",marginBottom:held?6:14},children:`Log all ${ok} unlogged expense${ok===1?"":"s"}`}),held>0&&t("div",{style:{fontSize:12,color:c.gd||c.co,marginBottom:14,lineHeight:1.4},children:`${held} row${held===1?"":"s"} with a possibly misread amount ${held===1?"is":"are"} held back. Tap 🔍 Photo on ${held===1?"it":"each"} to check, then log.`})]})})(),
+      missing.length>0&&(()=>{const held=missing.length-okMissing.length,ok=okMissing.length,tot=okMissing.reduce((x,r)=>x+r.tx.amount,0);return o(Fragment,{children:[ok>0&&t("button",{onClick:logAll,className:"w100 act98 tr",style:{padding:"13px 0",background:c.aurora?`linear-gradient(135deg,${c.g1} 0%,${c.g2} 55%,${c.g3} 100%)`:c.ac,color:c.aurora?"#FFFFFF":(c.onAc||"#0a0a0a"),borderRadius:999,fontWeight:600,fontSize:15,border:"none",marginBottom:held?6:14},children:`Log ${ok} missing${cmpCard?" to "+cmpCard.name:""} · ${fm(tot,currency)}`}),
+        held>0&&t("div",{style:{fontSize:12,color:c.gd||c.co,marginBottom:14,lineHeight:1.4},children:`${held} row${held===1?"":"s"} with a possibly misread amount ${held===1?"is":"are"} held back. Tap the row to check it against the photo, then log.`}),
+        differs.length>0&&t("div",{style:{fontSize:12,color:c.tm,marginBottom:14,lineHeight:1.4},children:`${differs.length} row${differs.length===1?" looks":"s look"} like something you already logged, so ${differs.length===1?"it isn't":"they aren't"} included. See Differs.`})]})})(),
       o("div",{className:"f ia jb",style:{gap:6,marginBottom:10},children:[
-        o("div",{className:"f ia",style:{gap:6},children:[{id:"unlogged",l:"Not logged"},{id:"logged",l:"Logged"},{id:"all",l:"All"}].map(f=>t("button",{key:f.id,onClick:()=>sFilter(f.id),className:"act95 tr",style:{padding:"6px 13px",background:filter===f.id?c.ac:c.sf2,color:filter===f.id?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${filter===f.id?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:f.l+(f.id==="unlogged"?` (${unlogged.length})`:f.id==="logged"?` (${logged.length})`:` (${recon.length})`)}))}),
+        o("div",{className:"f ia",style:{gap:6,flexWrap:"wrap"},children:[{id:"unlogged",l:"Missing",n:missing.length},...(differs.length?[{id:"differs",l:"Differs",n:differs.length}]:[]),{id:"logged",l:"Logged",n:logged.length},{id:"all",l:"All",n:recon.length}].map(f=>t("button",{key:f.id,onClick:()=>sFilter(f.id),className:"act95 tr",style:{whiteSpace:"nowrap",padding:"6px 13px",background:filter===f.id?c.ac:c.sf2,color:filter===f.id?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${filter===f.id?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:f.l+" "+f.n}))}),
         t("button",{onClick:()=>sSortDir(d=>d==="desc"?"asc":"desc"),className:"act95 tr f ia jc",style:{gap:4,padding:"6px 11px",flexShrink:0,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)',color:c.td},children:[sortDir==="desc"?"↓":"↑",sortDir==="desc"?"Newest":"Oldest"]})
       ]}),
       srcPhotos.length>0&&flagged.length>0&&o("div",{style:{background:c.co+"14",border:`1px solid ${c.co}40`,borderRadius:12,padding:"11px 14px",marginBottom:12},children:[
@@ -548,8 +671,8 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
         const ph=photoFor(r.tx);const susp=!!r.tx.amtFix&&!r.tx.verified;
         return o("div",{key:i,style:{background:c.sfg,borderRadius:12,border:`1px solid ${susp?c.gd||c.co:r.match?c.brs:c.co+"40"}`,padding:"12px 14px"},children:[
         o("div",{className:"f ia jb",style:{gap:8},children:[
-          o("div",{className:"f1 minw0",children:[
-            o("div",{className:"f ia minw0",style:{gap:6},children:[t("div",{className:"tru minw0",style:{fontSize:14,color:c.tx,fontWeight:500},children:r.tx.merchant||"Unknown"}),r.match&&r.match.stmtChecked&&t(StmtTick,{key:"vt",size:12})]}),
+          o("div",{className:"f1 minw0",role:"button",tabIndex:0,onClick:()=>openVerify(r),style:{cursor:"pointer"},children:[
+            o("div",{className:"f ia minw0",style:{gap:6},children:[t("div",{className:"tru minw0",style:{fontSize:15,color:c.tx,fontWeight:500},children:r.tx.merchant||"Unknown"}),r.match&&r.match.stmtChecked&&t(StmtTick,{key:"vt",size:12})]}),
             t("div",{style:{fontSize:12,color:c.tm,marginTop:3},children:new Date(r.tx.date).toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"})}),
             !r.match&&t("div",{style:{fontSize:12,color:c.td,marginTop:3,fontFamily:'var(--nf)'},children:co(r.tx.category||guessCat(r.tx.merchant)).emoji+" "+co(r.tx.category||guessCat(r.tx.merchant)).label}),
             !r.match&&links[txKey(r.tx)]!=="none"&&gapLine(gapWhy("tx",r.tx,gapCtx)),
@@ -579,12 +702,13 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
           t("div",{style:{display:"flex",flexDirection:"column",gap:8},children:(result.observations||[]).map((obs,i)=>o("div",{key:i,style:{background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,padding:"12px 14px",fontSize:13,color:c.tx,lineHeight:1.5},children:[t("span",{style:{color:c.ac,marginRight:8},children:"→"}),obs]}))})
         ]})
       ]}),
-      t("button",{onClick:()=>{sResult(null);sParsed(null);sFile(null);sPhotos([]);sPhotoProgress(null);sSrcPhotos([]);sVerify(null);sCsvPhotos([]);csvSrcRef.current={}},className:"w100 act98 tr",style:{padding:"12px 0",background:c.sf2,color:c.td,borderRadius:12,border:`1px solid ${c.brs}`,fontSize:13,marginTop:10},children:"Upload another statement"})
+      t("button",{onClick:()=>{sResult(null);sParsed(null);sFile(null);resetPhotos();sSrcPhotos([]);sVerify(null);sCsvPhotos([]);csvSrcRef.current={}},className:"w100 act98 tr",style:{padding:"12px 0",background:c.sf2,color:c.td,borderRadius:12,border:`1px solid ${c.brs}`,fontSize:13,marginTop:10},children:"Upload another statement"})
     ]}),
     recon.length>0&&cmpCardId&&(recon.extras||[]).length>0&&o("div",{key:"ex",style:{marginBottom:18},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.gd,marginBottom:4},children:"In your app, not on the statement · "+recon.extras.length}),
       t("div",{style:{fontSize:12,color:c.tm,marginBottom:8,lineHeight:1.4},children:"Logged on this card inside the statement's dates, but no statement line matched. A wrong amount or date, a duplicate, or a spend from another cycle."}),
       t("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,padding:"2px 14px"},children:recon.extras.map((e,i)=>o("div",{key:e.id,style:{padding:"11px 0",borderTop:i?`1px solid ${c.brs}`:"none"},children:[o("button",{onClick:()=>onTx&&onTx(e),className:"w100 f ia jb act98 trt",style:{padding:0,background:"transparent",border:"none",color:"inherit",textAlign:"left",gap:10},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:co(e.category).emoji+" "+(e.merchant||e.payee||co(e.category).label)}),t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:new Date(e.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.tx},children:fm(e.amount,currency)})]}),gapLine(gapWhy("ex",e,gapCtx))]}))})]}),
+    yearSheet,
     pick&&t(Sht,{onClose:()=>sPick(null),children:o(Fragment,{children:[
       t("div",{style:{fontFamily:c.hf,fontSize:22,color:c.tx},children:"Match to a logged expense"}),
       t("div",{style:{fontSize:12.5,color:c.td,margin:"4px 0 12px"},children:(pick.merchant||"Statement line")+" · "+fm(pick.amount,currency)+" · "+new Date(pick.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}),
@@ -669,6 +793,17 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
           o("div",{children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Amount"}),o("div",{className:"f ia",style:{gap:6,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"11px 12px"},children:[t("span",{style:{color:c.td,fontFamily:'var(--nf)',fontSize:15},children:currency}),t("input",{type:"text",inputMode:"decimal",value:verify.amount,onChange:e=>sVerify(x=>({...x,amount:e.target.value.replace(/[^\d.]/g,"")})),style:{flex:1,minWidth:0,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:15,fontFamily:'var(--nf)'}})]})]}),
           o("div",{children:[t("label",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,display:"block",marginBottom:6},children:"Date"}),t("input",{type:"date",value:verify.date,onChange:e=>sVerify(x=>({...x,date:e.target.value})),style:{width:"100%",boxSizing:"border-box",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"11px 12px",color:c.tx,fontSize:13,outline:"none",fontFamily:'var(--tf)',colorScheme:c.dk?"dark":"light"}})]})
         ]}),
+        // Looks like an entry you already have: offer to make that entry agree with the statement.
+        !verify.match&&(()=>{const r0=recon.find(r=>r.tx===verify.tx),g=r0&&gapOf.get(r0);if(!g||!g.exp)return null;
+          const e=g.exp,a2=amt>0?amt:verify.tx.amount,d0=verify.date?parseAIDate(verify.date):null,ts=d0&&!isNaN(d0.getTime())?d0.getTime():verify.tx.date;
+          const can=onPatchExpense&&!e.splitId&&(g.tag!=="WRONG CARD?"||cmpCardId);
+          const lbl=g.tag==="AMOUNT DIFFERS"?`Update my entry to ${fm(a2,currency)}`:g.tag==="DATE DIFFERS"?`Move my entry to ${fmD(ts)}`:`Move my entry to ${cmpCard?cmpCard.name:"this card"}`;
+          return o("div",{style:{background:(c.gd||c.co)+"1A",border:`1px solid ${(c.gd||c.co)}55`,borderRadius:14,padding:"12px 14px",marginBottom:14},children:[
+            t("div",{style:{fontSize:13,fontWeight:600,color:c.tx},children:g.tag.charAt(0)+g.tag.slice(1).toLowerCase().replace("?","")}),
+            t("div",{style:{fontSize:13,color:c.td,marginTop:4,lineHeight:1.45},children:g.text}),
+            o("div",{className:"f",style:{gap:8,marginTop:10,flexWrap:"wrap"},children:[
+              can&&t("button",{onClick:()=>fixEntry(g,a2,ts),className:"act98 tr",style:{padding:"10px 14px",borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:AU?`linear-gradient(135deg,${c.g1} 0%,${c.g2} 55%,${c.g3} 100%)`:c.ac,color:AU?"#FFFFFF":(c.onAc||"#0a0a0a")},children:lbl}),
+              onTx&&t("button",{onClick:()=>onTx(e),className:"act98 tr",style:{padding:"10px 14px",borderRadius:999,border:`1px solid ${c.brs}`,fontSize:13,fontWeight:500,background:c.sf2,color:c.td},children:"Open my entry"})]})]})})(),
         verify.match&&o("div",{style:{background:c.mt+"14",border:`1px solid ${c.mt}40`,borderRadius:12,padding:"10px 13px",marginBottom:14},children:[
           t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,marginBottom:4},children:"Matched logged expense"}),
           t("div",{style:{fontSize:12.5,color:c.tx},children:(verify.match.merchant||verify.match.note||co(verify.match.category).label)+" · "+fm(verify.match.amount,verify.match.currency||currency)}),
@@ -679,7 +814,8 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,fix
           t("button",{onClick:()=>sVerify(null),className:"f1 act98 tr",style:{padding:"13px 0",background:c.sf2,color:c.td,border:`1px solid ${c.brs}`,borderRadius:12,fontSize:14,fontWeight:500},children:"Cancel"}),
           t("button",{disabled:!(amt>0),onClick:()=>saveVerify(false),className:"f1 act98 tr",style:{padding:"13px 0",background:amt>0?c.ac:c.sf2,color:amt>0?(c.onAc||"#0a0a0a"):c.tm,border:"none",borderRadius:12,fontSize:14,fontWeight:600},children:"Mark checked"})
         ]}),
-        !verify.match&&t("button",{disabled:!(amt>0),onClick:()=>saveVerify(true),className:"w100 act98 tr",style:{marginTop:10,padding:"13px 0",background:"transparent",color:amt>0?c.mt:c.tm,border:`1px solid ${amt>0?c.mt:c.brs}`,borderRadius:12,fontSize:14,fontWeight:600},children:amt>0?`Mark checked & log ${fm(amt,currency)}`:"Enter an amount"})
+        !verify.match&&t("button",{disabled:!(amt>0),onClick:()=>saveVerify(true),className:"w100 act98 tr",style:{marginTop:10,padding:"13px 0",background:"transparent",color:amt>0?c.mt:c.tm,border:`1px solid ${amt>0?c.mt:c.brs}`,borderRadius:12,fontSize:14,fontWeight:600},children:amt>0?`Mark checked & log ${fm(amt,currency)}`:"Enter an amount"}),
+        t("button",{onClick:()=>{removeParsedTx(verify.tx);sVerify(null)},className:"w100 act98 tr",style:{marginTop:10,padding:"12px 0",background:"transparent",color:c.co,border:"none",fontSize:14,fontWeight:500},children:"Remove this row from the check"})
       ]})});
     })()
   ]})

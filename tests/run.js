@@ -197,6 +197,17 @@ test('statement gap reasons', async () => {
   assert.deepEqual(r, ['BANK FEE', 'WRONG CARD?', 'DATE DIFFERS', 'AMOUNT DIFFERS', 'NOT LOGGED', 'DUPLICATE?', 'NEXT STATEMENT', 'AMOUNT DIFFERS']);
 });
 
+test('statement photos: a date printed without a year gets the latest past year, not the AI guess', async () => {
+  const p = await newPage();
+  const r = await p.evaluate(() => {
+    const now = new Date(2026, 11, 16, 23, 41).getTime(), jan = new Date(2027, 0, 5).getTime();
+    const f = (iso, txt, n) => { const x = stmtRowDate(iso, txt, n || now); return tsToYMD(x.ts) + (x.noYear ? '*' : ''); };
+    return [f('2023-11-13', '13 Nov'), f('2023-11-13', 'Nov 13'), f('2023-12-20', '20 Dec'), f('2026-11-13', '13 Nov 2026'),
+      f('2024-11-13', '13/11/24'), f('', 'Yesterday'), f('2023-11-13', '13 Nov, 10:42 am'), f('2023-12-28', '28 Dec', jan), f('2026-11-13', '')];
+  });
+  assert.deepEqual(r, ['2026-11-13*', '2026-11-13*', '2025-12-20*', '2026-11-13', '2024-11-13', '2026-12-15', '2026-11-13*', '2026-12-28*', '2026-11-13']);
+});
+
 test('review marks: new AI entries need a look, edits and photo checks clear it', async () => {
   const p = await newPage();
   const r = await p.evaluate(() => {
@@ -227,14 +238,18 @@ test('pasted statement CSV: matching, reasons, Log all and the Review card', asy
   await p.locator('button:has-text("HDFC Regalia")').first().click();
   await p.waitForTimeout(800);
   const text = await p.locator('#root').innerText();
-  for (const tag of ['BANK FEE', 'WRONG CARD?', 'NOT LOGGED']) assert.ok(text.includes(tag), 'shows ' + tag);
-  await p.locator('button:has-text("Log all")').click();
+  for (const tag of ['BANK FEE', 'NOT LOGGED']) assert.ok(text.includes(tag), 'shows ' + tag);
+  // Croma is already logged on another card: it waits under Differs, not in "Log missing".
+  assert.ok(!text.includes('WRONG CARD?'), 'a line logged on another card is not under Missing');
+  await p.locator('button:has-text("Differs 1")').click();
+  assert.ok((await p.locator('#root').innerText()).includes('WRONG CARD?'), 'shows WRONG CARD? under Differs');
+  await p.locator('button:has-text("missing to HDFC Regalia")').first().click();
   await p.waitForTimeout(800);
   const logged = (await stored(p)).expenses.filter(e => e.source === 'statement');
-  assert.equal(logged.length, 3, 'three unmatched lines logged');
+  assert.equal(logged.length, 2, 'the two lines with no likely entry are logged');
   assert.ok(logged.every(e => e.rv === 0), 'statement entries need a look');
   await p.goto(base); await mounted(p);
-  assert.match(await p.locator('text=/entries need a look/').innerText(), /^3 entries need a look/);
+  assert.match(await p.locator('text=/entries need a look/').innerText(), /^2 entries need a look/);
   assert.deepEqual(p.errors, []);
 });
 

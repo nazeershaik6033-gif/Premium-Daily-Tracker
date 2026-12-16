@@ -45,6 +45,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{m
 .scrimin{animation:scrimin 300ms var(--ez) both}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(255,77,99,.45)}70%{box-shadow:0 0 0 26px rgba(255,77,99,0)}100%{box-shadow:0 0 0 0 rgba(255,77,99,0)}}
 .vpulse{animation:vpulse 1.5s ease-out infinite}
+/* Statement photo check: reading spinner and placeholder rows */
+@keyframes stspin{to{transform:rotate(360deg)}}
+.stspin{animation:stspin .9s linear infinite}
+@keyframes stglow{0%,100%{opacity:.45}50%{opacity:.85}}
+.stskel{animation:stglow 1.2s ease-in-out infinite}
 @keyframes slin{from{transform:translateX(-100%)}to{transform:translateX(0)}}
 .slid{animation:slin 280ms cubic-bezier(.2,.9,.2,1)}
 .act90:active{transform:scale(.9)}
