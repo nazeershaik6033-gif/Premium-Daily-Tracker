@@ -186,7 +186,7 @@ function WealthTracker({data,onClose,onView,persist}){
     ]})};
   return o("div",{style:{padding:`8px ${GUT}px 120px`},children:[
     o("div",{className:"f ia jb",style:{marginBottom:6},children:[t(BB,{onClick:onClose}),t("div",{style:{fontFamily:c.hf,fontSize:24},children:t("em",{children:"Wealth Tracker"})}),t("div",{style:{width:38}})]}),
-    o("div",{className:"f",style:{gap:10,padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginTop:10},children:[giStat("Assets",giM(Math.round(W.assets),cur),c.mt),giStat("Liabilities",giM(Math.round(W.liab),cur),W.liab?c.co:null),giStat("Net",zjSign(Math.round(W.net),cur),zjCol(W.net))]}),
+    o("div",{"data-hero":"wealth",className:"f"+(c.aurora?" au-hero":""),style:{gap:10,padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,marginTop:10},children:[giStat("Assets",giM(Math.round(W.assets),cur),c.mt),giStat("Liabilities",giM(Math.round(W.liab),cur),W.liab?c.co:null),giStat("Net",zjSign(Math.round(W.net),cur),zjCol(W.net))]}),
     o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,marginTop:12},children:[tabBtn("assets","Assets"),tabBtn("liab","Liabilities"),tabBtn("stats","Stats")]}),
     tab==="assets"&&o(Fragment,{children:[t(ZerodhaCard,{data,onView}),t(ReinvestCard,{data,onView}),
       W.dups>0&&t("div",{style:{fontSize:12,color:c.tm,margin:"10px 4px 0",lineHeight:1.45},children:`${W.dups} reinvestment${W.dups===1?" is":"s are"} also in Zerodha Portfolio, so ${W.dups===1?"it is":"they are"} counted once (in Zerodha). See Reinvestments to change that.`})]}),
