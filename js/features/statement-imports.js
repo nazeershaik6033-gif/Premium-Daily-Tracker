@@ -58,7 +58,7 @@ function StmtImports({data,onClose,onTx}){
   };
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"Statement Imports"}),onBack:onClose}),
-    items.length===0?t(ES,{title:t("em",{children:"no imports yet"}),subtitle:"Transactions you log from the Statement Analyzer appear here — tagged STMT — so you can review them even when they're backdated to an earlier month."}):o(Fragment,{children:[
+    items.length===0?t(ES,{title:t("em",{children:"No imports yet"}),subtitle:"Transactions you log from the Statement Analyzer appear here — tagged STMT — so you can review them even when they're backdated to an earlier month."}):o(Fragment,{children:[
       o("div",{style:{background:`linear-gradient(135deg,${c.ac}1f 0%,${c.sfg} 60%)`,borderRadius:18,border:`1px solid ${c.brs}`,padding:18,marginBottom:14},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:hasFilters?"Filtered total":"Imported expenses"}),
         t("div",{style:{fontFamily:"var(--nf)",fontSize:32,fontWeight:300,marginTop:4,color:c.tx,letterSpacing:-1,lineHeight:1},children:fm(total,currency)}),

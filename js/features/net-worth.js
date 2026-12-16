@@ -77,10 +77,10 @@ function NetWorth({data,persist,onClose}){
       t(SH,{title:t("em",{children:edit._isNew?"New Snapshot":"Edit Snapshot"}),onBack:()=>sEdit(null)}),
       o("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,padding:18},children:[
         t("div",{style:{...lblSty,marginBottom:8},children:"Quarter"}),
-        t("select",{value:edit.qKey,onChange:ev=>sEdit(e=>({...e,qKey:ev.target.value})),style:{width:"100%",boxSizing:"border-box",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:11,padding:"11px",color:c.tx,fontSize:13,outline:"none",fontFamily:"var(--tf)",colorScheme:"dark"},children:qOpts.map(k=>t("option",{key:k,value:k,children:nwQLabel(k)+" ("+nwQMonths(k)+")"+(logged.has(k)&&k!==edit.qKey?" · already logged":"")}))}),
+        t("select",{value:edit.qKey,onChange:ev=>sEdit(e=>({...e,qKey:ev.target.value})),style:{width:"100%",boxSizing:"border-box",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:11,padding:"11px",color:c.tx,fontSize:13,outline:"none",fontFamily:"var(--tf)",colorScheme:c.dk?"dark":"light"},children:qOpts.map(k=>t("option",{key:k,value:k,children:nwQLabel(k)+" ("+nwQMonths(k)+")"+(logged.has(k)&&k!==edit.qKey?" · already logged":"")}))}),
         logged.has(edit.qKey)&&edit._isNew&&t("div",{style:{fontSize:12,color:"#d97706",marginTop:8,lineHeight:1.4},children:"⚠ This quarter already has a snapshot — saving will replace it."}),
         t("div",{style:{...lblSty,margin:"14px 0 8px"},children:"As of date"}),
-        t("input",{type:"date",value:new Date(edit.date||Date.now()).toISOString().slice(0,10),onChange:ev=>{const v=ev.target.value;if(v)sEdit(e=>({...e,date:parseAIDate(v).getTime()}))},style:{width:"100%",boxSizing:"border-box",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:11,padding:"11px",color:c.tx,fontSize:13,outline:"none",fontFamily:'var(--nf)',colorScheme:"dark"}}),
+        t("input",{type:"date",value:new Date(edit.date||Date.now()).toISOString().slice(0,10),onChange:ev=>{const v=ev.target.value;if(v)sEdit(e=>({...e,date:parseAIDate(v).getTime()}))},style:{width:"100%",boxSizing:"border-box",background:c.sf,border:`1px solid ${c.brs}`,borderRadius:11,padding:"11px",color:c.tx,fontSize:13,outline:"none",fontFamily:'var(--nf)',colorScheme:c.dk?"dark":"light"}}),
       ]}),
       o("div",{style:{...cardSty,background:total<0?c.co+"12":c.gd+"10",border:`1px solid ${total<0?c.co+"35":c.gd+"35"}`},children:[
         t("div",{style:{...lblSty,textAlign:"center"},children:"Snapshot net worth"}),

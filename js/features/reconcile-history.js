@@ -21,7 +21,7 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
   const log=[...(data.openingBalances||[])].sort((a,b)=>b.date-a.date);
   const startEdit=(ob)=>{sEditId(ob.id);sEAmt(String(ob.amount));sEDate(tsToIso(ob.date))};
   const saveEdit=()=>{const amt=parseFloat(eAmt);if(isNaN(amt)||!eDate)return;onEditEntry&&onEditEntry(editId,{amount:amt,date:isoToTs(eDate)});sEditId(null)};
-  const dateInpSty={width:"100%",boxSizing:"border-box",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:15,fontFamily:'var(--nf)',outline:"none",colorScheme:"dark"};
+  const dateInpSty={width:"100%",boxSizing:"border-box",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:15,fontFamily:'var(--nf)',outline:"none",colorScheme:c.dk?"dark":"light"};
   const row=(a)=>{
     const curBal=ab(a,data.expenses,data.openingBalances);
     return o("div",{key:a.id,style:{marginBottom:14},children:[

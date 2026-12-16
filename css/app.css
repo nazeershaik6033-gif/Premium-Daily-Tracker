@@ -253,6 +253,8 @@ body[data-theme^="aurora"] .neu-pit{box-shadow:none}
 body[data-theme^="aurora"] .neu-press:active{box-shadow:none;transform:scale(.97)}
 body[data-theme^="aurora"] .neu-flat{background:linear-gradient(135deg,#4F66E8 0%,#6A52E6 60%,#A84AD2 100%)!important;box-shadow:0 8px 22px rgba(106,82,230,.35)}
 body[data-theme^="aurora"] input,body[data-theme^="aurora"] select,body[data-theme^="aurora"] textarea{border-radius:12px}
+body[data-theme^="aurora"] em{font-style:normal;font-weight:700;letter-spacing:-.01em}
+.amt-hero input::placeholder{color:rgba(255,255,255,.55)}
 @media (prefers-reduced-transparency:reduce){.nb::before{-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* === REDUCED MOTION === honour the OS setting rather than ignoring it */
