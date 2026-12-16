@@ -66,7 +66,7 @@ function Breakdown({data,persist,onClose,onTx}){const{expenses,currency,monthSta
       ]}),
     ]}),
     o("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,padding:18,marginBottom:16},children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:12},children:"NEEDS vs WANTS · THIS MONTH"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:12},children:"Needs vs wants · this month"}),
       spent<=0?t("div",{style:{fontSize:12,color:c.tm},children:"No expenses logged yet this month."}):o(Fragment,{children:[
         t("div",{style:{display:"flex",height:12,borderRadius:999,overflow:"hidden",background:c.sf2,marginBottom:10},children:[t("div",{style:{width:(needs/spent*100)+"%",background:NW_META.need.color}}),t("div",{style:{width:(wants/spent*100)+"%",background:NW_META.want.color}})]}),
         o("div",{className:"f jb",children:[
