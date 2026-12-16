@@ -8,7 +8,7 @@ function CalculatorsScreen({data,persist,onView}){
   return o("div",{style:{padding:`8px ${GUT}px 100px`},children:[
     o("div",{style:{marginTop:12,marginBottom:4},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Calculators"}),
-      o("div",{style:{fontFamily:c.hf,fontWeight:700,fontSize:30,lineHeight:1.1,marginTop:2},children:["do the ",t("span",{style:{color:c.ac},children:"math"})]}),
+      o("div",{style:{fontFamily:c.hf,fontWeight:700,fontSize:30,lineHeight:1.1,marginTop:2},children:["Do the ",t("span",{style:{color:c.ac},children:"math"})]}),
       t("div",{style:{fontSize:12.5,color:c.tm,marginTop:6,lineHeight:1.5},children:"Every calculator you add lives here."})
     ]}),
     o("div",{className:"f ia jb",style:{margin:"8px 0 0"},children:[t("span",{style:{fontSize:12,color:c.tm},children:edit?"Use the arrows to move a calculator":""}),t("button",{onClick:()=>sEdit(v=>!v),className:"act95 trt",style:{background:"transparent",border:`1px solid ${c.brs}`,borderRadius:10,padding:"6px 12px",fontSize:12,color:edit?c.ac:c.td},children:edit?"Done":"⇅ Reorder"})]}),

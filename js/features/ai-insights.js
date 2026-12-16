@@ -62,7 +62,7 @@ function AiInsights({data,onClose}){
   const coachPrompt=()=>`You are my personal finance coach. Here is my month's finance snapshot as JSON: ${JSON.stringify(stats)}. Grade my month (A-F), list 2-3 wins, 2-3 leaks with numbers, and 3 concrete actions I should take.`;
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"AI Insights"}),onBack:onClose}),
-    t("div",{style:{fontSize:13,color:c.td,marginBottom:20,lineHeight:1.5},children:"AI-powered analysis of your spending patterns, trends, and savings opportunities."}),
+    c.aurora?t(AiHero,{title:"Your money, explained",sub:"AI-powered analysis of your spending patterns, trends, and savings opportunities."}):t("div",{style:{fontSize:13,color:c.td,marginBottom:20,lineHeight:1.5},children:"AI-powered analysis of your spending patterns, trends, and savings opportunities."}),
     o("div",{style:{marginBottom:20},children:[
       o("div",{className:"f ia jb",style:{marginBottom:8},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Month report card"}),o("div",{className:"f ia",style:{gap:6},children:[0,1].map(mIdx=>t("button",{key:mIdx,onClick:()=>sCoachMonth(mIdx),className:"act95 tr",style:{padding:"5px 11px",background:coachMonth===mIdx?c.ac:c.sf2,color:coachMonth===mIdx?(c.onAc||"#0a0a0a"):c.td,border:`1px solid ${coachMonth===mIdx?c.ac:c.brs}`,borderRadius:999,fontSize:12,fontFamily:'var(--nf)'},children:mIdx===0?"This month":"Last month"}))})]}),
       o("div",{style:{background:c.sfg,borderRadius:16,border:`1px solid ${c.brs}`,padding:16,marginBottom:10},children:[
@@ -155,7 +155,7 @@ function buildFullFinanceCtx(d){
 function MoneyChat({data,onClose}){
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"Ask Your Money"}),onBack:onClose}),
-    t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"This assistant sees your whole picture — accounts, cards, bills, budgets, goals, loans, lending diary and investments — and answers with your real numbers."}),
+    c.aurora?t(AiHero,{title:"Ask your money anything",sub:"This assistant sees your whole picture — accounts, cards, bills, budgets, goals, loans, lending diary and investments — and answers with your real numbers."}):t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"This assistant sees your whole picture — accounts, cards, bills, budgets, goals, loans, lending diary and investments — and answers with your real numbers."}),
     t(AiChatBox,{getContext:()=>buildFullFinanceCtx(data),maxTok:1500,label:"Ask anything",intro:"Try: \"Can I afford a ₹80,000 trip next month?\", \"When's my next big bill and will my balance cover it?\", \"Who owes me money?\", \"Food spend vs last month?\"",suggestions:["Can I afford a ₹80,000 trip?","When's my next big bill?","Who owes me money?","Food vs last month?"]}),
     !gAK()&&t("button",{onClick:()=>openInClaude(buildFullFinanceCtx(data)+"\n\nBe my finance assistant for this conversation."),className:"w100 act98 tr",style:{marginTop:14,padding:"12px 0",background:c.sf3,color:c.tx,borderRadius:12,fontWeight:600,fontSize:13,border:`1px solid ${c.brs}`},children:"💬 No API key? Ask in Claude instead"})
   ]})

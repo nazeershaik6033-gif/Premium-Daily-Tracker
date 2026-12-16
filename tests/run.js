@@ -1078,6 +1078,20 @@ test('Aurora Add: amount hero with working calculator keys; Expense/Income switc
   assert.deepEqual(p.errors, []);
 });
 
+test('Aurora Stats and AI: spending hero with forecast; orb greeting on the AI screens', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('stats')); await p.waitForTimeout(500);
+  const hero = p.locator('[data-hero="stats"]');
+  assert.equal(await hero.count(), 1, 'stats hero');
+  assert.match(await hero.innerText(), /Spent this month[\s\S]*Forecast ₹[\s\S]*of the month gone/);
+  assert.match(await p.locator('#stsec-insights').innerText(), /No-spend streak/i, 'insights card keeps its stats');
+  for (const v of ['chat', 'moneyChat', 'aiInsights']) {
+    await p.evaluate(v => window.__etpGo(v), v); await p.waitForTimeout(400);
+    assert.equal(await p.locator('[data-hero="ai"]').count(), 1, v + ' greeting');
+  }
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);

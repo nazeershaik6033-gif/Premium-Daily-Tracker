@@ -35,12 +35,12 @@ function Chat({data,onAddExpense,onView,onClose}){
     t(SH,{title:t("em",{children:"AI Assistant"}),onBack:onClose}),
     t("input",{ref:imgRef,type:"file",accept:"image/*",style:{display:"none"},onChange:e=>{pickImage(e.target.files?.[0]);e.target.value=""}}),
     t("input",{ref:fileRef,type:"file",accept:".csv,.tsv,.txt,.xlsx,.xls",style:{display:"none"},onChange:e=>{pickFile(e.target.files?.[0]);e.target.value=""}}),
-    t("div",{ref,className:"f1 oy",style:{padding:"0 24px",overflowY:"auto"},children:t("div",{style:{display:"flex",flexDirection:"column",gap:10,paddingBottom:16},children:ms.map((m,i)=>o("div",{key:i,style:{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:"82%",display:"flex",flexDirection:"column",gap:5,alignItems:m.role==="user"?"flex-end":"flex-start"},children:[
+    t("div",{ref,className:"f1 oy",style:{padding:"0 24px",overflowY:"auto"},children:t("div",{style:{display:"flex",flexDirection:"column",gap:10,paddingBottom:16},children:[c.aurora&&ms.length<=1&&t(AiHero,{key:"hero",title:"Tell me, I’ll log it",sub:"Say what you spent or earned, or attach a receipt or statement."}),...ms.map((m,i)=>o("div",{key:i,style:{alignSelf:m.role==="user"?"flex-end":"flex-start",maxWidth:"82%",display:"flex",flexDirection:"column",gap:5,alignItems:m.role==="user"?"flex-end":"flex-start"},children:[
       m.img&&t("img",{src:m.img,alt:"",style:{maxWidth:180,borderRadius:12,border:`1px solid ${c.brs}`}}),
       m.file&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"📎 "+m.file}),
       m.content?t("div",{style:{padding:"10px 14px",background:m.role==="user"?c.ac:c.sf,color:m.role==="user"?(c.onAc||"#0a0a0a"):c.tx,borderRadius:14,fontSize:14,whiteSpace:"pre-wrap",border:m.role==="user"?"none":`1px solid ${c.brs}`},children:m.content}):null,
       m.role==="assistant"&&i>0&&m.content?t(MsgActions,{text:m.content}):null
-    ]}))})}),
+    ]}))]})}),
     o("div",{style:{padding:"12px 24px 24px",borderTop:`1px solid ${c.brs}`,background:c.bg},children:[
       att&&o("div",{className:"f ia jb",style:{gap:8,marginBottom:8,padding:"8px 10px",background:c.sf2,borderRadius:10,border:`1px solid ${c.brs}`},children:[
         o("div",{className:"f ia",style:{gap:8,minWidth:0},children:[
@@ -52,8 +52,8 @@ function Chat({data,onAddExpense,onView,onClose}){
       o("div",{className:"f ia",style:{gap:6,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,padding:"8px 10px"},children:[
         t("button",{onClick:()=>imgRef.current?.click(),disabled:busy,title:"Attach photo",className:"act90 trt",style:{width:34,height:34,borderRadius:9,background:c.sf2,color:c.td,display:"flex",alignItems:"center",justifyContent:"center",border:"none",flexShrink:0},children:t(Camera,{size:16})}),
         t("button",{onClick:()=>fileRef.current?.click(),disabled:busy,title:"Attach file",className:"act90 trt",style:{width:34,height:34,borderRadius:9,background:c.sf2,color:c.td,display:"flex",alignItems:"center",justifyContent:"center",border:"none",flexShrink:0},children:t(Paperclip,{size:16})}),
-        t("input",{value:inp,onChange:e=>sInp(e.target.value),onKeyDown:e=>{if(e.key==="Enter")send()},placeholder:att?"Add a note (optional)…":"Tell me about it…",disabled:busy,style:{flex:1,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:15,fontFamily:'var(--tf)'}}),
-        t("button",{onClick:send,disabled:(!inp.trim()&&!att)||busy,className:"act95 trt",style:{width:36,height:36,borderRadius:10,background:(inp.trim()||att)&&!busy?c.ac:c.sf2,color:(inp.trim()||att)&&!busy?(c.onAc||"#0a0a0a"):c.tm,display:"flex",alignItems:"center",justifyContent:"center",border:"none",flexShrink:0},children:busy?"…":t(Send,{size:15})})
+        t("input",{value:inp,onChange:e=>sInp(e.target.value),onKeyDown:e=>{if(e.key==="Enter")send()},placeholder:att?"Add a note (optional)…":"Tell me about it…",disabled:busy,"aria-label":"Message",style:{flex:1,minWidth:0,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:15,fontFamily:'var(--tf)'}}),
+        t("button",{onClick:send,"aria-label":"Send",disabled:(!inp.trim()&&!att)||busy,className:"act95 trt",style:{width:36,height:36,borderRadius:10,background:(inp.trim()||att)&&!busy?c.ac:c.sf2,color:(inp.trim()||att)&&!busy?(c.onAc||"#0a0a0a"):c.tm,display:"flex",alignItems:"center",justifyContent:"center",border:"none",flexShrink:0},children:busy?"…":t(Send,{size:15})})
       ]})
     ]})
   ]})
