@@ -267,11 +267,6 @@ function bsBuildStmt(data,accountId,r,name){
   const ds=rows.map(x=>x.date);
   return{id:"bst_"+uid(),accountId,name,bank:r.bank||null,from:ds.length?Math.min(...ds):null,to:ds.length?Math.max(...ds):null,opening:r.opening??null,closing:r.closing??null,createdAt:Date.now(),rows};
 }
-function BankStmtCard({data,onView}){
-  const ss=data.bankStmts||[],open=ss.reduce((a,s)=>a+(s.rows||[]).filter(r=>r.st==="open").length,0);
-  return t("button",{onClick:()=>onView&&onView("bankStmt"),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${open?c.ac+"55":c.brs}`,borderRadius:18,color:"inherit"},children:
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧾"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Bank Statement"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:ss.length?`${ss.length} statement${ss.length===1?"":"s"}${open?` · ${open} line${open===1?"":"s"} to review`:" · all reviewed"}`:"Match your savings account statement, line by line"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]})});
-}
 function BankStmt({data,persist,onClose,onTx,onView}){
   const ss=data.bankStmts||[];
   const[v,sV]=useState(()=>{const j=_bsJump;_bsJump=null;return j?{n:"review",id:j.id,row:j.row}:{n:"list"}});
