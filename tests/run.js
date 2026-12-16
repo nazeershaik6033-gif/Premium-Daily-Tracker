@@ -1049,6 +1049,22 @@ test('Aurora numbers: lakh grouping, paise only when not zero; old saved mono de
   assert.deepEqual(r, ['₹1,20,152', '₹3,047.18', '₹-28,198', '$1,500', 'system', 'mono']);
 });
 
+test('Aurora Home: safe-to-spend hero with full breakdown, action circles, quote + lesson banner', async () => {
+  const p = await newPage({ seed: {} });
+  const hero = p.locator('[data-hero="safe"]');
+  assert.equal(await hero.count(), 1, 'hero shown');
+  assert.match(await hero.innerText(), /Safe to spend today|Over · trim per day/);
+  await hero.locator('button[aria-expanded]').click(); await p.waitForTimeout(200);
+  const txt = await hero.innerText();
+  for (const k of ['Income / day', 'Fixed / day', 'Spent / day', 'Net / day', 'special income']) assert.match(txt, new RegExp(k, 'i'), k);
+  for (const k of ['Smart paste', 'Scan', 'Cards']) assert.equal(await p.locator('button', { hasText: k }).count() > 0, true, k);
+  const banner = p.locator('[aria-label="Quote and money lesson"]');
+  assert.match(await banner.innerText(), /Quote of the day[\s\S]*Today's money lesson/);
+  await banner.locator('button').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('#root').innerText(), /Daily money lesson/i, 'lesson opens');
+  assert.deepEqual(p.errors, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
