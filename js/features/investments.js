@@ -14,7 +14,7 @@ function Investments({data,onClose,onAdd,onEdit,onDelete,onUpdate,onAddExpense,o
   return o("div",{style:{padding:`8px ${GUT}px 32px`},className:"st",children:[
     t(SH,{title:t("em",{children:"My Investments"}),onBack:onClose,right:t("button",{onClick:onAdd,className:"act90 trt",style:{width:38,height:38,borderRadius:12,background:c.ac,color:(c.onAc||"#0a0a0a"),display:"flex",alignItems:"center",justifyContent:"center",border:"none"},children:t(Plus,{size:20,strokeWidth:2.5})})}),
     investments.length===0
-      ?t(ES,{title:t("em",{children:"no investments yet"}),subtitle:"Track NPS, mutual funds, FDs and more — invested vs current value, returns & maturity",cta:"+ Add first holding",onCta:onAdd})
+      ?t(ES,{title:t("em",{children:"No investments yet"}),subtitle:"Track NPS, mutual funds, FDs and more — invested vs current value, returns & maturity",cta:"+ Add first holding",onCta:onAdd})
       :o(Fragment,{children:[
         o("div",{style:{background:c.sf,borderRadius:20,border:`1px solid ${c.brs}`,padding:"18px",marginBottom:16},children:[
           t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center"},children:"Total current value"}),

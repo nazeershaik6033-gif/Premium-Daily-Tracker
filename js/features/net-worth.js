@@ -148,7 +148,7 @@ function NetWorth({data,persist,onClose}){
         t(SvgArea,{data:series,height:200,lineCol:c.gd,fillCol:c.gd}),
       ]}),
       series.length===1&&t("div",{style:{...cardSty,fontSize:12.5,color:c.tm,lineHeight:1.45,textAlign:"center"},children:"Log one more quarter and the trend line appears here. The direction matters more than any single number."}),
-    ]}):t(ES,{title:t("em",{children:"no snapshots yet"}),subtitle:"Record assets minus liabilities once a quarter — the trend is what tells you where you're headed.",cta:`Log ${nwQLabel(curQ)}`,onCta:()=>openEditor(curQ)}),
+    ]}):t(ES,{title:t("em",{children:"No snapshots yet"}),subtitle:"Record assets minus liabilities once a quarter — the trend is what tells you where you're headed.",cta:`Log ${nwQLabel(curQ)}`,onCta:()=>openEditor(curQ)}),
     snaps.length>0&&o("div",{style:{marginTop:24},children:[
       t("div",{style:{...lblSty,marginBottom:10},children:"History"}),
       t("div",{style:{display:"flex",flexDirection:"column",gap:8},children:snaps.map((s,i)=>{

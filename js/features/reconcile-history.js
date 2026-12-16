@@ -179,7 +179,7 @@ function MonthHist({data,onClose}){
               o("div",{className:"trg",style:{flexShrink:0},children:[
                 cell.spent>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.co},children:"−"+fm(cell.spent,cur)}),
                 cell.credited>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,marginTop:1},children:"+"+fm(cell.credited,cur)}),
-                cell.spent===0&&cell.credited===0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"no activity"})
+                cell.spent===0&&cell.credited===0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"No activity"})
               ]})
             ]})
           });

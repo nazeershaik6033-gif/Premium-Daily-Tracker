@@ -150,7 +150,7 @@ function CashbackSummary({data,onClose,onSelectCard}){
       o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"From"}),t("input",{type:"date",value:cFrom,onChange:e=>sCFrom(e.target.value),style:riDateInp()})]}),
       o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:4},children:"TO"}),t("input",{type:"date",value:cTo,onChange:e=>sCTo(e.target.value),style:riDateInp()})]})]}),
     !ready?t("div",{style:{fontSize:12.5,color:c.tm,padding:"22px 0"},children:"Pick a start and end date."}):o(Fragment,{children:[
-      o("div",{className:"ri-in",style:{marginTop:14,background:`linear-gradient(135deg,${c.mt}1f 0%,${c.sfg} 70%)`,border:`1px solid ${c.mt}40`,borderRadius:20,padding:18},children:[
+      o("div",{"data-hero":"cashback",className:"ri-in"+(c.aurora?" au-hero":""),style:{marginTop:14,background:`linear-gradient(135deg,${c.mt}1f 0%,${c.sfg} 70%)`,border:`1px solid ${c.mt}40`,borderRadius:20,padding:18},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Total cashback"+(same&&cbRange(mode,cards[0]||{},now,cFrom,cTo)?" · "+cbLabel(cbRange(mode,cards[0]||{},now,cFrom,cTo)):"")}),
         o("div",{style:{margin:"6px 0 4px"},children:t(CountUp,{v:total,fmt:v=>fm(v,cur),style:{fontFamily:'var(--nf)',fontSize:34,fontWeight:300,color:total>0?c.mt:c.tx,letterSpacing:-1}})}),
         t("div",{style:{fontSize:12,color:c.td},children:n?`${n} expense${n===1?"":"s"} on ${earn.length} card${earn.length===1?"":"s"} · ${fm(spend,cur)} spent`:"Nothing logged in this range yet."}),
