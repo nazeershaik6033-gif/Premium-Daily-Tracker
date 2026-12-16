@@ -36,15 +36,6 @@ function giPace(g,s){
 }
 const giBar=(pct,done,h=8)=>t("div",{style:{height:h,borderRadius:999,background:c.sf3,overflow:"hidden"},children:t("div",{style:{width:Math.min(100,Math.max(0,pct))+"%",height:"100%",borderRadius:999,background:done?c.mt:c.ac,transition:"width .4s"}})});
 const giStat=(lbl,val,col)=>o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:lbl}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14.5,color:col||c.tx,marginTop:3},children:val})]});
-function GoalInvestCard({data,onView}){
-  const goals=data.goalInvest||[],cur=data.currency,T=giTotals(goals);
-  return t("button",{onClick:()=>onView&&onView("goalInvest"),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:18,color:"inherit"},children:[
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🎯"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Goal Investing"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:T.n?`${T.n} goal${T.n===1?"":"s"} · ${giPct(T.pct)} done${T.done?` · ${T.done} reached`:""}`:"Set a target, log what you invest, watch it fill up"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
-    T.n>0&&o("div",{style:{marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[
-      o("div",{className:"f",style:{gap:10,marginBottom:10},children:[giStat("INVESTED",giM(T.invested,cur)),giStat("TARGET",giM(T.target,cur)),giStat("LEFT",giM(T.left,cur),T.left>0?c.co:c.mt)]}),
-      giBar(T.pct,T.left===0)]})
-  ]});
-}
 // Months from today to a target date, the same way giSum counts them.
 const giMonthsTo=ts=>{if(!ts)return null;const now=new Date(),d=new Date(ts);return(d.getFullYear()-now.getFullYear())*12+(d.getMonth()-now.getMonth())+(d.getDate()>=now.getDate()?0:-1)};
 const giYrs=n=>{const d=new Date();d.setFullYear(d.getFullYear()+n);return lnYMD(d.getTime())};

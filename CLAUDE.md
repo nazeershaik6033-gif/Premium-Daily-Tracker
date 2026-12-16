@@ -106,7 +106,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/wealth-tracker.js | `WealthTracker`, `WealthStatement`, `LasCard` |
 | js/features/zerodha-ui.js | `Zerodha` screen, `ZerodhaCard`, Zerodha sheets |
 | js/features/goal-investing.js | `GoalInvest`, goal sheets (`gi*` helpers) |
-| js/features/calculators-screen.js | `CALCULATORS` registry, `CalculatorsScreen` |
+| js/features/calculators-screen.js | `CALCULATORS` tile registry, `CalculatorsScreen` (budget hero + tool grid), `EmiCalcSheet` |
 | js/features/advanced-stats-screen.js | `AdvancedStats` screen |
 | js/features/salary-tracker.js | `SalaryTracker` |
 | js/features/ai-chat-bill-scan.js | `Chat`, `BillScan` |
