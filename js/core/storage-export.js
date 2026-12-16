@@ -61,6 +61,7 @@ function buildBackupObj(dd) {
     sidebarOrder,
     myQuotes: dd.myQuotes || [],
     favLessons: dd.favLessons || [],
+    summary: dd.summary || {},
     budget: dd.budget,
     budgetPeriod: dd.budgetPeriod,
     morningEnabled: dd.morningEnabled || false,

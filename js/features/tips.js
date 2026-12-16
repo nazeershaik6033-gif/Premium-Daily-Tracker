@@ -1,10 +1,11 @@
 // === FINANCIAL HEALTH / TIPS ===
-function Tips({data,onClose}){
-  const{expenses,currency,monthStartDay,financeProfile,recurring}=data;
+// Financial health metrics for this month (Tips screen and the Summary health card).
+function healthMetrics(data){
+  const{monthStartDay,financeProfile}=data,expenses=data.expenses||[];
   const fp=financeProfile||{};
-  const mst=useMemo(()=>{const d2=new Date();return new Date(d2.getFullYear(),d2.getMonth(),monthStartDay||1).getTime()},[monthStartDay]);
-  const monExp=useMemo(()=>expenses.filter(e=>e.date>=mst&&e.type==="expense"),[expenses,mst]);
-  const monInc=useMemo(()=>expenses.filter(e=>e.date>=mst&&e.type==="income"),[expenses,mst]);
+  const d2=new Date(),mst=new Date(d2.getFullYear(),d2.getMonth(),monthStartDay||1).getTime();
+  const monExp=expenses.filter(e=>e.date>=mst&&e.type==="expense");
+  const monInc=expenses.filter(e=>e.date>=mst&&e.type==="income");
   const tExp=monExp.reduce((s,e)=>s+netAmt(e),0);
   const tInc=monInc.reduce((s,e)=>_ad(s,e.amount),0)||fp.monthlyIncome||1;
   const net=tInc-tExp;
@@ -28,6 +29,10 @@ function Tips({data,onClose}){
     {label:"Subscription Drag",value:subRatio,target:10,good:subRatio<=10,unit:"%",desc:"Target ≤10%",current:subRatio.toFixed(1)+"%"},
     dtiRatio!=null?{label:"Debt-to-Income",value:dtiRatio,target:20,good:dtiRatio<=20,unit:"%",desc:"Total debt vs annual income",current:dtiRatio.toFixed(1)+"%"}:null,
   ].filter(Boolean);
+  return{fp,tExp,tInc,net,savingsRate,essRatio,discRatio,metrics,score:metrics.filter(m=>m.good).length};
+}
+function Tips({data,onClose}){
+  const{currency}=data,{fp,tExp,tInc,net,savingsRate,essRatio,discRatio,metrics}=useMemo(()=>healthMetrics(data),[data]);
   const score=metrics.filter(m=>m.good).length;
   const scoreColor=score>=4?c.mt:score>=2?c.gd:c.co;
   const badges=["⚠️ Needs Attention","📊 Getting There","✅ On Track","💪 Healthy","🌟 Excellent!"];

@@ -44,7 +44,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/engines.js | Merchant memory, cash-flow forecast, threshold alerts, streaks/badges, payoff simulation, month stats |
 | js/core/ai-notify-rules.js | Claude-app handoff, AI mode, notifications, `Rules`, `ReimbLinkSht` |
 | js/app.js | `App()`: state, load/save, routing between views, modals; `useNavAction` |
-| js/ui/nav.js | Bottom nav `Nav` |
+| js/ui/nav.js | Bottom nav `Nav` (Home, Calendar, add, Stats, Summary) |
 | js/features/home.js | `Home`, special income, alerts, filtered transaction sheet |
 | js/features/daily-lesson.js | `DailyLesson` |
 | js/features/autopilot-wrapped.js | Merchant rules view, `Autopilot`, `Wrapped` year in review |
@@ -114,4 +114,6 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/tips.js | `Tips` (financial health) |
 | js/features/categories.js | `CatMgr`, `QuickCatSheet`, `NewThreadSheet` |
 | js/features/onboarding.js | `HelpCenter`, `GuidedTour`, `WelcomeCard`, restore offer |
+| js/features/summary-data.js | Summary tab numbers: periods, deck cards, needs-attention list, 14-day timeline, tiles |
+| js/features/summary.js | `Summary` tab screen, `SumDeckCard`, `SumSwipe`, `SumCustomise`, share as image |
 | js/boot.js | Mounts `App` |

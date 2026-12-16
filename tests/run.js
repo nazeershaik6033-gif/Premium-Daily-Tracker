@@ -278,7 +278,7 @@ test('UPI receipt: a dot on Home\'s Smart Paste instead of a pop-up; + stays pla
 
 test('Goal Investing: manual target and log, % done / left, saved', async () => {
   const p = await newPage({ seed: {} });
-  await p.locator('button[aria-label="calc"]').click();
+  await p.evaluate(() => window.__etpGo('calculators'));
   await p.waitForTimeout(400);
   await p.locator('button:has-text("Goal Investing")').click();
   await p.waitForTimeout(400);
@@ -373,7 +373,7 @@ test('bank statement: import CSV, confirm matches, add lines, link investment, u
     `${D(2)},UPI-CHAI POINT-CHAIPOINT@YBL-YESB0001-412345678902-PAYMENT,999.00,,"1,26,601.00"`,
     `${D(3)},NACH-DR-ZERODHA BROKING LTD-SIP 77821,"5,000.00",,"1,21,601.00"`,
     `${D(4)},INT.PD:01-08-2026 TO 31-10-2026,,312.50,"1,21,913.50"`].join('\n');
-  await p.locator('button[aria-label="calc"]').click(); await p.waitForTimeout(400);
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
   await p.locator('button:has-text("Bank Statement")').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Import statement")').first().click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("HDFC Savings")').click();
@@ -475,7 +475,7 @@ test('Home header: pie chart opens Wealth Tracker (loans, reinvest, Zerodha); se
   await p.locator('button[aria-label="calendar"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 1, 'search only on Calendar');
   assert.equal(await p.locator('button[aria-label="Wealth Tracker"]').count(), 0);
-  await p.locator('button[aria-label="calc"]').click(); await p.waitForTimeout(300);
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(300);
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 0, 'pie on Calculators');
   const calc = await p.locator('#root').innerText();
   assert.doesNotMatch(calc, /Zerodha Portfolio|Loan Tracker|Where loan money went/, 'moved out of Calculators');
@@ -493,7 +493,7 @@ test('Bank Statement ↔ Zerodha funds: link instead of duplicate, pull the rest
     `${Ds(2)},NEFT-ZERODHA BROKING LTD-PAYIN,"20,000.00",,"30,000.00"`,
     `${Ds(4)},IMPS-ZERODHA BROKING-FUNDS,"5,000.00",,"25,000.00"`,
     `${Ds(6)},NEFT CR-ZERODHA BROKING LTD-PAYOUT,,"3,000.00","28,000.00"`].join('\n');
-  await p.locator('button[aria-label="calc"]').click(); await p.waitForTimeout(400);
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
   await p.locator('button:has-text("Bank Statement")').click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("Import statement")').first().click(); await p.waitForTimeout(300);
   await p.locator('button:has-text("HDFC Savings")').click();
@@ -600,7 +600,7 @@ test('Where it went: LAS fills in from the LAS tracker and Zerodha tags; hero + 
 
 test('Goal form: by-when chips give a monthly plan; sheet keeps the typed field on screen', async () => {
   const p = await newPage({ seed: {} });
-  await p.locator('button[aria-label="calc"]').click(); await p.waitForTimeout(400);
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
   await p.locator('button:has-text("Goal Investing")').click(); await p.waitForTimeout(400);
   await p.locator('button:has-text("New goal")').first().click(); await p.waitForTimeout(300);
   await p.locator('input[placeholder="e.g. House down payment"]').fill('Car');
@@ -973,7 +973,7 @@ test('Goal investing: places per goal; Wealth statement with manual entry and se
   assert.equal(await closing(), c0 + 20000, 'manual credit raises the closing balance');
   await p.locator('button:has-text("Zerodha")').first().click();
   assert.equal(await p.locator('[data-stmt]').evaluateAll(els => els.every(e => e.getAttribute('data-stmt') === 'zerodha')), true, 'section filter');
-  await p.locator('button[aria-label="calc"]').click(); await p.waitForTimeout(400);
+  await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
   await p.locator('text=Goal Investing').first().click(); await p.locator('text=Trip').first().click();
   await p.locator('button:has-text("＋ Add money")').click(); await p.locator('input[inputmode="decimal"]').first().fill('5000');
   await p.locator('button:has-text("Other place")').click(); await p.locator('input[aria-label="Place name"]').fill('SBI RD');
@@ -1161,6 +1161,62 @@ test('structure: every js/ and css/ file is loaded by index.html, and each one e
   assert.deepEqual(onDisk.filter(f => !loaded.includes(f)), [], 'files not loaded by index.html');
   assert.deepEqual(loaded.filter(f => !onDisk.includes(f)), [], 'index.html loads missing files');
   assert.equal(new Set(loaded).size, loaded.length, 'a file is loaded twice');
+});
+
+test('Summary tab: deck cards, needs attention, privacy, period, customise and dismiss are saved', async () => {
+  const day = new Date().getDate(), due = Math.min(28, day + 3);
+  const p = await newPage({ seed: {
+    cards: [{ id: 'cardA', name: 'HDFC Regalia', type: 'credit', last4: '1234', limit: 200000, statementDay: 1, dueDay: due }],
+    bills: [{ id: 'b1', name: 'Rent', amount: 10000, dueDay: due, accountId: 'acc_bank', category: 'bills' }],
+    ledger: [{ id: 'p1', name: 'Ravi', entries: [{ id: 'l1', kind: 'gave', amount: 350, date: Date.now() - 21 * 864e5 }] }],
+    goals: [{ id: 'g1', name: 'Goa trip', target: 50000, currentBalance: 30000 }],
+  } });
+  assert.equal(await p.locator('.nav-bar button[aria-label="calc"]').count(), 0, 'Calculators left the tab bar');
+  await p.locator('.nav-bar button[aria-label="summary"]').click(); await p.waitForTimeout(500);
+  let txt = await p.locator('#root').innerText();
+  assert.match(txt, /Summary/); assert.match(txt, /Needs attention/i); assert.match(txt, /Quick look/);
+  const ids = await p.locator('[data-sum-card]').evaluateAll(es => es.map(e => e.dataset.sumCard));
+  for (const id of ['spending', 'income', 'bills', 'goals', 'lending', 'health']) assert.ok(ids.includes(id), 'deck has ' + id);
+  assert.match(txt, /Rent due/); assert.match(txt, /Grocery over cap|Groceries over cap/);
+  assert.match(await p.locator('[data-sum-card="spending"]').innerText(), /₹7,600/, 'spending this month');
+  assert.match(await p.locator('[data-sum-card="lending"]').innerText(), /₹350/);
+  // Privacy eye hides amounts on the deck.
+  await p.locator('button[aria-label="Hide amounts"]').click(); await p.waitForTimeout(200);
+  assert.doesNotMatch(await p.locator('[data-sum-card="spending"]').innerText(), /\d,\d/);
+  await p.locator('button[aria-label="Show amounts"]').click(); await p.waitForTimeout(200);
+  // Period switch.
+  await p.getByRole('button', { name: 'Year', exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-sum-card="spending"]').innerText(), new RegExp('Spending · ' + new Date().getFullYear()));
+  await p.getByRole('button', { name: 'Month', exact: true }).click(); await p.waitForTimeout(300);
+  // Flip a card to its trend.
+  await p.locator('[data-sum-card="spending"] button').click(); await p.waitForTimeout(200);
+  assert.match(await p.locator('[data-sum-card="spending"]').innerText(), /Last six periods/);
+  // Swiping a row left reveals Snooze and Dismiss.
+  const sw = p.locator('[data-sum="attention"] > div').first().locator('> div').nth(1);
+  await sw.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
+  const bb = await sw.boundingBox();
+  await p.mouse.move(bb.x + bb.width - 40, bb.y + bb.height / 2); await p.mouse.down();
+  for (let i = 1; i <= 6; i++) await p.mouse.move(bb.x + bb.width - 40 - i * 30, bb.y + bb.height / 2);
+  await p.mouse.up(); await p.waitForTimeout(350);
+  assert.match(await sw.evaluate(e => e.style.transform), /translateX\(-150px\)/);
+  // Dismiss an alert: it goes away and stays away after a reload.
+  const row = p.locator('[data-sum="attention"] > div').filter({ hasText: 'Rent due' });
+  await row.getByRole('button', { name: 'Dismiss' }).dispatchEvent('click'); await p.waitForTimeout(400);
+  assert.doesNotMatch(await p.locator('#root').innerText(), /Rent due/);
+  assert.ok(Object.keys((await stored(p)).summary.gone).some(k => k.startsWith('bill:b1:')));
+  // Customise: turn Quick look off.
+  await p.locator('button[aria-label="Customise"]').click(); await p.waitForTimeout(300);
+  await p.locator('button[role="switch"][aria-label="Quick look"]').click(); await p.waitForTimeout(300);
+  assert.deepEqual((await stored(p)).summary.off, ['quick']);
+  await p.reload(); await mounted(p);
+  await p.locator('.nav-bar button[aria-label="summary"]').click(); await p.waitForTimeout(500);
+  txt = await p.locator('#root').innerText();
+  assert.doesNotMatch(txt, /Quick look/); assert.doesNotMatch(txt, /Rent due/);
+  // Calculators is one tap away from Summary, and in the side menu.
+  await p.getByRole('button', { name: 'Calculators' }).first().click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('#root').innerText(), /Do the\s*math/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'js/ui/header-sidebar.js'), 'utf8'), /"h:Tools","calculators"/);
+  assert.deepEqual(p.errors, []);
 });
 
 // ---------- main ----------

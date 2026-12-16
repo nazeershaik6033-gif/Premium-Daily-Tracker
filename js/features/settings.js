@@ -349,6 +349,7 @@ const doRestore = async () => {
     savingsTarget: o2.savingsTarget ?? null,
     myQuotes: o2.myQuotes || [],
     favLessons: o2.favLessons || [],
+    summary: o2.summary || {},
     ...Object.fromEntries(BK_LATE_KEYS.filter(k => k in o2).map(k => [k, o2[k]]))
   });
   restorePrefs(o2.prefs);

@@ -3,6 +3,7 @@ function More({data,onClose,onView}){const items = [
   { id: "chat", e: "✨", l: "AI Assistant", s: "Add or edit by chat", hi: true },
   { id: "billScan", e: "📸", l: "Snap a bill", s: "Auto-extract from receipt", hi: true },
   { id: "voiceAdd", e: "🎙️", l: "Voice log", s: "Say it, logged", hi: true },
+  { id: "calculators", e: "🧮", l: "Calculators", s: "Budget planner, loans, Zerodha & more", hi: true },
   t("h", 1),
   {
     id: "cards",
