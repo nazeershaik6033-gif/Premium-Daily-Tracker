@@ -212,7 +212,7 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
   // ---- LIST VIEW ----
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"Lending Diary"}),onBack:onClose,right:t("button",{onClick:()=>{sAddP(true);sPName("");sPNote("");sPDue("");sPPhoto(null)},className:"act95 trt",style:{padding:"8px 13px",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:10,fontSize:12,fontWeight:600,border:"none"},children:"+ Person"})}),
-    ledger.length===0?t(ES,{title:t("em",{children:"your diary is empty"}),subtitle:"Track who owes you and who you owe. Add a person, then log money you lend, borrow, or pay back — the running balance does the rest.",cta:"Add a person",onCta:()=>{sAddP(true);sPName("");sPNote("");sPDue("");sPPhoto(null)}}):o(Fragment,{children:[
+    ledger.length===0?t(ES,{title:t("em",{children:"Your diary is empty"}),subtitle:"Track who owes you and who you owe. Add a person, then log money you lend, borrow, or pay back — the running balance does the rest.",cta:"Add a person",onCta:()=>{sAddP(true);sPName("");sPNote("");sPDue("");sPPhoto(null)}}):o(Fragment,{children:[
       o("div",{className:"g g2",style:{gap:10,marginBottom:16},children:[
         o("div",{style:{background:`linear-gradient(135deg,${c.mt}1f 0%,${c.sfg} 60%)`,borderRadius:16,border:`1px solid ${c.brs}`,padding:16},children:[
           t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Owed to you"}),

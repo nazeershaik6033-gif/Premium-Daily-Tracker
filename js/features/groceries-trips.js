@@ -215,7 +215,7 @@ function GroceryEditor({data,editing,itemNames,onSave,onDelete,onClose,itemsOnly
           className: "f ia jb",
           style: { marginBottom: 8 },
           children: [
-            LB("ITEMS"),
+            LB("Items"),
             t("div", {
               style: { fontFamily: "var(--nf)", fontSize: 12, color: c.tm },
               children: clean.length + " item" + (clean.length === 1 ? "" : "s")
