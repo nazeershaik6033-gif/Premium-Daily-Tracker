@@ -187,7 +187,7 @@ function ChHistory({data,cur,cardId,onTx,onAddPay}){
         t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.tx,flexShrink:0},children:fm(r.e.amount,cur)})]}))})]})),
     exp&&t(Sht,{onClose:()=>sExp(false),children:o(Fragment,{children:[t("div",{style:{fontFamily:c.hf,fontSize:22,color:c.tx},children:"Export payment history"}),t("div",{style:{fontSize:12.5,color:c.td,margin:"4px 0 14px"},children:rows.length+" payments with the current filters."}),o("div",{className:"f",style:{gap:10},children:[lnBtn("📄 PDF",()=>{chExport("pdf",rows,cur);sExp(false)},true),lnBtn("📊 Excel",()=>{chExport("xlsx",rows,cur);sExp(false)}),lnBtn("CSV",()=>{chExport("csv",rows,cur);sExp(false)})]})]})})]});
 }
-function ChStatements({info,data,onAddExpenses,onMarkChecked,onTx,onUpdateCard,cur}){
+function ChStatements({info,data,onAddExpenses,onMarkChecked,onPatchExpense,onTx,onUpdateCard,cur}){
   const card=info.card,rec=card.stmtRecon||[],hist=card.stmtHist||[];
   const mem=(_hubState.stm||{})[card.id]||{};
   const[view,sView]=useState(mem.view||"new"),[reopen,sReopen]=useState(()=>mem.reopenId?((card.stmtHist||[]).find(x=>x.id===mem.reopenId)||null):null);
@@ -219,9 +219,9 @@ function ChStatements({info,data,onAddExpenses,onMarkChecked,onTx,onUpdateCard,c
       oldRec.length>0&&lnCard([t("div",{key:"h",style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Earlier reconciled (summary only)"}),...oldRec.map((r,i)=>o("div",{key:r.id,className:"f ia jb",style:{padding:"9px 0",borderTop:i?`1px solid ${c.brs}`:"none",gap:8},children:[o("div",{className:"minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:"✓ "+lnFmtD(r.from)+" – "+lnFmtD(r.to)}),t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:fm(r.stmtTotal,cur)+" · "+r.verified+" verified"+(r.missing?" · "+r.missing+" not logged":"")+(r.extra?" · "+r.extra+" extra":"")})]}),t("button",{onClick:()=>onUpdateCard({id:card.id,stmtRecon:rec.filter(x=>x.id!==r.id)}),"aria-label":"Remove",className:"act90 trt",style:{background:"transparent",border:"none",color:c.tm,fontSize:16,padding:6},children:"×"})]}))],{marginBottom:0})]}),
     view==="new"&&o("div",{style:{marginTop:14},children:[
       reopen&&o("div",{className:"f ia jb",style:{gap:8,marginBottom:10,padding:"9px 12px",background:c.ac+"14",border:`1px solid ${c.ac}44`,borderRadius:12},children:[t("span",{style:{fontSize:12,color:c.tx},children:"Reopened from history · "+lnFmtD(reopen.from)+" – "+lnFmtD(reopen.to)}),t("button",{onClick:()=>sReopen(null),className:"act95 trt",style:{background:"transparent",border:"none",color:c.ac,fontSize:12,textDecoration:"underline"},children:"Start a new check"})]}),
-      t(StmtAnalyze,{key:card.id+(reopen?reopen.id:"new"),data,embedded:true,fixedCardId:card.id,onAddExpenses,onMarkChecked,onTx,onReconcile:onRecon,reconDone:(data.cards||[]).flatMap(x=>x.stmtRecon||[]),onSaveHist:en=>saveHist.current&&saveHist.current(en),initial:reopen||undefined})]})]});
+      t(StmtAnalyze,{key:card.id+(reopen?reopen.id:"new"),data,embedded:true,fixedCardId:card.id,onAddExpenses,onMarkChecked,onPatchExpense,onTx,onReconcile:onRecon,reconDone:(data.cards||[]).flatMap(x=>x.stmtRecon||[]),onSaveHist:en=>saveHist.current&&saveHist.current(en),initial:reopen||undefined})]})]});
 }
-function CardsHub({data,onClose,onAdd,onSelect,onFlt,onCashback,onPay,onEdit,onUpdateCard,onTx,onAddExpenses,onMarkChecked}){
+function CardsHub({data,onClose,onAdd,onSelect,onFlt,onCashback,onPay,onEdit,onUpdateCard,onTx,onAddExpenses,onMarkChecked,onPatchExpense}){
   const{cards=[],expenses,currency:cur}=data,now=useMemo(()=>Date.now(),[]);
   const[idx,sIdx]=useState(()=>{const i=cards.findIndex(x=>x.id===_hubState.cardId);return i>=0?i:0}),[tab,sTab]=useState(_hubState.tab||"overview"),[rng,sRng]=useState(_hubState.rng||"cycle"),[payOpen,sPayOpen]=useState(false),[mSel,sMSel]=useState(null);
   const scRef=useRef(null),tick=useRef(0);
@@ -269,7 +269,7 @@ function CardsHub({data,onClose,onAdd,onSelect,onFlt,onCashback,onPay,onEdit,onU
       cb&&section("Cashback",t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.mt},children:fm(cb.total,cur)}),[o("div",{key:"c",className:"f",style:{gap:8},children:[stat("RECEIVED",fm(cb.received,cur),"credited",c.mt),stat("PENDING",fm(cb.pending,cur),"to come",c.gd),stat("RATE",cb.avgPct.toFixed(1)+"%",cb.cap?"cap "+fm(cb.cap,cur):"no cap")]}),cb.capped>0&&t("div",{key:"x",style:{fontSize:12,color:c.gd,marginTop:8},children:fm(cb.capped,cur)+" lost to the cashback cap this period."}),cb.missing.length>0&&t("div",{key:"m",style:{fontSize:12,color:c.tm,marginTop:6},children:cb.missing.length+" spend"+(cb.missing.length===1?"":"s")+" without cashback set."})]),
       best.length>1&&section("Best card to use today",null,best.map((x,i)=>o("button",{key:x.card.id,onClick:()=>goTo(infos.indexOf(x)),className:"w100 f ia jb act98 trt",style:{padding:"9px 0",borderTop:i?`1px solid ${c.brs}`:"none",background:"transparent",border:"none",borderTopStyle:i?"solid":"none",color:"inherit",textAlign:"left"},children:[o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13,color:c.tx},children:(i===0?"⭐ ":"")+x.card.name}),t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:"a spend today is billed on "+lnFmtD(x.nextClose)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:i===0?c.mt:c.td},children:x.freeDays+" days"})]})))
     ]}),
-    tab==="statements"&&t(ChStatements,{key:info.card.id,info,data,cur,onAddExpenses,onMarkChecked,onTx,onUpdateCard}),
+    tab==="statements"&&t(ChStatements,{key:info.card.id,info,data,cur,onAddExpenses,onMarkChecked,onPatchExpense,onTx,onUpdateCard}),
     tab==="milestones"&&t(ChMilestones,{info,data,cur,onUpdateCard,onFlt}),
     tab==="history"&&t(ChHistory,{data,cur,cardId:info.card.id,onTx,onAddPay:()=>sPayOpen(true)}),
     tab==="insights"&&o(Fragment,{children:[
