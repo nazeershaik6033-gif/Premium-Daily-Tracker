@@ -60,7 +60,7 @@ function rowLines(e,P,x){
   const toChip=(a)=>a.n||ch("p"+a.id,a.t);
   const toText=(a)=>a.t||(a.n&&a.n.props&&a.n.props.children)||"";
   const line2=l2.length?t("div",{className:"tru",style:{color:c.tm,fontSize:12,marginTop:2},children:l2.map(toText).filter(Boolean).join(" · ")}):null;
-  const line3=l3.length?o("div",{className:"f ia",style:{gap:5,marginTop:5,minWidth:0,overflow:"hidden"},children:l3.map(a=>a.n||toChip(a))}):null;
+  const line3=l3.length?o("div",{className:"f ia",style:{gap:5,rowGap:4,marginTop:5,minWidth:0,flexWrap:"wrap"},children:l3.map(a=>a.n||toChip(a))}):null;
   return[line2,line3];
 }
 function TX({expense:e,accounts,cards,isLast,onClick,ledger,ctx,rp}){const P=rowResolve(ctx,rp),onI=id=>{const it=P.items.find(z=>z.id===id);return !!(it&&it.on)};const bs=useBsel(),bsOn=bs.has(e.id),bsMode=bs.size>0,bsOk=bselOk(e);const cat = co(e.category),

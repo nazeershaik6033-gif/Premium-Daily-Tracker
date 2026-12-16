@@ -254,7 +254,7 @@ return o("div",{style:{padding:`8px ${GUT}px 0`},className:"st",children:[
     t("div",{style:{fontSize:12,color:c.td,marginBottom:16},children:yr2+" analysis · "+yearMonths.length+" month"+(yearMonths.length!==1?"s":"")+" of data"}),
     o("div",{style:{background:c.sf2,borderRadius:12,padding:"14px 16px",marginBottom:12},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Month-over-month trend"}),
-      o("div",{className:"f ia",style:{gap:12,marginBottom:8},children:[
+      o("div",{className:"f ia fw",style:{gap:12,rowGap:8,marginBottom:8},children:[
         o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:"Last month ("+spendR.lastMo+")"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:20,fontWeight:600,color:c.tx},children:fs(spendR.lastSpend,currency)})]}),
         o("div",{style:{background:c.sf3,borderRadius:8,padding:"6px 10px",marginLeft:"auto"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:13,fontWeight:700,color:spendR.momChange>10?c.co:spendR.momChange<-10?c.mt:c.ac},children:(spendR.momChange>=0?"+":"")+spendR.momChange.toFixed(1)+"%"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:"vs prior month"})]}),
       ]}),
@@ -266,7 +266,7 @@ return o("div",{style:{padding:`8px ${GUT}px 0`},className:"st",children:[
         o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:"This month"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:22,fontWeight:600,color:spendR.lastRate>=20?c.mt:spendR.lastRate>=0?c.ac:c.co},children:spendR.lastRate.toFixed(1)+"%"})]}),
         spendR.avgRate!=null&&o("div",{style:{textAlign:"right"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td},children:"Year avg"}),t("div",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.td},children:spendR.avgRate.toFixed(1)+"%"})]}),
       ]}),
-      o("div",{className:"f ia",style:{gap:3,height:40,alignItems:"flex-end",marginBottom:8},children:spendR.srData.map((r,i)=>o("div",{key:i,style:{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:1},children:[t("div",{style:{width:"100%",height:Math.max(3,Math.min(28,Math.abs(r.rate)*0.55)),background:r.rate>=20?c.mt:r.rate>=0?c.ac:c.co,borderRadius:2,opacity:i===spendR.srData.length-1?1:0.5}}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center"},children:r.mo})]}))}),
+      o("div",{className:"f ia",style:{gap:3,height:40,alignItems:"flex-end",marginBottom:8},children:spendR.srData.map((r,i)=>o("div",{key:i,"aria-label":r.mo,style:{flex:1,minWidth:0,display:"flex",flexDirection:"column",alignItems:"center",gap:1},children:[t("div",{style:{width:"100%",height:Math.max(3,Math.min(28,Math.abs(r.rate)*0.55)),background:r.rate>=20?c.mt:r.rate>=0?c.ac:c.co,borderRadius:2,opacity:i===spendR.srData.length-1?1:0.5}}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,textAlign:"center"},"aria-hidden":"true",children:String(r.mo).slice(0,1)})]}))}),
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:spendR.lastRate<0?c.co:spendR.lastRate<20?c.ac:c.mt},children:spendR.lastRate<0?"⚠ Spending exceeds income — cut immediately":spendR.lastRate<20?"Below 20% savings goal — reduce top categories below":"✓ Healthy savings rate — aim to maintain or improve"}),
     ]}),
     o("div",{className:"f ia jb",style:{background:c.sf2,borderRadius:10,border:`1px solid ${c.brs}`,padding:"10px 14px",marginBottom:16},children:[

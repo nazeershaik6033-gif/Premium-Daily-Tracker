@@ -1114,6 +1114,32 @@ test('Aurora large text: at 120%+ tabs go icon-only and the header logo hides; s
   assert.deepEqual(p.errors, []);
 });
 
+test('no clipped or off-screen text on any screen, at 100% and 140% text size', async () => {
+  const views = [...new Set([...fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8').matchAll(/v==="([a-zA-Z]+)"/g)].map(m => m[1]))];
+  const bad = [];
+  for (const fontSize of [100, 140]) {
+    const p = await newPage({ seed: { fontSize } });
+    for (const v of views) {
+      await p.evaluate(v => window.__etpGo(v), v); await p.waitForTimeout(200);
+      const r = await p.evaluate(() => {
+        const W = innerWidth, out = [];
+        document.querySelectorAll('#root *').forEach(e => {
+          const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          const rc = e.getBoundingClientRect(); if (!rc.width || !rc.height) return;
+          if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+          let scrollRow = !!e.closest('.sx,.ox,.nav-bar');
+          for (let a = e.parentElement; a && !scrollRow; a = a.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(a).overflowX)) scrollRow = true;
+          if (rc.right > W + 2 && rc.left < W && !scrollRow) out.push('off-screen: ' + e.textContent.trim().slice(0, 30));
+          if (e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && !/INPUT|TEXTAREA/.test(e.tagName)) out.push('clipped: ' + e.textContent.trim().slice(0, 30));
+        });
+        return [...new Set(out)].slice(0, 3);
+      });
+      if (r.length) bad.push(`${fontSize}% ${v}: ${r.join(' | ')}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('structure: every js/ and css/ file is loaded by index.html, and each one exists', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const loaded = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map(m => m[1]);
