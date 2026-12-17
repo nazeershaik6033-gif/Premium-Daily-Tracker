@@ -45,7 +45,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/ai-notify-rules.js | Claude-app handoff, AI mode, notifications, `Rules`, `ReimbLinkSht` |
 | js/app.js | `App()`: state, load/save, routing between views, modals; `useNavAction` |
 | js/ui/nav.js | Bottom nav `Nav` (Home, Calendar, add, Stats, Summary) |
-| js/features/home.js | `Home`, special income, alerts, filtered transaction sheet |
+| js/features/home.js | `Home`, shortcut row (`HOME_SC`, `HomeShortcuts`, `HomeScSheet`), special income, alerts, filtered transaction sheet |
 | js/features/daily-lesson.js | `DailyLesson` |
 | js/features/autopilot-wrapped.js | Merchant rules view, `Autopilot`, `Wrapped` year in review |
 | js/features/las-pledge.js | LAS pledge receipts: parsing, `LASView` |
@@ -100,7 +100,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |
 | js/features/loan-flow-ui.js | Money-flow building blocks and AI sheet |
-| js/features/loan-flow-screens.js | `FlowDash`, `FlowCard`, money-flow screens |
+| js/features/loan-flow-screens.js | `FlowDash` (full screen, or `embedded` in Wealth Tracker → Stats → Where it went), money-flow screens |
 | js/features/reinvest-hub.js | `ReinvestDash`, reinvestment cards and sheets |
 | js/features/bank-statement.js | Bank statement import: `BankStmt`, `BsImport`, `BsReview` |
 | js/features/zerodha.js | Zerodha data helpers (`zj*`), `ZjLoanCard` |

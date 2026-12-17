@@ -324,6 +324,7 @@ const doRestore = async () => {
     ...(o2.fontPrefs ? { fontPrefs: o2.fontPrefs } : {}),
     merchantRules: o2.merchantRules || {},
     debtPlan: o2.debtPlan || null,
+    homeShortcuts: o2.homeShortcuts || null,
     las: o2.las || null,
     varExpensePlans: o2.varExpensePlans || {},
     varIncomePlans: o2.varIncomePlans || {},

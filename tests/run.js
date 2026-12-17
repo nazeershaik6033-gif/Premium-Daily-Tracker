@@ -485,7 +485,8 @@ test('Home header: pie chart opens Wealth Tracker (loans, reinvest, Zerodha); se
   assert.match(txt, /Loan Tracker/); assert.match(txt, /Loan Against Securities/);
   await p.getByRole('button', { name: 'Stats', exact: true }).click(); await p.waitForTimeout(200);
   txt = await p.locator('#root').innerText();
-  for (const k of ['How am I doing', 'NET WORTH', 'EMIs as % of income', 'Interest cost per year', 'ASSETS VS WHAT THE LOANS COST', 'Where loan money went', 'HOW TO READ THIS']) assert.match(txt, new RegExp(k, 'i'), k);
+  for (const k of ['How am I doing', 'NET WORTH', 'EMIs as % of income', 'Interest cost per year', 'ASSETS VS WHAT THE LOANS COST', 'HOW TO READ THIS']) assert.match(txt, new RegExp(k, 'i'), k);
+  assert.equal(await p.getByRole('tab', { name: 'Where it went' }).count(), 1, 'Where it went has its own tab');
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 0, 'pie, not search, on Wealth Tracker too');
   await p.locator('button[aria-label="calendar"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('button[aria-label="Search"]').count(), 1, 'search only on Calendar');
@@ -598,7 +599,7 @@ test('Where it went: LAS fills in from the LAS tracker and Zerodha tags; hero + 
   assert.deepEqual(r, { base: 60000, earn: 30000, int: 850, prin: 10000, idle: 19150, n: 5 });
   await p.locator('button[aria-label="Wealth Tracker"]').click(); await p.waitForTimeout(300);
   await p.getByRole('button', { name: 'Stats', exact: true }).click(); await p.waitForTimeout(200);
-  await p.locator('button:has-text("Where loan money went")').click(); await p.waitForTimeout(500);
+  await p.getByRole('tab', { name: 'Where it went' }).click(); await p.waitForTimeout(500);
   let txt = await p.locator('#root').innerText();
   assert.match(txt, /borrowed · 1 loan/i); assert.match(txt, /50%/); assert.match(txt, /LTV 40% · from LAS tracker/);
   assert.doesNotMatch(txt, /Nothing recorded yet/);
@@ -1423,6 +1424,61 @@ test('Add loan: "Already paying" needs only EMI, EMIs left and rate; fees and ru
   assert.equal(L.quick, true); assert.equal(L.principal, 635662.99); assert.equal(L.tenure, 34); assert.equal(L.emi, 22450);
   assert.equal(L.fee, 9000); assert.equal(L.forePct, 4); assert.equal(L.payments.length, 0);
   assert.match(await p.locator('[data-hero="loan"]').innerText(), /34 EMIs to go/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit and reset are saved', async () => {
+  const seed = lnSeed();
+  seed.goals = [{ id: 'g1', kind: 'save', name: 'Trip', target: 50000, currentBalance: 50000 }, { id: 'g2', kind: 'save', name: 'Car', target: 200000, currentBalance: 40000 }];
+  const p = await newPage({ seed });
+  const row = p.locator('[data-home="shortcuts"]');
+  const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'edit']);
+  assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
+  assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
+  assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
+  // Scrolling changes nothing but the two edge-fade attributes, and the position survives leaving Home.
+  const r = await row.evaluate(async el => {
+    const seen = []; const mo = new MutationObserver(ms => ms.forEach(m => seen.push(m.attributeName || m.type)));
+    mo.observe(document.getElementById('root'), { subtree: true, childList: true, attributes: true, characterData: true });
+    const before = [el.dataset.l, el.dataset.r]; el.scrollTo({ left: el.scrollWidth }); await new Promise(res => setTimeout(res, 300));
+    mo.disconnect(); return { before, after: [el.dataset.l, el.dataset.r], seen: [...new Set(seen)], x: el.scrollLeft };
+  });
+  assert.deepEqual(r.before, ['0', '1']); assert.deepEqual(r.after, ['1', '0']);
+  assert.ok(r.seen.every(a => a === 'data-l' || a === 'data-r'), 'only fade attributes change: ' + r.seen);
+  await p.evaluate(() => window.__etpGo('goals')); await p.waitForTimeout(200); await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(400);
+  assert.ok(Math.abs(await row.evaluate(el => el.scrollLeft) - r.x) < 2, 'scroll position kept');
+  await p.locator('[data-sc="loans"]').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('#root').innerText(), /You owe/);
+  // Edit: remove Summary, add Budget, move Budget up; saved. Reset goes back to the default.
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-scrow="summary"] [aria-label="Remove"]').click();
+  await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
+  await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click(); await p.waitForTimeout(200);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals']);
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'edit']);
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
+  assert.equal((await stored(p)).homeShortcuts, null);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Wealth Tracker: Stats has Statistics, Where it went and Statement; the tab holds the full money-flow view', async () => {
+  const p = await newPage({ seed: lnSeed() });
+  await p.evaluate(() => window.__etpGo('wealthTracker')); await p.waitForTimeout(400);
+  await p.locator('button', { hasText: /^Stats$/ }).first().click(); await p.waitForTimeout(300);
+  const tabs = await p.locator('[role="tab"]').allInnerTexts();
+  assert.deepEqual(tabs, ['Statistics', 'Where it went', 'Statement']);
+  let txt = await p.locator('#root').innerText();
+  assert.match(txt, /Debt \/ assets/); assert.doesNotMatch(txt, /DEBT \/ ASSETS|LIABILITIES/);
+  assert.equal(await p.locator('[data-flow]').count(), 0, 'no money-flow view in Statistics');
+  await p.getByRole('tab', { name: 'Where it went' }).click(); await p.waitForTimeout(400);
+  txt = await p.locator('[data-flow="tab"]').innerText();
+  assert.match(txt, /Where your loan money went/); assert.match(txt, /borrowed · \d+ loans?/); assert.match(txt, /Bajaj Finance/);
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(200); await p.evaluate(() => window.__etpGo('wealthTracker')); await p.waitForTimeout(400);
+  assert.deepEqual(await p.locator('[role="tab"][aria-selected="true"]').allInnerTexts(), ['Where it went']);
   assert.deepEqual(p.errors, []);
 });
 

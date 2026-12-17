@@ -116,7 +116,7 @@ function WealthStatement({data,persist,W}){
     o("div",{style:{marginTop:12,padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16},children:[
       o("div",{className:"f ia jb",style:{marginBottom:10},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Statement"+(secOk!=="all"?" · "+String((secs.find(x=>x[0]===secOk)||[])[1]||""):"")}),
         t("button",{onClick:exportCsv,"aria-label":"Export statement",style:{background:"transparent",border:"none",color:c.ac,fontSize:12,display:"flex",alignItems:"center",gap:4},children:[t(Dl,{size:13}),"CSV"]})]}),
-      o("div",{className:"f",style:{gap:6},children:[tile("OPENING",(opening<0?"−":"")+fs(Math.abs(opening),cur)),tile("CREDITS",fs(cr,cur),c.mt),tile("DEBITS",fs(dr,cur),c.co),tile("CLOSING",(closing<0?"−":"")+fs(Math.abs(closing),cur),closing<0?c.co:c.tx)]}),
+      o("div",{className:"f",style:{gap:6},children:[tile("Opening",(opening<0?"−":"")+fs(Math.abs(opening),cur)),tile("Credits",fs(cr,cur),c.mt),tile("Debits",fs(dr,cur),c.co),tile("Closing",(closing<0?"−":"")+fs(Math.abs(closing),cur),closing<0?c.co:c.tx)]}),
       o("div",{"data-closing":String(closing),style:{display:"none"}}),
       op&&secOk==="all"&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"Opening balance "+fmtS(op.amount)+" set on "+lnFmtD(op.date)})]}),
     o("div",{className:"f sx",style:{gap:6,overflowX:"auto",margin:"12px 0 8px"},children:WS_RANGES.map(([k,l])=>pill(rk===k,l,()=>{sRk(k);if(k==="custom")sFOpen(true)},"r"+k))}),
@@ -143,7 +143,7 @@ function WealthStatement({data,persist,W}){
 }
 function WealthTracker({data,onClose,onView,persist}){
   const[tab,sTab]=useState(()=>{const j=_wtTab;return j||"assets"});
-  const[sub,sSub]=useState(()=>{try{return localStorage.getItem("etp-wt-sub")==="statement"?"statement":"statistics"}catch(e){return"statistics"}});
+  const[sub,sSub]=useState(()=>{try{const v=localStorage.getItem("etp-wt-sub");return v==="statement"||v==="flow"?v:"statistics"}catch(e){return"statistics"}});
   const setSub=v=>{sSub(v);try{localStorage.setItem("etp-wt-sub",v)}catch(e){}};
   useEffect(()=>{_wtTab=tab},[tab]);
   const[ai,sAi]=useState(false);
@@ -160,7 +160,7 @@ function WealthTracker({data,onClose,onView,persist}){
       card([lbl("Net worth (these sections)"),t("div",{style:{fontFamily:c.hf,fontSize:28,fontWeight:700,color:zjCol(W.net)},children:zjSign(W.net,cur)}),
         t("div",{style:{fontSize:12,color:c.tm,margin:"2px 0 10px"},children:"Assets (Zerodha + reinvestments) minus all loans you owe, LAS included"}),
         t("div",{className:"f",style:{height:10,borderRadius:999,overflow:"hidden",background:c.sf2,marginBottom:8},children:[W.assets>0&&t("div",{key:"a",style:{width:W.assets/(W.assets+W.liab||1)*100+"%",background:c.mt}}),W.liab>0&&t("div",{key:"l",style:{width:W.liab/(W.assets+W.liab||1)*100+"%",background:c.co}})]}),
-        o("div",{className:"f",style:{gap:10},children:[giStat("ASSETS",giM(W.assets,cur),c.mt),giStat("LIABILITIES",giM(W.liab,cur),W.liab?c.co:null),giStat("DEBT / ASSETS",pc(W.debtRatio),verdictCol(W.debtRatio,50,100))]})]),
+        o("div",{className:"f",style:{gap:10},children:[giStat("Assets",giM(W.assets,cur),c.mt),giStat("Liabilities",giM(W.liab,cur),W.liab?c.co:null),giStat("Debt / assets",pc(W.debtRatio),verdictCol(W.debtRatio,50,100))]})]),
       card([lbl("Loans"),
         kv("Monthly EMIs & interest",giM(W.emiMo,cur)),
         kv("EMIs as % of income",pc(W.emiInc),verdictCol(W.emiInc,30,45),W.incMo>0?"Income averages "+giM(W.incMo,cur)+"/month over the last 3 months. Under 30% is comfortable; over 45% is stretched.":"Log your income to see this."),
@@ -181,7 +181,6 @@ function WealthTracker({data,onClose,onView,persist}){
         t("div",{style:{fontSize:12,color:c.td,marginTop:3},children:[x.rate?x.rate+"%":"",x.emi?"EMI "+giM(x.emi,cur):"",x.monthsLeft?x.monthsLeft+" EMIs left":"",x.ltv!=null?"LTV "+x.ltv.toFixed(1)+"% of "+x.maxLtv+"%":""].filter(Boolean).join(" · ")}),
         x.kind!=="las"&&t("div",{style:{height:4,borderRadius:999,background:c.sf2,marginTop:6,overflow:"hidden"},children:t("div",{style:{width:Math.min(100,x.progress)+"%",height:"100%",background:c.mt}})}),
         x.assetVal>0&&t("div",{style:{fontSize:12,color:x.assetGain>=x.yrCost?c.mt:c.td,marginTop:5},children:"Invested from it: "+giM(x.assetInv,cur)+" → "+giM(x.assetVal,cur)+" ("+zjSign(x.assetGain,cur)+") · loan costs "+giM(x.yrCost,cur)+"/yr"})]}))]),
-      t("div",{style:{marginTop:12},children:t(FlowCard,{data,onView})}),
       card([lbl("How to read this"),t("div",{style:{fontSize:12,color:c.td,lineHeight:1.6},children:["Debt / assets under 50% means your investments comfortably cover your loans.","EMIs under 30% of income leave room for savings and emergencies.","Borrowing to invest only pays when investments earn more than the loan's rate after tax. Watch “Assets vs what the loans cost”.","Keep LAS LTV well below the limit; a market fall can trigger a margin call."].map((x,i)=>t("div",{key:i,style:{marginBottom:4},children:"• "+x}))})])
     ]})};
   return o("div",{style:{padding:`8px ${GUT}px 120px`},children:[
@@ -191,8 +190,9 @@ function WealthTracker({data,onClose,onView,persist}){
     tab==="assets"&&o(Fragment,{children:[t(ZerodhaCard,{data,onView}),t(ReinvestCard,{data,onView}),
       W.dups>0&&t("div",{style:{fontSize:12,color:c.tm,margin:"10px 4px 0",lineHeight:1.45},children:`${W.dups} reinvestment${W.dups===1?" is":"s are"} also in Zerodha Portfolio, so ${W.dups===1?"it is":"they are"} counted once (in Zerodha). See Reinvestments to change that.`})]}),
     tab==="liab"&&o(Fragment,{children:[t(LoanTrackerCard,{data,onView}),t(LasCard,{data,onView})]}),
-    tab==="stats"&&o("div",{role:"tablist",className:"f",style:{gap:4,padding:3,background:c.sf2,borderRadius:11,marginTop:12},children:[["statistics","Statistics"],["statement","Statement"]].map(([k,l])=>t("button",{key:k,role:"tab","aria-selected":sub===k,onClick:()=>setSub(k),className:"f1 act95 tr",style:{padding:"8px 0",borderRadius:9,border:"none",background:sub===k?c.sfg:"transparent",color:sub===k?c.tx:c.td,fontSize:12.5,fontWeight:600},children:l}))}),
+    tab==="stats"&&o("div",{role:"tablist",className:"f",style:{gap:4,padding:3,background:c.sf2,borderRadius:11,marginTop:12},children:[["statistics","Statistics"],["flow","Where it went"],["statement","Statement"]].map(([k,l])=>t("button",{key:k,role:"tab","aria-selected":sub===k,onClick:()=>setSub(k),className:"f1 act95 tr",style:{padding:"8px 0",borderRadius:9,border:"none",background:sub===k?c.sfg:"transparent",color:sub===k?c.tx:c.td,fontSize:13,fontWeight:600,whiteSpace:"nowrap"},children:l}))}),
     tab==="stats"&&sub==="statistics"&&stats(),
+    tab==="stats"&&sub==="flow"&&t(FlowDash,{data,persist,onView,embedded:true}),
     tab==="stats"&&sub==="statement"&&(persist?t(WealthStatement,{data,persist,W}):null),
     ai&&t(WtAiSheet,{data,W,onClose:()=>sAi(false)})
   ]});
