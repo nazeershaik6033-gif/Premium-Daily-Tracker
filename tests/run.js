@@ -1577,6 +1577,70 @@ test('Refund: pending, then received in part on the card; nets the purchase, not
   assert.deepEqual(p.errors, []);
 });
 
+test('Cashback: card rules, best card, caps, learned cycle, missed, mark received, calendar filter and add-form hint', async () => {
+  const seed = lnSeed(), now = new Date(), M = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  seed.cards = [
+    { id: 'cardA', name: 'HDFC Regalia', type: 'credit', statementDay: 5, dueDay: 25, cashbackPct: 1, cbExcl: ['bills'] },
+    { id: 'cardB', name: 'SBI Cashback', type: 'credit', statementDay: 10, dueDay: 28, cbOnline: 5, cbOffline: 1, cbCats: { food: 3 }, cashbackCap: 35 }];
+  seed.cardStatements = [-1, -2, -3].map((m, i) => ({ id: 'st' + i, cardId: 'cardA', period: M(m, 7), amount: 1000 }));
+  seed.expenses = [
+    { id: 'e1', type: 'expense', amount: 2000, category: 'shopping', merchant: 'Amazon', cardId: 'cardA', cashback: 20, cashbackPct: 1, cashbackStatus: 'pending', date: Date.now() - 36e5, currency: '₹' },
+    { id: 'e2', type: 'expense', amount: 1000, category: 'food', merchant: 'Swiggy', cardId: 'cardB', cashback: 30, cashbackPct: 3, cashbackStatus: 'pending', date: Date.now() - 72e5, currency: '₹' }];
+  const p = await newPage({ seed });
+  const r = await p.evaluate(async () => {
+    const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), A = d.cards[0], B = d.cards[1];
+    const best = cbBest(d, { amount: 2000, category: 'shopping', merchant: 'Amazon' });
+    const n = new Date(), ms = new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+    return { on: cbRateFor(B, { category: 'shopping', merchant: 'Amazon' }), cat: cbRateFor(B, { category: 'food', merchant: 'Swiggy' }),
+      ex: cbRateFor(A, { category: 'bills' }), best: best.map(x => [x.card.id, x.get, x.capped]), cy: cbCycleInfo(A, d),
+      missed: cbMissed(d, ms, Date.now() + 1).map(x => [x.e.id, x.best.id, x.more]) };
+  });
+  assert.deepEqual([r.on.pct, r.on.why], [5, 'Online rate']);
+  assert.deepEqual([r.cat.pct, r.cat.why], [3, 'Food rate']);
+  assert.equal(r.ex.pct, 0); assert.ok(r.ex.excl);
+  assert.deepEqual(r.best, [['cardA', 20, false], ['cardB', 5, true]], 'SBI pays 5% but only ₹5 of its cap is left');
+  assert.equal(r.cy.stmtDay, 7); assert.equal(r.cy.learned, true);
+  assert.deepEqual(r.missed, [['e1', 'cardB', 80]]);
+  // Cashback screen: hero tiles readable, cycle forecast, cap warning, missed list.
+  await p.evaluate(() => window.__etpGo('cashback')); await p.waitForTimeout(500);
+  const tile = p.locator('[data-cbtile="⏳ Pending"]');
+  assert.match(await tile.innerText(), /Pending[\s\S]*₹50/);
+  assert.equal(await tile.evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(255, 255, 255, 0.16)');
+  assert.match(await p.locator('[data-cbnext="cardA"]').innerText(), /Statement in \d+d/);
+  assert.match(await p.locator('[data-cbcap="cardB"]').innerText(), /86% of the ₹35 cap used/);
+  assert.match(await p.locator('[data-cbmissed]').innerText(), /₹80[\s\S]*Amazon[\s\S]*Better on SBI Cashback/);
+  await p.locator('[data-cb="which"]').click(); await p.waitForTimeout(300);
+  assert.deepEqual(await p.locator('[data-cbrank]').evaluateAll(es => es.map(e => e.getAttribute('data-cbrank'))), ['cardA', 'cardB']);
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('cashback')); await p.waitForTimeout(400);
+  // Rules: the statement day read from statements is remembered; a category rate is saved.
+  await p.locator('[data-cbcard="cardA"] [data-cbbar="rules"]').click(); await p.waitForTimeout(300);
+  const rs = p.locator('[data-cbrules="cardA"]');
+  assert.match(await rs.locator('[data-cbcycle]').innerText(), /statement on the 7 \(read from your statements\)/);
+  await rs.locator('[data-cbsel="cat"]').selectOption('travel_outstation');
+  await rs.locator('[data-cbcat="travel_outstation"] input').fill('4');
+  await rs.locator('[data-cbrules="save"]').click(); await p.waitForTimeout(300);
+  let d = await stored(p);
+  assert.deepEqual(d.cards[0].cbCats, { travel_outstation: 4 }); assert.equal(d.cards[0].statementDay, 7);
+  // Mark SBI's pending cashback received.
+  await p.locator('[data-cbcard="cardB"] [data-cbbar="recv"]').click(); await p.waitForTimeout(300);
+  d = await stored(p); assert.equal(d.expenses.find(e => e.id === 'e2').cashbackStatus, 'received');
+  // Calendar cashback filter with totals.
+  await p.evaluate(() => window.__etpGo('calendar')); await p.waitForTimeout(400);
+  await p.locator('button', { hasText: '💸 Cashback' }).first().click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-cbcal="month"]').innerText(), /₹50/);
+  assert.match(await p.locator('[data-cbcal="pending"]').innerText(), /₹20/);
+  assert.match(await p.locator('[data-cbcal="received"]').innerText(), /₹30/);
+  // Add form: best-card hint, one tap switches card and fills the rate with its reason.
+  await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
+  await p.locator('[data-hero="amount"] input[aria-label="Amount"]').fill('1000'); await p.waitForTimeout(200);
+  const hint = p.locator('[data-cbbest]');
+  assert.equal(await hint.getAttribute('data-cbbest'), 'cardA');
+  await hint.click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('input[aria-label="Cashback percent"]').inputValue(), '1');
+  assert.match(await p.locator('[data-cbwhy]').innerText(), /Default rate · 1%/);
+  assert.deepEqual(p.errors, []);
+});
+
 test('Wealth Tracker: Stats has Statistics, Where it went and Statement; the tab holds the full money-flow view', async () => {
   const p = await newPage({ seed: lnSeed() });
   await p.evaluate(() => window.__etpGo('wealthTracker')); await p.waitForTimeout(400);
