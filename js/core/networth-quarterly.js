@@ -68,6 +68,12 @@ function nwPrefill(data){
     if(bal<=0.5)continue;
     liabilities.push({id:"nwl_loan_"+l.id,label:"🧾 Budget loan · "+(l.monthLabel||""),amount:bal,source:"budgetLoan",refId:l.id});
   }
+  // Loan Tracker: what you owe is a liability, money you lent and will get back is an asset.
+  try{
+    for(const d of lnDebts(data))liabilities.push({id:"nwl_"+d.id,label:d.e+" "+d.name,amount:d.balance,source:"loan",refId:d.loanId||d.id});
+    for(const L of (data.loanTracker||[]).filter(x=>x.direction==="lent")){const st=loanState(L);if(st.closed||!(st.outstanding>0.5))continue;
+      assets.push({id:"nwa_lent_"+L.id,label:"🤝 Lent to "+(L.lender||"someone"),amount:Math.round(st.outstanding),source:"loan",refId:L.id})}
+  }catch(e){}
   return{assets,liabilities};
 }
 // Merge a fresh prefill into an existing snapshot's rows: refresh auto rows, keep manual ones.
