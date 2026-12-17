@@ -34,7 +34,9 @@ async function routeLibs(ctx) {
     const name = r.request().url().split('/').pop().split('?')[0];
     const f = path.join(dir, name);
     if (fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'content-type': 'application/javascript', 'access-control-allow-origin': '*' } });
-    return r.fulfill({ status: 200, body: '', headers: { 'content-type': 'text/css', 'access-control-allow-origin': '*' } });
+    // Not in the folder: fonts are stubbed; anything else (pdf.js, a library CI could not fetch) goes to the network.
+    if (/fonts\.(googleapis|gstatic)\.com/.test(r.request().url())) return r.fulfill({ status: 200, body: '', headers: { 'content-type': 'text/css', 'access-control-allow-origin': '*' } });
+    return r.continue();
   });
 }
 
@@ -42,9 +44,10 @@ async function routeLibs(ctx) {
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
-let base, browser;
+let base;
+const als = new (require('async_hooks').AsyncLocalStorage)();
 async function newPage({ seed } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
+  const ctx = await als.getStore().browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
   await routeLibs(ctx);
   const page = await ctx.newPage();
   page.errors = [];
@@ -1592,20 +1595,28 @@ test('Wealth Tracker: Stats has Statistics, Where it went and Statement; the tab
 });
 
 // ---------- main ----------
+// Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
+// browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.
 (async () => {
   const srv = await serve();
   base = `http://localhost:${srv.address().port}/`;
-  browser = await chromium.launch();
   const only = process.argv[2];
-  let failed = 0;
-  for (const t of tests) {
-    if (only && !t.name.includes(only)) continue;
-    const t0 = Date.now();
-    try { await t.fn(); console.log(`✓ ${t.name} (${Date.now() - t0} ms)`); }
-    catch (e) { failed++; console.log(`✗ ${t.name}\n  ${String(e && e.stack || e).split('\n').slice(0, 6).join('\n  ')}`); }
-    for (const c of browser.contexts()) await c.close();
-  }
-  await browser.close(); srv.close();
-  console.log(failed ? `\n${failed} failed` : '\nall passed');
+  const todo = tests.filter(t => !only || t.name.includes(only));
+  const n = Math.max(1, Math.min(todo.length, Number(process.env.ETP_WORKERS) || Math.min(4, require('os').cpus().length)));
+  const t00 = Date.now();
+  let failed = 0, next = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    const b = await chromium.launch();
+    while (next < todo.length) {
+      const t = todo[next++], t0 = Date.now();
+      try { await als.run({ browser: b }, t.fn); console.log(`✓ ${t.name} (${Date.now() - t0} ms)`); }
+      catch (e) { failed++; console.log(`✗ ${t.name}\n  ${String(e && e.stack || e).split('\n').slice(0, 6).join('\n  ')}`); }
+      for (const c of b.contexts()) await c.close();
+    }
+    await b.close();
+  }));
+  srv.close();
+  console.log(`\n${todo.length} tests, ${n} workers, ${Math.round((Date.now() - t00) / 1000)} s`);
+  console.log(failed ? `${failed} failed` : 'all passed');
   process.exit(failed ? 1 : 0);
 })();
