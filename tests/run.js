@@ -34,7 +34,9 @@ async function routeLibs(ctx) {
     const name = r.request().url().split('/').pop().split('?')[0];
     const f = path.join(dir, name);
     if (fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'content-type': 'application/javascript', 'access-control-allow-origin': '*' } });
-    return r.fulfill({ status: 200, body: '', headers: { 'content-type': 'text/css', 'access-control-allow-origin': '*' } });
+    // Not in the folder: fonts are stubbed; anything else (pdf.js, a library CI could not fetch) goes to the network.
+    if (/fonts\.(googleapis|gstatic)\.com/.test(r.request().url())) return r.fulfill({ status: 200, body: '', headers: { 'content-type': 'text/css', 'access-control-allow-origin': '*' } });
+    return r.continue();
   });
 }
 
