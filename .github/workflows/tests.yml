@@ -26,7 +26,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/libs"
           grep -oE 'https://(cdnjs\.cloudflare\.com|unpkg\.com|cdn\.sheetjs\.com)/[^" ]+\.js' index.html | sort -u | while read -r u; do
-            curl -fsSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/libs/$(basename "$u")" "$u"
+            # A file that can't be fetched is skipped (served empty, as a CDN 404 would be).
+            curl -fsSL --retry 3 --retry-all-errors --remove-on-error -o "$RUNNER_TEMP/libs/$(basename "$u")" "$u" \
+              || echo "::warning::Could not fetch $u"
           done
           ls -l "$RUNNER_TEMP/libs"
       - run: npm test
