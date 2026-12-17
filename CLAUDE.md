@@ -7,7 +7,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 - `css/app.css`: all global CSS (themes, motion, nav, lists). Components mostly use inline `style`.
 - `js/`: **classic scripts, not modules.** They share one global scope and run in the order `index.html` lists them. Any top-level `function` or `const` in one file can be used from any other file inside a function or component body.
 - `sw.js`: offline cache. It reads the list of `js/` and `css/` files from `index.html` when it installs, so a new file needs no edit there.
-- `tests/run.js`: Playwright tests (`npm test`). Where the CDNs are blocked, set `ETP_LIBS_DIR` (see the file header).
+- `tests/run.js`: Playwright tests (`npm test`), run in parallel workers (`ETP_WORKERS`, default up to 4). Where the CDNs are blocked, set `ETP_LIBS_DIR` (see the file header).
 
 ## Saving tokens
 1. Pick the file from the map below and read only that file, or only the part you need.
