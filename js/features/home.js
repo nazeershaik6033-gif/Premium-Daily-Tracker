@@ -154,22 +154,22 @@ const HOME_SC={
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
   summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary",g:"Basics"},
   cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards",g:"Debt"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker",g:"Debt"},
-  debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan",g:"Debt"},las:{l:"LAS",e:"📜",col:()=>c.co,view:"las",g:"Debt"},
-  loanFlow:{l:"Where it went",e:"🧭",col:()=>c.co,view:"loanFlow",g:"Debt"},
-  refunds:{l:"Refunds",e:"↩️",col:()=>c.gd,g:"Money back"},
-  diary:{l:"Owed to you",e:"🤝",col:()=>c.gd,view:"diary",g:"Money back"},reimb:{l:"Reimburse",e:"🧾",col:()=>c.gd,view:"stats",g:"Money back"},
-  cashback:{l:"Cashback",e:"💸",col:()=>c.gd,view:"cashback",g:"Money back"},
+  debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan",g:"Debt"},las:{l:"LAS",I:()=>IcFile,col:()=>c.co,view:"las",g:"Debt"},
+  loanFlow:{l:"Where it went",I:()=>IcCompass,col:()=>c.co,view:"loanFlow",g:"Debt"},
+  refunds:{l:"Refunds",I:()=>UndoI,col:()=>c.gd,g:"Money back"},
+  diary:{l:"Owed to you",I:()=>IcUsers,col:()=>c.gd,view:"diary",g:"Money back"},reimb:{l:"Reimburse",I:()=>IcReceipt,col:()=>c.gd,view:"stats",g:"Money back"},
+  cashback:{l:"Cashback",I:()=>Sparkles,col:()=>c.gd,view:"cashback",g:"Money back"},
   goals:{l:"Goals",I:()=>Target,col:()=>c.mt,view:"goals",g:"Saving"},savings:{l:"Savings",I:()=>Award,col:()=>c.sk,view:"savings",g:"Saving"},
-  wealth:{l:"Wealth",I:()=>TrendingUp,col:()=>c.mt,view:"wealthTracker",g:"Saving"},netWorth:{l:"Net worth",e:"📈",col:()=>c.mt,view:"netWorth",g:"Saving"},
-  invest:{l:"Investments",e:"💹",col:()=>c.mt,view:"investments",g:"Saving"},goalInvest:{l:"Goal invest",e:"🪴",col:()=>c.mt,view:"goalInvest",g:"Saving"},
+  wealth:{l:"Wealth",I:()=>TrendingUp,col:()=>c.mt,view:"wealthTracker",g:"Saving"},netWorth:{l:"Net worth",I:()=>IcChart,col:()=>c.mt,view:"netWorth",g:"Saving"},
+  invest:{l:"Investments",I:()=>IcSprout,col:()=>c.mt,view:"investments",g:"Saving"},goalInvest:{l:"Goal invest",I:()=>Star,col:()=>c.mt,view:"goalInvest",g:"Saving"},
   budget:{l:"Budget",I:()=>Wallet,col:()=>c.gd,view:"budgetCalc",g:"Spending"},bills:{l:"Bills",I:()=>Bell,col:()=>c.lv,view:"bills",g:"Spending"},
-  subs:{l:"Subs",e:"🔁",col:()=>c.lv,view:"recurring",g:"Spending"},catBud:{l:"Cat budgets",e:"📊",col:()=>c.lv,view:"categoryBudgets",g:"Spending"},
-  groceries:{l:"Groceries",e:"🛒",col:()=>c.lv,view:"groceries",g:"Spending"},subAudit:{l:"Sub audit",e:"🔍",col:()=>c.lv,view:"subAudit",g:"Spending"},
-  tips:{l:"Health tips",e:"💡",col:()=>c.lv,view:"tips",g:"Spending"},
-  g_money:{l:"Money back",col:()=>c.gd,g:"Categories",fan:["refunds","diary","reimb","cashback"]},
-  g_debt:{l:"Debt",col:()=>c.co,g:"Categories",fan:["loans","cards","debtPlan","las","loanFlow"]},
-  g_save:{l:"Saving",col:()=>c.mt,g:"Categories",fan:["goals","savings","netWorth","wealth","invest","goalInvest"]},
-  g_spend:{l:"Spending",col:()=>c.lv,g:"Categories",fan:["subs","budget","catBud","bills","groceries","subAudit","tips"]}
+  subs:{l:"Subs",I:()=>Rpt,col:()=>c.lv,view:"recurring",g:"Spending"},catBud:{l:"Cat budgets",I:()=>Tag,col:()=>c.lv,view:"categoryBudgets",g:"Spending"},
+  groceries:{l:"Groceries",I:()=>IcCart,col:()=>c.lv,view:"groceries",g:"Spending"},subAudit:{l:"Sub audit",I:()=>Srch,col:()=>c.lv,view:"subAudit",g:"Spending"},
+  tips:{l:"Health tips",I:()=>Lightbulb,col:()=>c.lv,view:"tips",g:"Spending"},
+  g_money:{l:"Money back",I:()=>IcCoins,col:()=>c.gd,g:"Categories",fan:["refunds","diary","reimb","cashback"]},
+  g_debt:{l:"Debt",I:()=>IcLandmark,col:()=>c.co,g:"Categories",fan:["loans","cards","debtPlan","las","loanFlow"]},
+  g_save:{l:"Saving",I:()=>IcPiggy,col:()=>c.mt,g:"Categories",fan:["goals","savings","netWorth","wealth","invest","goalInvest"]},
+  g_spend:{l:"Spending",I:()=>IcPie,col:()=>c.lv,g:"Categories",fan:["subs","budget","catBud","bills","groceries","subAudit","tips"]}
 };
 // Your names and tool lists for the category circles (data.homeGroups), over the defaults above.
 // A tool sits in one category at most; moving it saves all four lists together (homeGrpSave).
@@ -229,18 +229,18 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
   const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
-  // A category circle shows its first four tools as a tiny 2×2 preview.
-  const mini=k=>()=>o("span",{"aria-hidden":"true",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:3,lineHeight:1},
-    children:homeGrp(data,k).fan.slice(0,4).map(f=>t("span",{key:f,className:"f ia jc",style:{width:15,height:15,color:HOME_SC[f].col()},children:homeScIcon(HOME_SC[f],12)}))});
   const item=(k,l,I,col,s,warn,onClick,dot,grp)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
     style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
-    o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:grp?col+"1f":c.sfg,boxShadow:grp?`inset 0 0 0 2px ${col}55`:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
-      children:[t(I,{size:22}),dot&&t("span",{className:"sp-dot","aria-hidden":"true",style:{top:2,right:2}})]}),
+    o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
+      children:[t(I,{size:22}),dot&&t("span",{className:"sp-dot","aria-hidden":"true",style:{top:2,right:2}}),
+        // Category circle: a small badge with how many tools it holds; red when one needs you.
+        grp!=null&&t("span",{"data-badge":k,"aria-hidden":"true",className:"f ia jc",style:{position:"absolute",top:-2,right:-2,minWidth:20,height:20,padding:"0 5px",borderRadius:999,
+          background:warn?c.ro:col,color:"#fff",fontSize:12,fontWeight:700,boxShadow:`0 0 0 2px ${c.bg}`,boxSizing:"border-box"},children:grp})]}),
     t("span",{className:"tru",style:{fontSize:13,fontWeight:600,color:c.tx,maxWidth:"100%"},children:l}),
     t("span",{className:"tru","data-sub":k,style:{fontSize:12,color:warn?c.ro:c.tm,marginTop:-4,maxWidth:"100%"},children:s})]});
   return o(Fragment,{children:[
     o("div",{ref,className:"hsc",role:"list","data-home":"shortcuts",style:{margin:`0 -${GUT}px`,padding:`0 ${GUT}px 2px`,scrollPaddingInline:GUT},children:[
-      ...keys.map(k=>{const S=homeScOf(data,k),sb=subs[k]||{s:""};return item(k,S.l,S.fan?mini(k):S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan)}),
+      ...keys.map(k=>{const S=homeScOf(data,k),sb=subs[k]||{s:""};return item(k,S.l,S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan?S.fan.length:null)}),
       item("edit","Edit",Pencil,c.tm,"Shortcuts",false,()=>sEdit(true))]}),
     edit&&t(HomeScSheet,{data,keys,persist,onClose:()=>sEdit(false)}),
     gEd&&t(HomeGrpSheet,{data,k:gEd,persist,onClose:()=>sGEd(null)}),
@@ -256,7 +256,7 @@ function HomeScSheet({data,keys,persist,onClose}){
   const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
     style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:dis?c.tm:c.tx,opacity:dis?.4:1,fontSize:15,fontWeight:700},children:sym[lab]});
   const row=(k,i,on)=>{const S=homeScOf(data,k);return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
-    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:S.fan?t("span",{style:{fontSize:12,fontWeight:700},children:S.fan.length}):homeScIcon(S,17)}),
+    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:homeScIcon(S,17)}),
     o("span",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),
       S.fan&&t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:S.fan.map(f=>HOME_SC[f].l).join(" · ")||"Empty"})]}),
     S.fan&&t("button",{onClick:()=>sGEd(k),"aria-label":"Edit category",className:"act90 trt",
@@ -341,7 +341,7 @@ function HomeFan({k,G,subs,onClose,onPick}){
             pointerEvents:vis&&open?"auto":"none",opacity:open?fade:0,transform:open?`translate(${x}px,${y}px) scale(1)`:"translate(0,0) scale(.2)",
             transition:tr||`transform .42s cubic-bezier(.34,1.56,.64,1) ${i*35}ms,opacity .25s ease ${i*35}ms`},children:[
           o("span",{className:"f ia jc",style:{width:58,height:58,margin:"0 auto",borderRadius:999,background:c.sfg,color:S.col(),position:"relative",
-            boxShadow:`inset 0 0 0 2px ${S.col()}88,0 8px 24px rgba(0,0,0,.45)`},children:[homeScIcon(S,22),
+            boxShadow:"0 8px 24px rgba(0,0,0,.35)"},children:[homeScIcon(S,22),
             s2.warn&&t("span",{"aria-hidden":"true",style:{position:"absolute",top:2,right:2,width:10,height:10,borderRadius:9,background:c.ro,boxShadow:`0 0 0 2px ${c.sfg}`}})]}),
           t("div",{className:"tru",style:{fontSize:13,fontWeight:600,color:"#F2F4FB",marginTop:6},children:S.l}),
           t("div",{className:"tru",style:{fontSize:12,color:s2.warn?"#FF9AA0":"#AEB5CF"},children:s2.s})]})}),
