@@ -145,6 +145,80 @@ const DAY=864e5,now=Date.now();const periodDays=Math.max(1,Math.round((periodEnd
 const cardPayPerDay=cardPayMonth/dim;const cardPayForPeriod=cardPayPerDay*periodDays;
 const savingsPerDay=savingsMonth/dim;const savingsForPeriod=savingsPerDay*periodDays;
 const available=incomeAll-fixedForPeriod-variableSpent-cardPayForPeriod-savingsForPeriod;const incPerDay=income/periodDays;const specialPerDay=special/periodDays;const spentPerDay=variableSpent/daysElapsed;const netPerDay=incPerDay+specialPerDay-fixedPerDay-spentPerDay-cardPayPerDay-savingsPerDay;const show=incomeAll>0||monthlyRecurring>0||spent>0;return show?{val:available/daysLeft,available,income:incomeAll,incLogged:income,special,specialPerDay,fixedForPeriod,variableSpent,cardPayPerDay,savingsPerDay,incPerDay,fixedPerDay,spentPerDay,netPerDay,daysLeft,periodDays,monthlyRecurring}:null}
+// --- Home shortcut row: one row of circles that scrolls sideways; you pick and order them (data.homeShortcuts) ---
+const HOME_SC_DEF=["paste","scan","cards","loans","summary","goals"];
+const HOME_SC={
+  paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac},
+  cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker"},
+  summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary"},goals:{l:"Goals",I:()=>Target,col:()=>c.mt,view:"goals"},
+  budget:{l:"Budget",I:()=>Wallet,col:()=>c.gd,view:"budgetCalc"},debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan"},
+  wealth:{l:"Wealth",I:()=>TrendingUp,col:()=>c.mt,view:"wealthTracker"},bills:{l:"Bills",I:()=>Bell,col:()=>c.lv,view:"bills"},
+  savings:{l:"Savings",I:()=>Award,col:()=>c.sk,view:"savings"}
+};
+let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't jump
+// Live line under each circle; warn = something needs you (shown in red).
+function homeScSubs(data,upiDot,cDue){
+  const cur=data.currency,now=Date.now(),out={};
+  out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
+  const due=(cDue||[]).reduce((a,x)=>a+x.cycle.outstanding,0);out.cards={s:due>0?fs(due,cur)+" due":"Card dues"};
+  let late=0,next=null;
+  for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;try{const st=loanState(L);if(st.closed)continue;late+=st.overdue.length;
+    if(st.next&&(!next||st.next.due<next.due))next=st.next}catch(e){}}
+  out.loans=late?{s:`${late} EMI${late===1?"":"s"} overdue`,warn:true}:next?{s:`${fs(next.emi,cur)} · ${new Date(next.due).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}`}:{s:"Add a loan"};
+  const d=new Date(),m0=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+  const spent=(data.expenses||[]).filter(e=>e.type==="expense"&&!e.archived&&e.date>=m0&&e.date<=now).reduce((a,e)=>a+netAmt(e),0);
+  out.summary={s:`${fs(spent,cur)} in ${d.toLocaleDateString("en-GB",{month:"short"})}`};
+  const gs=data.goals||[],gDone=gs.filter(g=>(g.currentBalance||0)>=(g.target||1)).length,gLate=gs.filter(g=>g.deadline&&g.deadline<now&&(g.currentBalance||0)<(g.target||1)).length;
+  out.goals=!gs.length?{s:"Set a goal"}:gLate?{s:`${gLate} overdue`,warn:true}:{s:`${gDone} of ${gs.length} done`};
+  out.budget={s:"This month"};out.debtPlan={s:"Payoff plan"};out.wealth={s:"Net worth"};out.bills={s:"Due dates"};out.savings={s:"Pots · moves"};
+  return out;
+}
+function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
+  const ref=useRef(null),[edit,sEdit]=useState(false);
+  const keys=(Array.isArray(data.homeShortcuts)&&data.homeShortcuts.length?data.homeShortcuts:HOME_SC_DEF).filter(k=>HOME_SC[k]);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,upiDot,cDue]);
+  // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
+  // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
+  React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
+    const upd=()=>{raf=0;const l=el.scrollLeft>2?"1":"0",r=el.scrollLeft+el.clientWidth<el.scrollWidth-2?"1":"0";
+      if(el.dataset.l!==l)el.dataset.l=l;if(el.dataset.r!==r)el.dataset.r=r;_hscPos=el.scrollLeft};
+    const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
+    el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
+    return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
+  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():onView(HOME_SC[k].view);
+  const item=(k,l,I,col,s,warn,onClick,dot)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
+    style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
+    o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
+      children:[t(I,{size:22}),dot&&t("span",{className:"sp-dot","aria-hidden":"true",style:{top:2,right:2}})]}),
+    t("span",{className:"tru",style:{fontSize:13,fontWeight:600,color:c.tx,maxWidth:"100%"},children:l}),
+    t("span",{className:"tru","data-sub":k,style:{fontSize:12,color:warn?c.ro:c.tm,marginTop:-4,maxWidth:"100%"},children:s})]});
+  return o(Fragment,{children:[
+    o("div",{ref,className:"hsc",role:"list","data-home":"shortcuts",style:{margin:`0 -${GUT}px`,padding:`0 ${GUT}px 2px`,scrollPaddingInline:GUT},children:[
+      ...keys.map(k=>{const S=HOME_SC[k],sb=subs[k]||{s:""};return item(k,S.l,S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot)}),
+      item("edit","Edit",Pencil,c.tm,"Shortcuts",false,()=>sEdit(true))]}),
+    edit&&t(HomeScSheet,{keys,persist,onClose:()=>sEdit(false)})]});
+}
+// Pick which circles show and their order. Saved with your data straight away.
+function HomeScSheet({keys,persist,onClose}){
+  const save=k=>persist({homeShortcuts:k}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
+  const move=(i,d)=>{const k=[...keys],j=i+d;if(j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];save(k)};
+  const sym={"Move up":"↑","Move down":"↓",Remove:"−",Add:"+"};
+  const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
+    style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:dis?c.tm:c.tx,opacity:dis?.4:1,fontSize:15,fontWeight:700},children:sym[lab]});
+  const row=(k,i,on)=>{const S=HOME_SC[k],I=S.I();return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
+    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:t(I,{size:17})}),
+    t("span",{className:"f1",style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),
+    on&&btn("Move up",()=>move(i,-1),i===0),on&&btn("Move down",()=>move(i,1),i===keys.length-1),
+    on?btn("Remove",()=>save(keys.filter(x=>x!==k)),keys.length<=1):btn("Add",()=>save([...keys,k]))]})};
+  return t(Sht,{onClose,children:o("div",{"data-home":"scsheet",children:[
+    t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Home shortcuts"}),
+    t("div",{style:{fontSize:13,color:c.td,margin:"4px 0 12px"},children:"Choose the circles under the hero and their order. Swipe the row sideways to see them all."}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"On Home"}),...keys.map((k,i)=>row(k,i,true)),
+    off.length>0&&t("div",{style:{fontSize:12,color:c.tm,marginTop:16},children:"More shortcuts"}),...off.map((k,i)=>row(k,i,false)),
+    o("div",{className:"f",style:{gap:10,marginTop:18},children:[
+      t("button",{onClick:()=>save(null),className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset"}),
+      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]})]})});
+}
 function Home({data,persist,onTx,onView,onFlt,onUseProfile,onTour,onAddExpenses,upiDot,onUpi}){const{expenses,bills=[]}=data;const[scanPick,sScanPick]=useState(false),[hDay,sHDay]=useState(0),[hRecent,sHRecent]=useState(false);const recurring=useMemo(()=>(data.recurring||[]).filter(r=>!r.stopped),[data.recurring]);const[pr,sPr]=useState("month");const[spendFlt,setSpendFlt]=useState(()=>{try{const s=localStorage.getItem("etp-spend-flt");return s?JSON.parse(s):{from:"",to:""}}catch{return{from:"",to:""}}});const[snapOpen,setSnapOpen]=useState(false);const[snapItems,setSnapItems]=useState(null);const[snapBusy,setSnapBusy]=useState(false);const[dupAsk,setDupAsk]=useState(null);const[snapErr,setSnapErr]=useState(null);const[snapSel,setSnapSel]=useState({});const[snapEdit,setSnapEdit]=useState(null);const[snapMonthOk,setSnapMonthOk]=useState(false);const[snapPrompt,setSnapPrompt]=useState("");const[snapProgress,setSnapProgress]=useState(null);const[snapBulkPay,setSnapBulkPay]=useState("");const[snapMulti,setSnapMulti]=useState(false);const[newCat,setNewCat]=useState(null);const[cfInfoOpen,setCfInfoOpen]=useState(false);const snapFileRef=useRef(null);const snapGallRef=useRef(null);const snapDocRef=useRef(null);const[nudge,setNudge]=useState(()=>{try{return JSON.parse(localStorage.getItem("etp-nudge-"+new Date().toISOString().slice(0,10)))||null}catch{return null}});const[nudgeLoading,setNudgeLoading]=useState(false);const q=useMemo(()=>dq(),[]);const msd=data.monthStartDay||1;
 const periodRange=useMemo(()=>{const n=new Date(),y=n.getFullYear(),m=n.getMonth();if(pr==="quarter"){const sm=Math.floor(m/3)*3;return{start:mss(y,sm,msd),end:mss(y,sm+3,msd)}}if(pr==="half"){const sm=m<6?0:6;return{start:mss(y,sm,msd),end:mss(y,sm+6,msd)}}if(pr==="year")return{start:mss(y,0,msd),end:mss(y+1,0,msd)};return{start:ps(n,msd),end:mse(y,m,msd)}},[pr,msd]);
 const periodStart=periodRange.start,periodEnd=periodRange.end;
@@ -396,10 +470,7 @@ const row=(lbl,val,col,sign,kind,total)=>o("div",{className:"f ia jb",children:[
         spendForecast&&t("div",{style:{fontSize:13,color:spendForecast.overage>0?hx.gd:hx.mt,marginTop:2,lineHeight:1.4},children:`At this rate: ${fs(spendForecast.projected,cur)} this period${spendForecast.overage>0?" ("+fs(spendForecast.overage,cur)+" over income)":""}`}),
       ]}),
     ]})})(),
-    o("div",{className:"g g3",style:{gap:8,marginTop:safeToday?14:0},children:[
-      ["paste","Smart paste","SMS or note",Clp,c.mt],["scan","Scan","One or many",Camera,c.ac],["cards","Cards","Dues · milestones",CC,c.sk]].map(([k,l,sub,I,col])=>o("button",{key:k,onClick:k==="paste"?()=>{if(upiDot&&onUpi){onUpi();return}window.__pm="paste";onView("add")}:k==="scan"?()=>sScanPick(true):()=>onView("cards"),"aria-label":k==="paste"&&upiDot?"smart paste (UPI receipt waiting)":undefined,className:"act95 trt",style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"4px 0",background:"transparent",border:"none",color:"inherit",textAlign:"center"},children:[
-        o("span",{className:"r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col},children:[t(I,{size:22}),k==="paste"&&upiDot&&t("span",{className:"sp-dot","aria-hidden":"true",style:{top:2,right:2}})]}),
-        t("span",{style:{fontSize:13,fontWeight:600,color:c.tx},children:l}),t("span",{style:{fontSize:12,color:c.tm,marginTop:-4},children:sub})]}))}),
+    o("div",{style:{marginTop:safeToday?14:0},children:t(HomeShortcuts,{data,persist,onView,upiDot,onUpi,onScan:()=>sScanPick(true),cDue})}),
     (()=>{const Lz=lessonOfDay(),lc=(LESSON_CATS[Lz.cat]||LESSON_CATS.basics).col;const slide={flex:"0 0 100%",scrollSnapAlign:"start",boxSizing:"border-box",background:c.sfg,borderRadius:R,boxShadow:cardSh(),padding:"16px 18px",minHeight:118};
       return o("div",{style:{marginTop:14},children:[
         o("div",{className:"f sx","aria-label":"Quote and money lesson",onScroll:e=>{const el=e.currentTarget,i=Math.round(el.scrollLeft/Math.max(1,el.clientWidth));if(i!==bIdx)sBIdx(i)},style:{gap:10,overflowX:"auto",scrollSnapType:"x mandatory",WebkitOverflowScrolling:"touch",paddingBottom:2},children:[

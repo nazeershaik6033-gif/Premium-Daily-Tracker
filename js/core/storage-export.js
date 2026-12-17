@@ -76,6 +76,7 @@ function buildBackupObj(dd) {
     aiModel: gMdl() || null,
     merchantRules: dd.merchantRules || {},
     debtPlan: dd.debtPlan || null,
+    homeShortcuts: dd.homeShortcuts || null,
     las: dd.las || null,
     varExpensePlans: dd.varExpensePlans || {},
     varIncomePlans: dd.varIncomePlans || {},

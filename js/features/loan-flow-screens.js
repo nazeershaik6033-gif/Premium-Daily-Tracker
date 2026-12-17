@@ -190,7 +190,8 @@ function FfLasLink({data,onTap}){
     t(FfBar,{segs:ffSegs(sm,tm),total:sm.base,h:8}),
     t("div",{style:{fontSize:12,color:c.tm,marginTop:6},children:`${earn}% working`+(sm.intAmt>0?` · ${fs(sm.intAmt,cur)} interest`:"")+(sm.idle>0?` · ${fs(sm.idle,cur)} not tagged`:"")})]});
 }
-function FlowDash({data,persist,onClose,onView}){
+// `embedded`: shown inside Wealth Tracker → Stats → Where it went, without its own back button and page padding.
+function FlowDash({data,persist,onClose,onView,embedded}){
   const cur=data.currency,A=ffAll(data),pools=A.pools,tm=A.tm;
   const[focus,sFocus]=useState(()=>{const f=_ffFocus;_ffFocus=null;return f&&pools.some(p=>p.id===f)?f:null});const[flt,sFlt]=useState(null);const[loanFlt,sLoanFlt]=useState(null);const[openM,sOpenM]=useState(null);
   const jump=(L,tb)=>{_lnJump={id:L.id,tab:tb||"details"};onView("loanTracker")};
@@ -207,15 +208,20 @@ function FlowDash({data,persist,onClose,onView}){
   const total=A.moves.reduce((a,m)=>a+m.amt,0),totInt=A.moves.reduce((a,m)=>a+m.int,0),totEmi=A.moves.reduce((a,m)=>a+m.emi,0);
   const listRows=A.rows.filter(r=>(!flt||r.type===flt)&&(!loanFlt||r.loanId===loanFlt));
   const usedTypes=[...new Set(A.rows.map(r=>r.type))];
-  const header=o("div",{className:"f ia jb",style:{marginBottom:14},children:[t(BB,{onClick:()=>fp?sFocus(null):onClose()}),t("div",{className:"tru",style:{fontFamily:c.hf,fontSize:fp?20:24,maxWidth:"60%"},children:t("em",{children:fp?fp.name:"Where it went"})}),
-    o("div",{className:"f ia",style:{gap:8},children:[t("button",{onClick:()=>hub.open({k:"ai",mode:"find"}),"aria-label":"Sort with AI",className:"act90 trt",style:{width:38,height:38,borderRadius:19,background:c.sf2,border:`1px solid ${c.brs}`,color:c.tx,fontSize:16},children:"✨"}),pools.length>0&&t("button",{onClick:()=>hub.open({k:"entry",e:null,init:fp?{loanId:fp.id}:{}}),"aria-label":"Add an entry",className:"act90 trt",style:{width:38,height:38,borderRadius:19,background:c.ac,border:"none",color:(c.onAc||"#0a0a0a"),fontSize:20,lineHeight:1},children:"+"})]})]});
-  if(!pools.length)return o("div",{style:{padding:"8px 20px 150px"},children:[header,lnCard([
+  const wrap=embedded?{marginTop:12}:{padding:"8px 20px 150px"};
+  const title=embedded?(fp?o("button",{onClick:()=>sFocus(null),"data-flow":"back",className:"f ia act95 trt minw0",
+      style:{gap:6,background:"none",border:"none",padding:"4px 0",color:c.tx,textAlign:"left"},children:[t("span",{style:{fontSize:20,color:c.ac,lineHeight:1},children:"‹"}),t("span",{className:"tru",style:{fontFamily:c.hf,fontSize:17,fontWeight:600},children:fp.name})]})
+      :t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Where your loan money went"}))
+    :o(Fragment,{children:[t(BB,{onClick:()=>fp?sFocus(null):onClose()}),t("div",{className:"tru",style:{fontFamily:c.hf,fontSize:fp?20:24,maxWidth:"60%"},children:t("em",{children:fp?fp.name:"Where it went"})})]});
+  const header=o("div",{className:"f ia jb",style:{marginBottom:14,gap:10},children:[title,
+    o("div",{className:"f ia",style:{gap:8,flexShrink:0},children:[t("button",{onClick:()=>hub.open({k:"ai",mode:"find"}),"aria-label":"Sort with AI",className:"act90 trt",style:{width:38,height:38,borderRadius:19,background:c.sf2,border:`1px solid ${c.brs}`,color:c.tx,fontSize:16},children:"✨"}),pools.length>0&&t("button",{onClick:()=>hub.open({k:"entry",e:null,init:fp?{loanId:fp.id}:{}}),"aria-label":"Add an entry",className:"act90 trt",style:{width:38,height:38,borderRadius:19,background:c.ac,border:"none",color:(c.onAc||"#0a0a0a"),fontSize:20,lineHeight:1},children:"+"})]})]});
+  if(!pools.length)return o("div",{style:wrap,"data-flow":embedded?"tab":"screen",children:[header,lnCard([
     t("div",{key:"t",style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx,marginBottom:6},children:"Where does your loan money go?"}),
     t("div",{key:"b",style:{fontSize:13,color:c.td,lineHeight:1.55},children:"Add a loan you borrowed in the Loan Tracker. Then you can see how much of it is invested, how much paid interest, how much paid other loans, and how much is still unused."}),
     t("div",{key:"c",className:"f",style:{marginTop:14},children:lnBtn("Open Loan Tracker",()=>onView("loanTracker"),true,{fontSize:13,padding:"11px 0"})})
   ])]});
-  if(fp)return o("div",{style:{padding:"8px 20px 150px"},children:[header,t(FfPanel,{key:fp.id,data,persist,pool:fp,what:fp.name,onOpenLoan:fp.L?()=>jump(fp.L,"details"):fp.las?()=>onView("las"):null,onOpenInvest:goInvest,onView}),hub.el,hub.snack]});
-  return o("div",{style:{padding:"8px 20px 150px"},children:[
+  if(fp)return o("div",{style:wrap,"data-flow":embedded?"tab":"screen",children:[header,t(FfPanel,{key:fp.id,data,persist,pool:fp,what:fp.name,onOpenLoan:fp.L?()=>jump(fp.L,"details"):fp.las?()=>onView("las"):null,onOpenInvest:goInvest,onView}),hub.el,hub.snack]});
+  return o("div",{style:wrap,"data-flow":embedded?"tab":"screen",children:[
     t("style",{children:RI_CSS}),header,
     flags.length>0&&t("button",{onClick:()=>hub.open({k:"ai",mode:"inv"}),className:"w100 f ia jb act98 trt",style:{padding:"12px 14px",marginBottom:12,background:c.gd+"18",border:`1px solid ${c.gd}66`,borderRadius:14,color:"inherit",textAlign:"left",gap:10},children:[o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:`⚠️ ${flags.length} reinvestment${flags.length===1?"":"s"} look${flags.length===1?"s":""} like a payment`}),t("div",{style:{fontSize:12,color:c.td,marginTop:2,lineHeight:1.4},children:"These may be interest or EMI, not investments. Review them so the returns are right."})]}),t("span",{style:{color:c.ac,fontSize:13,flexShrink:0},children:"Review ›"})]}),
     t(FfHeroCard,{cur,base:A.base,n:pools.length,segs:hseg,earn:A.g.earn,note:heroNote,good:A.idle<=0&&A.intAmt<=0}),
@@ -254,16 +260,6 @@ function FlowDash({data,persist,onClose,onView}){
 }
 
 // --- cards that lead to the page ---
-function FlowCard({data,onView}){
-  const cur=data.currency,A=ffAll(data),n=A.pools.length,earn=A.base>0?Math.round(A.g.earn/A.base*100):0;
-  return t("button",{onClick:()=>onView&&onView("loanFlow"),className:"w100 act98 trt",style:{display:"block",textAlign:"left",marginTop:14,padding:18,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:18,color:"inherit"},children:[
-    o("div",{className:"f ia jb",children:[o("div",{className:"f ia",style:{gap:12},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21},children:"🧭"}),o("div",{className:"tl",children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Where loan money went"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:n?`${n} loan${n===1?"":"s"} · ${fs(A.base,cur)} borrowed`:"Invested, paid interest, paid other loans…"})]})]}),t("span",{style:{color:c.tm,fontSize:20},children:"›"})]}),
-    n>0&&o("div",{className:"f",style:{gap:10,marginTop:14,paddingTop:12,borderTop:`1px solid ${c.brs}`},children:[
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Working"}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:15,color:earn>=70?c.mt:earn>=30?c.gd:c.co,marginTop:3},children:earn+"%"})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"To interest"}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:15,color:A.intAmt>0?c.gd:c.tx,marginTop:3},children:fs(A.intAmt,cur)})]}),
-      o("div",{className:"f1 minw0",children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:"Unused"}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:15,color:c.tx,marginTop:3},children:fs(A.idle,cur)})]})]})
-  ]});
-}
 // On the Loan Tracker overview.
 function FfOverviewCard({data,onOpen}){
   const cur=data.currency,A=ffAll(data);
