@@ -27,7 +27,8 @@ function SrchS({data,onClose,onTx,onView}){
     if(payMode==="card"&&!e.cardId)return false;
     if(payMode==="account"&&e.cardId)return false;
     if(fNW!=="all"){if(e.type!=="expense")return false;if(nwOf(e)!==fNW)return false}
-    if(fReimb!=="all"){const isExp=e.type==="expense";if(fReimb==="pending"&&!(isExp&&e.reimbursable&&!e.reimbursedBy))return false;if(fReimb==="done"&&!(isExp&&e.reimbursable&&e.reimbursedBy))return false;if(fReimb==="none"&&(!isExp||e.reimbursable))return false}
+    if(fReimb!=="all"){const isExp=e.type==="expense";if(fReimb==="pending"&&!(isExp&&e.reimbursable&&!e.reimbursedBy))return false;if(fReimb==="done"&&!(isExp&&e.reimbursable&&e.reimbursedBy))return false;if(fReimb==="none"&&(!isExp||e.reimbursable))return false;
+      if(fReimb==="refunded"&&!(isExp&&e.refunded))return false;if(fReimb==="refundPending"&&!(isExp&&e.refundPending&&!e.reimbursedBy))return false}
     if(fVerified==="yes"&&!e.stmtChecked)return false;
     const amt=amtOf(e);if(amn!=null&&amt<amn)return false;if(amx!=null&&amt>amx)return false;
     if(p&&!((e.merchant||"").toLowerCase().includes(p)||(e.payee||"").toLowerCase().includes(p)||(e.note||"").toLowerCase().includes(p)||(e.subcategory||"").toLowerCase().includes(p)||(co(e.category).label||"").toLowerCase().includes(p)||(e.bank||"").toLowerCase().includes(p)||String(e.amount).includes(p)))return false;
@@ -72,7 +73,7 @@ function SrchS({data,onClose,onTx,onView}){
           accounts.length>0&&o("div",{style:{marginTop:12},children:[secLbl("Account"),o("div",{className:"f",style:{gap:6,flexWrap:"wrap"},children:accounts.map(ac=>chip((ac.emoji||"🏦")+" "+ac.name,fAcct===ac.id,()=>sFAcct(fAcct===ac.id?"":ac.id)))})]}),
           cards.length>0&&o("div",{style:{marginTop:12},children:[secLbl("Card"),o("div",{className:"f",style:{gap:6,flexWrap:"wrap"},children:cards.map(cd=>chip(cd.name+(cd.last4?" ····"+cd.last4:""),fCard===cd.id,()=>sFCard(fCard===cd.id?"":cd.id),c.gd))})]}),
           o("div",{style:{marginTop:12},children:[secLbl("Need / want"),seg([{id:"all",l:"Any"},{id:"need",l:"Need"},{id:"want",l:"Want"}],fNW,sFNW)]}),
-          o("div",{style:{marginTop:12},children:[secLbl("Reimbursable"),o("div",{className:"f",style:{gap:6,flexWrap:"wrap"},children:[{id:"all",l:"Any"},{id:"pending",l:"To be reimbursed"},{id:"done",l:"Reimbursed"},{id:"none",l:"Not reimbursable"}].map(op=>chip(op.l,fReimb===op.id,()=>sFReimb(op.id)))})]}),
+          o("div",{style:{marginTop:12},children:[secLbl("Reimbursable · refunds"),o("div",{className:"f",style:{gap:6,flexWrap:"wrap"},children:[{id:"all",l:"Any"},{id:"pending",l:"To be reimbursed"},{id:"done",l:"Reimbursed"},{id:"none",l:"Not reimbursable"},{id:"refunded",l:"Refunded"},{id:"refundPending",l:"Refund pending"}].map(op=>chip(op.l,fReimb===op.id,()=>sFReimb(op.id)))})]}),
           o("div",{style:{marginTop:12},children:[secLbl("Statement verified"),seg([{id:"all",l:"Any"},{id:"yes",l:"Verified only"}],fVerified,sFVerified)]}),
           o("div",{style:{marginTop:12},children:[secLbl("Amount range"),o("div",{className:"f ia",style:{gap:8},children:[t("input",{type:"number",inputMode:"decimal",value:amin,onChange:e=>sAmin(e.target.value),placeholder:"Min",style:{...inpS,flex:1}}),t("span",{style:{color:c.tm,fontSize:12},children:"–"}),t("input",{type:"number",inputMode:"decimal",value:amax,onChange:e=>sAmax(e.target.value),placeholder:"Max",style:{...inpS,flex:1}})]})]}),
           o("div",{style:{marginTop:12},children:[secLbl("Sort by"),o("div",{className:"f",style:{gap:6,flexWrap:"wrap"},children:[{id:"date-desc",l:"Newest"},{id:"date-asc",l:"Oldest"},{id:"amt-desc",l:"Highest"},{id:"amt-asc",l:"Lowest"}].map(so=>chip(so.l,sort===so.id,()=>sSort(so.id)))})]}),

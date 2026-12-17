@@ -325,6 +325,7 @@ const doRestore = async () => {
     merchantRules: o2.merchantRules || {},
     debtPlan: o2.debtPlan || null,
     homeShortcuts: o2.homeShortcuts || null,
+    homeGroups: o2.homeGroups || null,
     las: o2.las || null,
     varExpensePlans: o2.varExpensePlans || {},
     varIncomePlans: o2.varIncomePlans || {},

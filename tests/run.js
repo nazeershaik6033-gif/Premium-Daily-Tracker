@@ -1145,8 +1145,8 @@ test('no clipped or off-screen text on any screen, at 100% and 140% text size', 
           if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
           let scrollRow = !!e.closest('.sx,.ox,.nav-bar');
           for (let a = e.parentElement; a && !scrollRow; a = a.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(a).overflowX)) scrollRow = true;
-          if (rc.right > W + 2 && rc.left < W && !scrollRow) out.push('off-screen: ' + e.textContent.trim().slice(0, 30));
-          if (e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && !/INPUT|TEXTAREA/.test(e.tagName)) out.push('clipped: ' + e.textContent.trim().slice(0, 30));
+          if (rc.right > W + 2 && rc.left < W && !scrollRow) out.push('off-screen: ' + e.textContent.trim().slice(0, 6));
+          if (e.scrollWidth > e.clientWidth + 2 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis' && !/INPUT|TEXTAREA/.test(e.tagName)) out.push('clipped: ' + e.textContent.trim().slice(0, 6));
         });
         return [...new Set(out)].slice(0, 3);
       });
@@ -1433,7 +1433,7 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   const p = await newPage({ seed });
   const row = p.locator('[data-home="shortcuts"]');
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
   assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
   assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
@@ -1455,13 +1455,122 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="summary"] [aria-label="Remove"]').click();
   await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
-  await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click(); await p.waitForTimeout(200);
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals']);
+  for (let i = 0; i < 5; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
+  await p.waitForTimeout(200);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
   assert.equal((await stored(p)).homeShortcuts, null);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap opens, old rows gain them', async () => {
+  const seed = lnSeed();
+  seed.homeShortcuts = ['paste', 'cards'];
+  const p = await newPage({ seed });
+  const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
+  assert.deepEqual(await keys(), ['paste', 'cards', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.equal(await p.locator('[data-sub="g_spend"]').innerText(), '7 tools');
+  assert.match(await p.locator('[data-sub="g_debt"]').innerText(), /tools|needs? you/);
+  // Debt: five tools, all on the arc, none needing a drag.
+  await p.locator('[data-sc="g_debt"]').click(); await p.waitForTimeout(700);
+  const fan = p.locator('[data-fan="g_debt"]');
+  assert.equal(await fan.locator('[data-fan-it]').count(), 5);
+  assert.match(await fan.innerText(), /Debt/);
+  const xs = await fan.locator('[data-fan-it]').evaluateAll(es => es.map(e => e.getBoundingClientRect().left));
+  assert.ok(xs.every((x, i) => i === 0 || x > xs[i - 1]), 'tools run left to right along the arc');
+  await fan.locator('[data-fan-close]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-fan]').count(), 0);
+  // Spending: seven tools, so the last two start hidden; a drag along the arc brings them in.
+  await p.locator('[data-sc="g_spend"]').click(); await p.waitForTimeout(700);
+  const sp = p.locator('[data-fan="g_spend"]');
+  const op = k => sp.locator(`[data-fan-it="${k}"]`).evaluate(e => +getComputedStyle(e).opacity);
+  assert.ok(await op('tips') < 0.1, 'Health tips hidden at first');
+  assert.match(await sp.innerText(), /Drag along the arc for more/);
+  const box = await sp.locator('[data-fan-close]').boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  await p.mouse.move(cx + 140, cy - 20); await p.mouse.down();
+  for (let a = 0; a <= 90; a += 10) { const r = (-8 - a) * Math.PI / 180; await p.mouse.move(cx + 140 * Math.cos(r), cy + 140 * Math.sin(r)); }
+  await p.mouse.up(); await p.waitForTimeout(600);
+  assert.ok(await op('tips') > 0.9, 'Health tips shown after the drag');
+  assert.equal(await p.locator('[data-fan]').count(), 1, 'a drag does not close the fan');
+  await sp.locator('[data-fan-it="tips"]').click(); await p.waitForTimeout(500);
+  assert.equal(await p.locator('[data-fan]').count(), 0);
+  assert.match(await p.locator('#root').innerText(), /health|Health/);
+  // Removing every category circle in Edit is remembered.
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  for (const g of ['g_money', 'g_debt', 'g_save', 'g_spend']) await p.locator(`[data-scrow="${g}"] [aria-label="Remove"]`).first().click();
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'g_off']);
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'edit']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Home categories: rename one, move a tool in from another, take one out; the fan and row follow', async () => {
+  const p = await newPage({ seed: lnSeed() });
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-scrow="g_debt"] [aria-label="Edit category"]').click(); await p.waitForTimeout(300);
+  const gs = p.locator('[data-home="grpsheet"]');
+  await gs.locator('input').first().fill('Loans & cards');
+  await gs.locator('[data-grow="cashback"] [aria-label="Add"]').click(); await p.waitForTimeout(150);
+  await gs.locator('[data-grow="las"] [aria-label="Remove"]').click(); await p.waitForTimeout(150);
+  const hg = (await stored(p)).homeGroups;
+  assert.equal(hg.g_debt.l, 'Loans & cards');
+  assert.deepEqual(hg.g_debt.fan, ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
+  assert.deepEqual(hg.g_money.fan, ['refunds', 'diary', 'reimb'], 'Cashback moved out of Money back');
+  assert.match(await gs.locator('[data-grow="las"]').innerText(), /Not in a category/);
+  await gs.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-sc="g_debt"]').innerText(), /Loans & cards/);
+  await p.locator('[data-sc="g_debt"]').click(); await p.waitForTimeout(700);
+  const fan = p.locator('[data-fan="g_debt"]');
+  assert.deepEqual(await fan.locator('[data-fan-it]').evaluateAll(es => es.map(e => e.getAttribute('data-fan-it'))), ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Refund: pending, then received in part on the card; nets the purchase, not income; undo restores', async () => {
+  const seed = lnSeed();
+  seed.expenses = [{ id: 'r1', type: 'expense', amount: 2499, category: 'shopping', date: Date.now() - 36e5, merchant: 'Amazon', currency: '₹', cardId: 'cardA', cashback: 50 }];
+  const p = await newPage({ seed });
+  const r1 = async () => (await stored(p)).expenses.find(x => x.id === 'r1');
+  await p.getByText('Amazon').first().click(); await p.waitForTimeout(400);
+  await p.locator('[data-refund-act="open"]').click(); await p.waitForTimeout(300);
+  const sh = p.locator('[data-refund="sheet"]');
+  await sh.getByText('Refund pending', { exact: true }).click();
+  assert.match(await sh.innerText(), /Nothing changes in your totals yet/);
+  await sh.locator('[data-refund="save"]').click(); await p.waitForTimeout(300);
+  let e = await r1();
+  assert.equal(e.refundPending.amount, 2499); assert.ok(!e.reimbursedBy);
+  assert.equal((await stored(p)).expenses.length, 1, 'pending adds no money entry');
+  assert.match(await p.locator('[data-refund="box"]').innerText(), /Refund pending/);
+  // Money back fan: the Refunds tool shows what is pending and lists it.
+  await p.reload(); await mounted(p);
+  await p.locator('[data-sc="g_money"]').click(); await p.waitForTimeout(700);
+  assert.match(await p.locator('[data-fan-it="refunds"]').innerText(), /₹2.5k pending/);
+  await p.locator('[data-fan-it="refunds"]').click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('body').innerText(), /Refunds[\s\S]*Amazon[\s\S]*Refund pending/);
+  await p.getByText('Amazon').last().click(); await p.waitForTimeout(400);
+  // Money arrives: ₹1,500 back to the card.
+  await p.locator('[data-refund-act="received"]').click(); await p.waitForTimeout(300);
+  await sh.locator('[data-refund="amount"]').fill('3000');
+  assert.ok(await sh.locator('[data-refund="save"]').isDisabled(), 'more than the purchase is refused');
+  await sh.locator('[data-refund="amount"]').fill('1500');
+  assert.match(await sh.innerText(), /Shopping spend for \w{3} drops by ₹1,500[\s\S]*HDFC Regalia/);
+  await sh.locator('[data-refund="save"]').click(); await p.waitForTimeout(300);
+  const d = await stored(p); e = d.expenses.find(x => x.id === 'r1');
+  const cr = d.expenses.find(x => x.id === e.reimbursedBy);
+  assert.equal(e.refunded, true); assert.equal(e.reimbursedAmount, 1500); assert.equal(e.refundPending, null);
+  assert.equal(cr.type, 'reimbursement'); assert.equal(cr.refund, true); assert.equal(cr.cardId, 'cardA'); assert.equal(cr.amount, 1500);
+  assert.equal(e.cashbackOrig, 50); assert.equal(e.cashback, 19.99);
+  assert.ok(!d.expenses.some(x => x.type === 'income'), 'a refund is not income');
+  assert.equal(await p.evaluate(x => netAmt(x), e), 999);
+  assert.match(await p.locator('[data-refund="box"]').innerText(), /Refunded ₹1,500/);
+  // Undo puts everything back.
+  await p.locator('[data-refund-act="undo"]').click(); await p.waitForTimeout(300);
+  const d2 = await stored(p); e = d2.expenses.find(x => x.id === 'r1');
+  assert.equal(d2.expenses.length, 1); assert.equal(e.refunded, false); assert.equal(e.cashback, 50); assert.ok(!e.reimbursedBy);
   assert.deepEqual(p.errors, []);
 });
 

@@ -43,7 +43,9 @@ function rowLines(e,P,x){
     subcategory:()=>(!tf&&!cp&&!rb&&e.subcategory)?ch("sub","› "+e.subcategory,c.ac):null,
     recurring:()=>e.source==="recurring"?ch("rec","🔁 recurring"):e.source==="loan_emi"?ch("emi","🏦 EMI"):null,
     split:()=>e.splitId?ch("spl","✂ split"):null,
-    reimb:()=>(e.type==="expense"&&rbAmt(e)>0)?ch("rb","↩ "+fm(rbAmt(e),cu)+" back",c.mt):(e.reimbursable&&e.type==="expense")?ch("rbp","↩ reimbursable",c.gd):null,
+    reimb:()=>(e.type==="expense"&&e.refunded&&rbAmt(e)>0)?ch("rf","↩ Refunded "+fm(rbAmt(e),cu),c.mt):
+      (e.type==="expense"&&e.refundPending&&!e.reimbursedBy)?ch("rfp","⏳ Refund pending "+fm(e.refundPending.amount,cu),c.gd):
+      (e.type==="expense"&&rbAmt(e)>0)?ch("rb","↩ "+fm(rbAmt(e),cu)+" back",c.mt):(e.reimbursable&&e.type==="expense")?ch("rbp","↩ reimbursable",c.gd):null,
     lent:()=>lentAmt(e)>0?ch("ln","🤝 lent "+fm(lentAmt(e),cu),c.gd):null,
     thread:()=>e.threadId?ch("th","🧵 thread"):null,
     needwant:()=>e.needWant?ch("nw",e.needWant==="need"?"need":"want"):null,
@@ -147,7 +149,7 @@ function TX({expense:e,accounts,cards,isLast,onClick,ledger,ctx,rp}){const P=row
           borderRadius: 5,
           padding: "1px 5px"
         },
-        children: "Reimb"
+        children: e.refund ? "Refund" : "Reimb"
       })
   ]
 }),...rowLines(e,P,{cat,subLabel,card,tf,cp,rb,cu:e.currency||"₹"}),
