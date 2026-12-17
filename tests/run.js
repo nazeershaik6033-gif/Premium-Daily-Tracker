@@ -1519,7 +1519,7 @@ test('Home categories: rename one, move a tool in from another, take one out; th
   const hg = (await stored(p)).homeGroups;
   assert.equal(hg.g_debt.l, 'Loans & cards');
   assert.deepEqual(hg.g_debt.fan, ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
-  assert.deepEqual(hg.g_money.fan, ['diary', 'reimb'], 'Cashback moved out of Money back');
+  assert.deepEqual(hg.g_money.fan, ['refunds', 'diary', 'reimb'], 'Cashback moved out of Money back');
   assert.match(await gs.locator('[data-grow="las"]').innerText(), /Not in a category/);
   await gs.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
@@ -1527,6 +1527,50 @@ test('Home categories: rename one, move a tool in from another, take one out; th
   await p.locator('[data-sc="g_debt"]').click(); await p.waitForTimeout(700);
   const fan = p.locator('[data-fan="g_debt"]');
   assert.deepEqual(await fan.locator('[data-fan-it]').evaluateAll(es => es.map(e => e.getAttribute('data-fan-it'))), ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Refund: pending, then received in part on the card; nets the purchase, not income; undo restores', async () => {
+  const seed = lnSeed();
+  seed.expenses = [{ id: 'r1', type: 'expense', amount: 2499, category: 'shopping', date: Date.now() - 36e5, merchant: 'Amazon', currency: '₹', cardId: 'cardA', cashback: 50 }];
+  const p = await newPage({ seed });
+  const r1 = async () => (await stored(p)).expenses.find(x => x.id === 'r1');
+  await p.getByText('Amazon').first().click(); await p.waitForTimeout(400);
+  await p.locator('[data-refund-act="open"]').click(); await p.waitForTimeout(300);
+  const sh = p.locator('[data-refund="sheet"]');
+  await sh.getByText('Refund pending', { exact: true }).click();
+  assert.match(await sh.innerText(), /Nothing changes in your totals yet/);
+  await sh.locator('[data-refund="save"]').click(); await p.waitForTimeout(300);
+  let e = await r1();
+  assert.equal(e.refundPending.amount, 2499); assert.ok(!e.reimbursedBy);
+  assert.equal((await stored(p)).expenses.length, 1, 'pending adds no money entry');
+  assert.match(await p.locator('[data-refund="box"]').innerText(), /Refund pending/);
+  // Money back fan: the Refunds tool shows what is pending and lists it.
+  await p.reload(); await mounted(p);
+  await p.locator('[data-sc="g_money"]').click(); await p.waitForTimeout(700);
+  assert.match(await p.locator('[data-fan-it="refunds"]').innerText(), /₹2.5k pending/);
+  await p.locator('[data-fan-it="refunds"]').click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('body').innerText(), /Refunds[\s\S]*Amazon[\s\S]*Refund pending/);
+  await p.getByText('Amazon').last().click(); await p.waitForTimeout(400);
+  // Money arrives: ₹1,500 back to the card.
+  await p.locator('[data-refund-act="received"]').click(); await p.waitForTimeout(300);
+  await sh.locator('[data-refund="amount"]').fill('3000');
+  assert.ok(await sh.locator('[data-refund="save"]').isDisabled(), 'more than the purchase is refused');
+  await sh.locator('[data-refund="amount"]').fill('1500');
+  assert.match(await sh.innerText(), /Shopping spend for \w{3} drops by ₹1,500[\s\S]*HDFC Regalia/);
+  await sh.locator('[data-refund="save"]').click(); await p.waitForTimeout(300);
+  const d = await stored(p); e = d.expenses.find(x => x.id === 'r1');
+  const cr = d.expenses.find(x => x.id === e.reimbursedBy);
+  assert.equal(e.refunded, true); assert.equal(e.reimbursedAmount, 1500); assert.equal(e.refundPending, null);
+  assert.equal(cr.type, 'reimbursement'); assert.equal(cr.refund, true); assert.equal(cr.cardId, 'cardA'); assert.equal(cr.amount, 1500);
+  assert.equal(e.cashbackOrig, 50); assert.equal(e.cashback, 19.99);
+  assert.ok(!d.expenses.some(x => x.type === 'income'), 'a refund is not income');
+  assert.equal(await p.evaluate(x => netAmt(x), e), 999);
+  assert.match(await p.locator('[data-refund="box"]').innerText(), /Refunded ₹1,500/);
+  // Undo puts everything back.
+  await p.locator('[data-refund-act="undo"]').click(); await p.waitForTimeout(300);
+  const d2 = await stored(p); e = d2.expenses.find(x => x.id === 'r1');
+  assert.equal(d2.expenses.length, 1); assert.equal(e.refunded, false); assert.equal(e.cashback, 50); assert.ok(!e.reimbursedBy);
   assert.deepEqual(p.errors, []);
 });
 

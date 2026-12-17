@@ -156,6 +156,7 @@ const HOME_SC={
   cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards",g:"Debt"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker",g:"Debt"},
   debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan",g:"Debt"},las:{l:"LAS",e:"📜",col:()=>c.co,view:"las",g:"Debt"},
   loanFlow:{l:"Where it went",e:"🧭",col:()=>c.co,view:"loanFlow",g:"Debt"},
+  refunds:{l:"Refunds",e:"↩️",col:()=>c.gd,g:"Money back"},
   diary:{l:"Owed to you",e:"🤝",col:()=>c.gd,view:"diary",g:"Money back"},reimb:{l:"Reimburse",e:"🧾",col:()=>c.gd,view:"stats",g:"Money back"},
   cashback:{l:"Cashback",e:"💸",col:()=>c.gd,view:"cashback",g:"Money back"},
   goals:{l:"Goals",I:()=>Target,col:()=>c.mt,view:"goals",g:"Saving"},savings:{l:"Savings",I:()=>Award,col:()=>c.sk,view:"savings",g:"Saving"},
@@ -165,7 +166,7 @@ const HOME_SC={
   subs:{l:"Subs",e:"🔁",col:()=>c.lv,view:"recurring",g:"Spending"},catBud:{l:"Cat budgets",e:"📊",col:()=>c.lv,view:"categoryBudgets",g:"Spending"},
   groceries:{l:"Groceries",e:"🛒",col:()=>c.lv,view:"groceries",g:"Spending"},subAudit:{l:"Sub audit",e:"🔍",col:()=>c.lv,view:"subAudit",g:"Spending"},
   tips:{l:"Health tips",e:"💡",col:()=>c.lv,view:"tips",g:"Spending"},
-  g_money:{l:"Money back",col:()=>c.gd,g:"Categories",fan:["diary","reimb","cashback"]},
+  g_money:{l:"Money back",col:()=>c.gd,g:"Categories",fan:["refunds","diary","reimb","cashback"]},
   g_debt:{l:"Debt",col:()=>c.co,g:"Categories",fan:["loans","cards","debtPlan","las","loanFlow"]},
   g_save:{l:"Saving",col:()=>c.mt,g:"Categories",fan:["goals","savings","netWorth","wealth","invest","goalInvest"]},
   g_spend:{l:"Spending",col:()=>c.lv,g:"Categories",fan:["subs","budget","catBud","bills","groceries","subAudit","tips"]}
@@ -201,6 +202,9 @@ function homeScSubs(data,upiDot,cDue){
   const owed=(data.ledger||[]).reduce((a,p)=>{const b=(p.entries||[]).reduce((s,e)=>s+((e.kind==="gave"||e.kind==="repaid")?e.amount:-e.amount),0);return a+(b>0?b:0)},0);
   out.diary=owed>0?{s:fs(owed,cur)+" owed"}:{s:"Lending diary"};
   const rb=(data.expenses||[]).filter(e=>e.type==="expense"&&e.reimbursable&&!e.reimbursedBy);
+  const rfP=(data.expenses||[]).filter(e=>e.type==="expense"&&e.refundPending&&!e.reimbursedBy),rfS=rfP.reduce((a,e)=>a+(e.refundPending.amount||0),0);
+  const rfOld=rfP.some(e=>now-(e.refundPending.since||e.date)>14*864e5);
+  out.refunds=rfP.length?{s:fs(rfS,cur)+" pending",warn:rfOld}:{s:"Returns · cancels"};
   out.reimb=rb.length?{s:`${rb.length} waiting`}:{s:"All settled"};
   const rec=(data.recurring||[]).filter(r=>!r.stopped);out.subs={s:rec.length?`${rec.length} active`:"Recurring"};
   const iv=(data.investments||[]).length;out.invest={s:iv?`${iv} holding${iv===1?"":"s"}`:"Add one"};
@@ -209,7 +213,10 @@ function homeScSubs(data,upiDot,cDue){
     out[g]=!f.length?{s:"Tap to fill"}:bad?{s:`${bad} need${bad===1?"s":""} you`,warn:true}:{s:`${f.length} tool${f.length===1?"":"s"}`}}
   return out;
 }
-function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
+// Pending refunds first, then those received, newest first.
+const homeRefunds=d=>(d.expenses||[]).filter(e=>e.type==="expense"&&(e.refunded||e.refundPending))
+  .sort((a,b)=>(!!b.refundPending&&!b.reimbursedBy)-(!!a.refundPending&&!a.reimbursedBy)||b.date-a.date);
+function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
   const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null);
   const keys=homeScKeys(data);
   const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,upiDot,cDue]);
@@ -221,7 +228,7 @@ function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
     const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
-  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
+  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
   // A category circle shows its first four tools as a tiny 2×2 preview.
   const mini=k=>()=>o("span",{"aria-hidden":"true",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:3,lineHeight:1},
     children:homeGrp(data,k).fan.slice(0,4).map(f=>t("span",{key:f,className:"f ia jc",style:{width:15,height:15,color:HOME_SC[f].col()},children:homeScIcon(HOME_SC[f],12)}))});
@@ -330,7 +337,7 @@ function HomeFan({k,G,subs,onClose,onPick}){
         const outBy=Math.max(start-a,a-(start+span),0),vis=outBy<step*.5,fade=Math.max(0,1-outBy/(step*.6)),s2=subs[f]||{s:""};
         return o("button",{key:f,"data-fan-it":f,"aria-label":S.l,tabIndex:vis?0:-1,
           onClick:e=>{e.stopPropagation();if(drag.current&&drag.current.moved)return;close(f)},
-          style:{position:"absolute",left:cx-40,top:cy-38,width:80,padding:0,border:"none",background:"transparent",color:"inherit",textAlign:"center",
+          style:{position:"absolute",left:cx-46,top:cy-38,width:92,padding:0,border:"none",background:"transparent",color:"inherit",textAlign:"center",
             pointerEvents:vis&&open?"auto":"none",opacity:open?fade:0,transform:open?`translate(${x}px,${y}px) scale(1)`:"translate(0,0) scale(.2)",
             transition:tr||`transform .42s cubic-bezier(.34,1.56,.64,1) ${i*35}ms,opacity .25s ease ${i*35}ms`},children:[
           o("span",{className:"f ia jc",style:{width:58,height:58,margin:"0 auto",borderRadius:999,background:c.sfg,color:S.col(),position:"relative",
@@ -599,7 +606,7 @@ const row=(lbl,val,col,sign,kind,total)=>o("div",{className:"f ia jb",children:[
         spendForecast&&t("div",{style:{fontSize:13,color:spendForecast.overage>0?hx.gd:hx.mt,marginTop:2,lineHeight:1.4},children:`At this rate: ${fs(spendForecast.projected,cur)} this period${spendForecast.overage>0?" ("+fs(spendForecast.overage,cur)+" over income)":""}`}),
       ]}),
     ]})})(),
-    o("div",{style:{marginTop:safeToday?14:0},children:t(HomeShortcuts,{data,persist,onView,upiDot,onUpi,onScan:()=>sScanPick(true),cDue})}),
+    o("div",{style:{marginTop:safeToday?14:0},children:t(HomeShortcuts,{data,persist,onView,onFlt,upiDot,onUpi,onScan:()=>sScanPick(true),cDue})}),
     (()=>{const Lz=lessonOfDay(),lc=(LESSON_CATS[Lz.cat]||LESSON_CATS.basics).col;const slide={flex:"0 0 100%",scrollSnapAlign:"start",boxSizing:"border-box",background:c.sfg,borderRadius:R,boxShadow:cardSh(),padding:"16px 18px",minHeight:118};
       return o("div",{style:{marginTop:14},children:[
         o("div",{className:"f sx","aria-label":"Quote and money lesson",onScroll:e=>{const el=e.currentTarget,i=Math.round(el.scrollLeft/Math.max(1,el.clientWidth));if(i!==bIdx)sBIdx(i)},style:{gap:10,overflowX:"auto",scrollSnapType:"x mandatory",WebkitOverflowScrolling:"touch",paddingBottom:2},children:[

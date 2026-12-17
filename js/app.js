@@ -32,7 +32,7 @@ function App(){
   const scrollRef=useRef(null);
   const[d,sD]=useState({expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,fontSize:"medium",loading:true,investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[]});
   const dRef=useRef(null);dRef.current=d;
-  const[atx,sAtx]=useState(null);const[reimbPrompt,sReimbPrompt]=useState(null);const[reimbT,sReimbT]=useState(null);
+  const[atx,sAtx]=useState(null);const[reimbPrompt,sReimbPrompt]=useState(null);const[reimbT,sReimbT]=useState(null);const[refT,sRefT]=useState(null);
   // Editing a savings movement / a plain transfer -- both have their own editor,
   // because the generic one only speaks "income" and "expense".
   const[savEdit,sSavEdit]=useState(null);const[eXfer,sEXfer]=useState(null);const[mvPreset,sMvPreset]=useState(null);
@@ -403,7 +403,7 @@ function App(){
     const rec={...s,partial:true};
     mapTh(threadId,x=>({...x,notes:thnInsert(x.notes||[],{id:"n_"+uid(),text:msnapText(rec),parentId:null,photos:[],files:[],snap:rec,createdAt:Date.now()})}));
     return{msg:"Saved a snapshot of "+msnapLabel(y,m)+" so far."}};
-  const dE=(id)=>{const e=d.expenses.find(x=>x.id===id);try{(e?.photos||[]).forEach(p=>p&&p.id&&idbDelFile(String(p.id)))}catch(err){}let L;if(e?.transferId)L=d.expenses.filter(x=>x.transferId!==e.transferId);else if(e?.type==="reimbursement")L=d.expenses.filter(x=>x.id!==id).map(x=>x.id===e.reimbFor?{...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null}:x);else if(e?.reimbursedBy)L=d.expenses.filter(x=>x.id!==id&&x.id!==e.reimbursedBy);else L=d.expenses.filter(x=>x.id!==id);pst({expenses:L,...(e&&(e.lends||[]).length?{ledger:applyExpenseLends(d.ledger,e,[]).ledger}:{}),...(e&&e.zfundId?{zjournal:{...zjOf(d),funds:(zjOf(d).funds||[]).filter(f=>f.id!==e.zfundId)}}:{}),...(e&&e.invId&&e.source==="investment"?{investments:(d.investments||[]).map(x=>x.id===e.invId?{...x,invested:Math.max(0,_r2((Number(x.invested)||0)-(e.amount||0)))}:x)}:{})});sAtx(null);sV(v)};
+  const dE=(id)=>{const e=d.expenses.find(x=>x.id===id);try{(e?.photos||[]).forEach(p=>p&&p.id&&idbDelFile(String(p.id)))}catch(err){}let L;if(e?.transferId)L=d.expenses.filter(x=>x.transferId!==e.transferId);else if(e?.type==="reimbursement")L=d.expenses.filter(x=>x.id!==id).map(x=>x.id===e.reimbFor?{...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null,...(e.refund?{refunded:false,...(x.cashbackOrig!=null?{cashback:x.cashbackOrig,cashbackOrig:null}:{})}:{})}:x);else if(e?.reimbursedBy)L=d.expenses.filter(x=>x.id!==id&&x.id!==e.reimbursedBy);else L=d.expenses.filter(x=>x.id!==id);pst({expenses:L,...(e&&(e.lends||[]).length?{ledger:applyExpenseLends(d.ledger,e,[]).ledger}:{}),...(e&&e.zfundId?{zjournal:{...zjOf(d),funds:(zjOf(d).funds||[]).filter(f=>f.id!==e.zfundId)}}:{}),...(e&&e.invId&&e.source==="investment"?{investments:(d.investments||[]).map(x=>x.id===e.invId?{...x,invested:Math.max(0,_r2((Number(x.invested)||0)-(e.amount||0)))}:x)}:{})});sAtx(null);sV(v)};
   // --- savings ---
   // A savings movement is written as the transfer it really is, tagged with the
   // pot. Linked pots write both legs (so the destination account's balance rises
@@ -515,6 +515,22 @@ function App(){
   const ignoreCardFix=(id)=>pst({expenses:d.expenses.map(x=>x.id===id?{...x,ccFixIgnore:true}:x)});
   const linkReimb=(expId,incId)=>pst({expenses:d.expenses.map(x=>x.id===expId?{...x,reimbursedBy:incId}:x)});
   const doReimburse=(exp,amount,date)=>{const id=uid();const rEntry={id,type:"reimbursement",amount,currency:exp.currency||d.currency,date,category:exp.category,merchant:exp.merchant||exp.payee||null,note:`Reimbursement for ${exp.merchant||exp.payee||co(exp.category).label}`,accountId:exp.cardId?null:(exp.accountId||null),cardId:exp.cardId||null,reimbFor:exp.id,source:"reimbursement"};const L=[rEntry,...d.expenses.map(x=>x.id===exp.id?{...x,reimbursedBy:id,reimbursedAt:date,reimbursedAmount:amount}:x)].sort((a,b)=>b.date-a.date);pst({expenses:L});};
+  // Refund of a purchase you returned or cancelled. Not income: the money comes back as a linked credit
+  // (a "reimbursement" row with refund:true) on the account or card you choose, and the purchase nets
+  // down in its own month and category through rbAmt/netAmt. Cashback earned shrinks in proportion.
+  // pending:true only marks it as expected (refundPending) until the money arrives.
+  const refundSet=(id,f)=>{let nx=null;const L=d.expenses.map(x=>x.id===id?(nx=f(x)):x);return{L,nx}};
+  const doRefund=(exp,{amount,date,accountId,cardId,pending})=>{
+    if(pending){const{L,nx}=refundSet(exp.id,x=>({...x,refundPending:{amount,since:date||Date.now()}}));pst({expenses:L});sAtx(a=>a&&a.id===exp.id?nx:a);return}
+    const id=uid(),who=exp.merchant||exp.payee||co(exp.category).label;
+    const rEntry={id,type:"reimbursement",refund:true,amount,currency:exp.currency||d.currency,date,category:exp.category,merchant:exp.merchant||exp.payee||null,
+      note:`Refund for ${who}`,accountId:cardId?null:(accountId||null),cardId:cardId||null,reimbFor:exp.id,source:"reimbursement"};
+    const{L,nx}=refundSet(exp.id,x=>{const cb0=x.cashbackOrig!=null?x.cashbackOrig:x.cashback,y={...x,reimbursedBy:id,reimbursedAt:date,reimbursedAmount:amount,refunded:true,refundPending:null};
+      if(Number(cb0)>0){y.cashbackOrig=cb0;y.cashback=Math.round(cb0*Math.max(0,1-amount/(x.amount||1))*100)/100}return y});
+    pst({expenses:[rEntry,...L].sort((a,b)=>b.date-a.date)});sAtx(a=>a&&a.id===exp.id?nx:a);};
+  const unRefund=exp=>{const{L,nx}=refundSet(exp.id,x=>{const y={...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null,refunded:false,refundPending:null};
+      if(x.cashbackOrig!=null){y.cashback=x.cashbackOrig;y.cashbackOrig=null}return y});
+    pst({expenses:L.filter(x=>!(exp.reimbursedBy&&x.id===exp.reimbursedBy))});sAtx(a=>a&&a.id===exp.id?nx:a);};
   const unReimburse=(exp)=>{const L=d.expenses.filter(x=>x.id!==exp.reimbursedBy).map(x=>x.id===exp.id?{...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null}:x);pst({expenses:L});};
 
   // Just stores the opening balance — no archiving. Transactions stay intact.
@@ -751,7 +767,9 @@ function App(){
         sV("transfer");return;
       }
       navFromRef.current=v;sFlt(null);sEd(atx);sAtx(null);sV("edit");
-    },onDeletePhoto:(photoId)=>dPhoto(atx.id,photoId),onChangeCategory:chE,onChangeThread:chThread,onToggleStmtChecked:toggleStmtChecked,onCashbackStatus:chCbStatus}),
+    },onDeletePhoto:(photoId)=>dPhoto(atx.id,photoId),onChangeCategory:chE,onChangeThread:chThread,onToggleStmtChecked:toggleStmtChecked,onCashbackStatus:chCbStatus,
+      onRefund:x=>sRefT(x),onUnrefund:unRefund}),
+    refT&&t(RefundSht,{expense:refT,data:d,onClose:()=>sRefT(null),onSave:o2=>{doRefund(refT,o2);sRefT(null)}}),
     t(BulkBar,{data:d,onApply:bulkEdit}),
     savEdit&&t(SavMoveSht,{data:d,pot:savEdit.pot,kind:savEdit.row.savingsKind,editing:savEdit.row,onClose:()=>sSavEdit(null),onSave:m=>{savEditMove(m);sSavEdit(null)}}),reimbT&&t(ReimburseSht,{expense:reimbT,currency:d.currency,onConfirm:(amount,date)=>{doReimburse(reimbT,amount,date);sReimbT(null)},onClose:()=>sReimbT(null)}),profToUse&&t(UseProf,{profile:profToUse,data:d,onSave:e=>{const eid=uid();const eL=[{...e,id:eid,type:e.type||"expense"},...d.expenses].sort((a,b)=>b.date-a.date);pst({expenses:eL});sProfToUse(null)},onCancel:()=>sProfToUse(null)}),showQPicker&&t(QuickPicker,{data:d,onUse:p=>{sProfToUse(p);sShowQPicker(false)},onClose:()=>sShowQPicker(false),onManage:()=>{sShowQPicker(false);navFromRef.current=v;sV("profiles")},onCreateProfile:p=>aP(p)}),
     sbar&&t(Sidebar,{data:d,onClose:()=>{sSbar(false);sSbFocus(null)},onView:(id)=>{navFromRef.current=v;if(typeof id==="string"&&id.startsWith("thread:")){sThId(id.slice(7));sV("threadDetail")}else sV(id)},activeUser,onUpdateUser:updateUserFn,focusSection:sbFocus}),

@@ -15,7 +15,44 @@ function ReimburseSht({expense:e,currency,onConfirm,onClose}){const cat=co(e.cat
 ]})})}
 
 // === TRANSACTION DETAIL SHEET ===
-function TxSht({expense:e,accounts,cards,threads,ledger,onClose,onDelete,onEdit,onDeletePhoto,onChangeCategory,onChangeThread,onView,onToggleStmtChecked,onCashbackStatus,onAddItems}){const cat=co(e.category),acc=accounts.find(a=>a.id===e.accountId),card=cards.find(x=>x.id===e.cardId);const inc=e.type==="income",isPay=e.type==="card-payment",isTr=e.type==="transfer-out"||e.type==="transfer-in",rb=e.type==="reimbursement",isCardExp=!!card&&e.type==="expense";const canChangeCat=!isTr&&!isPay&&!!onChangeCategory;const canChangeThread=!isTr&&!isPay&&!!onChangeThread;const[del,sDel]=useState(false);const[noteExp,sNoteExp]=useState(false);const[viewPhoto,sViewPhoto]=useState(null);const[pZoom,sPZoom]=useState(1);const[catPickOpen,sCatPickOpen]=useState(false);const[catQ,sCatQ]=useState("");const[thPickOpen,sThPickOpen]=useState(false);const openPhoto=src=>{sViewPhoto(src);sPZoom(1)};const closePhoto=()=>{sViewPhoto(null);sPZoom(1)};const phSrc=usePhotoSrc(e.photos);const pvRef=useRef(null),pvPend=useRef(null),pinchRef=useRef(null),tapRef=useRef(0),tapStartRef=useRef(null),dragRef=useRef(null);useEffect(()=>{const el=pvRef.current;if(el&&pvPend.current){el.scrollLeft=pvPend.current.l;el.scrollTop=pvPend.current.t;pvPend.current=null}},[pZoom]);
+// Refund or cancel a purchase: money received now (credited to an account or card, netting the
+// purchase down) or only expected (pending). Saved through doRefund in App.
+function RefundSht({expense:e,data,onSave,onClose}){
+  const cu=e.currency||data.currency||"₹",accs=(data.accounts||[]).filter(a=>!a.archived),cards=data.cards||[];
+  const[pend,sPend]=useState(false),[am,sAm]=useState(String(e.refundPending?e.refundPending.amount:e.amount)),[dt,sDt]=useState(Date.now());
+  const[to,sTo]=useState(e.cardId?"c:"+e.cardId:"a:"+(e.accountId||(accs[0]&&accs[0].id)||""));
+  const amt=Math.round((parseFloat(am)||0)*100)/100,ok=amt>0&&amt<=e.amount+0.005,full=Math.abs(amt-e.amount)<0.005;
+  const dStr=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+  const who=e.merchant||e.payee||co(e.category).label,cat=co(e.category),mon=new Date(e.date).toLocaleDateString("en-GB",{month:"short"});
+  const seg=(on,l,f)=>t("button",{onClick:f,"aria-pressed":on,className:"act95 trt",style:{flex:1,padding:"10px 0",borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:on?c.ac:c.sf2,color:on?(c.onAc||"#fff"):c.td},children:l});
+  const dest=[...accs.map(a=>({k:"a:"+a.id,l:a.name,i:"🏦"})),...cards.map(x=>({k:"c:"+x.id,l:x.name+(x.last4?" ··"+x.last4:""),i:"💳"}))];
+  const lab=x=>t("div",{style:{fontSize:13,fontWeight:500,color:c.td,margin:"16px 0 6px"},children:x});
+  const save=()=>{if(!ok)return;const[kind,id]=to.split(":");onSave({amount:amt,date:dt,pending:pend,accountId:kind==="a"?id:null,cardId:kind==="c"?id:null})};
+  const pick=dest.find(x=>x.k===to);
+  return t(Sht,{onClose,children:o("div",{"data-refund":"sheet",children:[
+    o("div",{className:"f ia",style:{gap:12,marginBottom:14},children:[
+      t("div",{style:{width:48,height:48,borderRadius:14,background:c.mt+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0},children:"↩️"}),
+      o("div",{className:"minw0",children:[t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Refund or cancel"}),
+        t("div",{className:"tru",style:{fontSize:13,color:c.tm,marginTop:2},children:`${who} · ${fm(e.amount,cu)}`})]})]}),
+    o("div",{className:"f",style:{gap:8},children:[seg(!pend,"Money received",()=>sPend(false)),seg(pend,"Refund pending",()=>sPend(true))]}),
+    lab(pend?"Amount expected":"Amount refunded"),
+    o("div",{className:"f ia",style:{gap:8},children:[t("input",{"data-refund":"amount",inputMode:"decimal",value:am,onChange:ev=>sAm(ev.target.value.replace(/[^\d.]/g,"")),
+      style:{flex:1,minWidth:0,height:52,borderRadius:12,border:`1px solid ${ok||!am?"transparent":c.ro}`,background:c.sf2,color:c.tx,fontSize:17,padding:"0 14px",fontFamily:"var(--nf)"}}),
+      !full&&t("button",{onClick:()=>sAm(String(e.amount)),className:"act95 trt",style:{height:52,padding:"0 14px",borderRadius:12,border:"none",background:c.sf2,color:c.ac,fontSize:13,fontWeight:600},children:"Full"})]}),
+    amt>e.amount+0.005&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:"A refund can't be more than the purchase."}),
+    !pend&&o(Fragment,{children:[lab("Date received"),
+      t("input",{type:"date",value:dStr(dt),onChange:ev=>{const[y,m,d]=ev.target.value.split("-").map(Number);if(y)sDt(new Date(y,m-1,d,12).getTime())},
+        style:{width:"100%",height:52,borderRadius:12,border:"none",background:c.sf2,color:c.tx,fontSize:15,padding:"0 14px"}}),
+      lab("Credited to"),
+      t("div",{className:"f sx",style:{gap:8,overflowX:"auto",paddingBottom:2},children:dest.map(x=>t("button",{key:x.k,"data-refund-to":x.k,onClick:()=>sTo(x.k),className:"act95 trt",
+        style:{flexShrink:0,padding:"9px 13px",borderRadius:999,border:`1px solid ${to===x.k?c.ac:"transparent"}`,background:to===x.k?c.ac+"1f":c.sf2,color:to===x.k?c.ac:c.td,fontSize:13,fontWeight:500,whiteSpace:"nowrap"},children:x.i+" "+x.l}))})]}),
+    t("div",{style:{background:c.sf2,borderRadius:12,padding:14,marginTop:16,fontSize:13,lineHeight:1.5,color:c.td},children:pend
+      ?`It stays on the purchase as "refund pending" until you mark it received. Nothing changes in your totals yet.`
+      :`${cat.label} spend for ${mon} drops by ${fm(ok?amt:0,cu)}. ${pick?pick.l:"The account"} is credited${pick&&pick.k.startsWith("c:")?" (lower card bill)":""}. Income does not change.${Number(e.cashback)>0?" Cashback earned shrinks to match.":""}`}),
+    t("button",{onClick:save,disabled:!ok,"data-refund":"save",className:"w100 act98 tr",style:{marginTop:16,height:52,borderRadius:999,border:"none",fontSize:15,fontWeight:600,
+      background:ok?(c.aurora?`linear-gradient(135deg,${c.fab1},${c.fab2})`:c.ac):c.sf2,color:ok?"#fff":c.tm},children:pend?"Save as pending":"Save refund"})]})});
+}
+function TxSht({expense:e,accounts,cards,threads,ledger,onClose,onDelete,onEdit,onDeletePhoto,onChangeCategory,onChangeThread,onView,onToggleStmtChecked,onCashbackStatus,onAddItems,onRefund,onUnrefund}){const cat=co(e.category),acc=accounts.find(a=>a.id===e.accountId),card=cards.find(x=>x.id===e.cardId);const inc=e.type==="income",isPay=e.type==="card-payment",isTr=e.type==="transfer-out"||e.type==="transfer-in",rb=e.type==="reimbursement",isCardExp=!!card&&e.type==="expense";const canChangeCat=!isTr&&!isPay&&!!onChangeCategory;const canChangeThread=!isTr&&!isPay&&!!onChangeThread;const[del,sDel]=useState(false);const[noteExp,sNoteExp]=useState(false);const[viewPhoto,sViewPhoto]=useState(null);const[pZoom,sPZoom]=useState(1);const[catPickOpen,sCatPickOpen]=useState(false);const[catQ,sCatQ]=useState("");const[thPickOpen,sThPickOpen]=useState(false);const openPhoto=src=>{sViewPhoto(src);sPZoom(1)};const closePhoto=()=>{sViewPhoto(null);sPZoom(1)};const phSrc=usePhotoSrc(e.photos);const pvRef=useRef(null),pvPend=useRef(null),pinchRef=useRef(null),tapRef=useRef(0),tapStartRef=useRef(null),dragRef=useRef(null);useEffect(()=>{const el=pvRef.current;if(el&&pvPend.current){el.scrollLeft=pvPend.current.l;el.scrollTop=pvPend.current.t;pvPend.current=null}},[pZoom]);
   const catList=inc?ciAll():ceAll();
   const fCats=(()=>{const cq=catQ.trim().toLowerCase();return cq?catList.filter(x=>x.label.toLowerCase().includes(cq)||x.emoji.includes(catQ.trim())):catList})();
   const pickCategory=(id)=>{onChangeCategory(e.id,id);sCatPickOpen(false);sCatQ("")};
@@ -168,7 +205,7 @@ function TxSht({expense:e,accounts,cards,threads,ledger,onClose,onDelete,onEdit,
           className: "f jb",
           style: { padding: "4px 0" },
           children: [
-            t("span", { style: { color: c.tm }, children: "Reimbursed" }),
+            t("span", { style: { color: c.tm }, children: e.refunded ? "Refunded" : "Reimbursed" }),
             o("span", {
               style: { color: c.mt, fontWeight: 600 },
               children: [
@@ -309,6 +346,15 @@ function TxSht({expense:e,accounts,cards,threads,ledger,onClose,onDelete,onEdit,
   }),
   e.photos&&e.photos.length>0&&t("div",{className:"f sx",style:{gap:8,paddingBottom:4,marginBottom:16,overflowX:"auto"},children:e.photos.map(p=>{const src=phSrc(p);return o("div",{key:p.id,style:{position:"relative",flexShrink:0},children:[src?t("img",{src,alt:"",onClick:()=>openPhoto(src),style:{height:120,borderRadius:10,border:`1px solid ${c.brs}`,cursor:"pointer",display:"block"}}):t("div",{style:{height:120,width:90,borderRadius:10,border:`1px solid ${c.brs}`,display:"flex",alignItems:"center",justifyContent:"center",background:c.sf2,fontSize:22},children:"📷"}),onDeletePhoto&&t("button",{onClick:ev=>{ev.stopPropagation();onDeletePhoto(p.id)},style:{position:"absolute",top:5,right:5,width:22,height:22,borderRadius:7,background:"rgba(0,0,0,.7)",border:"none",display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",cursor:"pointer"},children:t(X,{size:12})})]})})}),
   (grocIsExp(e)||grocItemsOf(e).length>0)&&onAddItems&&(()=>{const its=grocItemsOf(e),gap=grocBillGap(e);return t("button",{onClick:()=>onAddItems(e),"aria-label":its.length?"Edit grocery items":"Add grocery items",className:"w100 act95 trt f ia jb",style:{gap:10,marginBottom:8,padding:"11px 13px",background:c.mt+"12",border:`1px ${its.length?"solid":"dashed"} ${c.mt}55`,borderRadius:11},children:o("div",{className:"f ia jb w100",style:{gap:10},children:[o("div",{className:"f ia minw0",style:{gap:9},children:[t("span",{style:{fontSize:15},children:"🧺"}),o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:12.5,fontWeight:600,color:c.tx},children:its.length?its.length+" grocery item"+(its.length===1?"":"s"):"Add the items on this bill"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:its.length?its.slice(0,3).map(x=>x.n).join(", ")+(its.length>3?"…":"")+(gap>0.005?" · "+fm(gap,e.currency)+" unlisted":""):"Scan, paste or type — counts toward your monthly groceries"})]})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.mt,fontWeight:600,flexShrink:0},children:its.length?"Edit":"＋ Add"})]})})})(),
+  e.type==="expense"&&onRefund&&(()=>{const cu=e.currency||acc?.currency||"₹";
+    const b=(lab,f,col,k)=>t("button",{onClick:f,"data-refund-act":k,className:"act95 trt",style:{padding:"9px 14px",borderRadius:999,border:"none",background:(col||c.ac)+"1f",color:col||c.ac,fontSize:13,fontWeight:600,flexShrink:0},children:lab});
+    const box=(txt,sub,acts,col)=>o("div",{"data-refund":"box",className:"f ia jb",style:{gap:10,marginBottom:10,padding:"12px 14px",background:col+"12",border:`1px solid ${col}40`,borderRadius:12},children:[
+      o("div",{className:"minw0",children:[t("div",{style:{fontSize:13,fontWeight:600,color:c.tx},children:txt}),sub&&t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:sub})]}),o("div",{className:"f",style:{gap:6},children:acts})]});
+    if(e.refunded&&e.reimbursedBy)return box("↩ Refunded "+fm(e.reimbursedAmount??e.amount,cu),e.reimbursedAt?"Received "+rd(e.reimbursedAt):null,[b("Undo",()=>onUnrefund(e),c.ro,"undo")],c.mt);
+    if(e.refundPending&&!e.reimbursedBy)return box("⏳ Refund pending "+fm(e.refundPending.amount,cu),"Since "+rd(e.refundPending.since),[b("Cancel",()=>onUnrefund(e),c.tm,"cancel"),b("Received",()=>onRefund(e),c.mt,"received")],c.gd);
+    if(e.reimbursedBy)return null;
+    return t("button",{onClick:()=>onRefund(e),"data-refund-act":"open",className:"w100 act95 trt f ia jc",style:{gap:8,marginBottom:8,padding:"12px 0",background:c.sf2,border:`1px dashed ${c.brs}`,borderRadius:11,color:c.td,fontSize:13},
+      children:"↩ Returned or cancelled? Record a refund"})})(),
   o("div",{className:"g g2",style:{gap:8},children:[t("button",{onClick:onEdit,className:"act95 trt f ia jc",style:{gap:6,padding:"12px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:11,color:c.tx,fontSize:13},children:[t(Pencil,{size:14})," Edit"]}),t("button",{onClick:()=>sDel(true),className:"act95 trt f ia jc",style:{gap:6,padding:"12px 0",background:c.ro+"20",border:`1px solid ${c.ro}40`,borderRadius:11,color:c.ro,fontSize:13},children:[t(Trash2,{size:14})," Delete"]})]}),
   del&&t(CSht,{onClose:()=>sDel(false),title:"Delete this?",subtitle:isTr?"This will delete BOTH sides of the transfer.":"Cannot be undone.",onConfirm:onDelete,confirmLabel:"Delete"}),
 ]})}),viewPhoto &&
