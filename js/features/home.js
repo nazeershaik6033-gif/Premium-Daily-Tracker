@@ -146,15 +146,35 @@ const cardPayPerDay=cardPayMonth/dim;const cardPayForPeriod=cardPayPerDay*period
 const savingsPerDay=savingsMonth/dim;const savingsForPeriod=savingsPerDay*periodDays;
 const available=incomeAll-fixedForPeriod-variableSpent-cardPayForPeriod-savingsForPeriod;const incPerDay=income/periodDays;const specialPerDay=special/periodDays;const spentPerDay=variableSpent/daysElapsed;const netPerDay=incPerDay+specialPerDay-fixedPerDay-spentPerDay-cardPayPerDay-savingsPerDay;const show=incomeAll>0||monthlyRecurring>0||spent>0;return show?{val:available/daysLeft,available,income:incomeAll,incLogged:income,special,specialPerDay,fixedForPeriod,variableSpent,cardPayPerDay,savingsPerDay,incPerDay,fixedPerDay,spentPerDay,netPerDay,daysLeft,periodDays,monthlyRecurring}:null}
 // --- Home shortcut row: one row of circles that scrolls sideways; you pick and order them (data.homeShortcuts) ---
-const HOME_SC_DEF=["paste","scan","cards","loans","summary","goals"];
+// g = group in the Edit sheet. e = emoji instead of an icon. Keys starting "g_" are category circles:
+// tapping one fans its tools out in an arc (HomeFan). "g_off" is a saved marker: you removed them all.
+const HOME_GRPS=["g_money","g_debt","g_save","g_spend"];
+const HOME_SC_DEF=["paste","scan","cards","loans","summary","goals",...HOME_GRPS];
 const HOME_SC={
-  paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac},
-  cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker"},
-  summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary"},goals:{l:"Goals",I:()=>Target,col:()=>c.mt,view:"goals"},
-  budget:{l:"Budget",I:()=>Wallet,col:()=>c.gd,view:"budgetCalc"},debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan"},
-  wealth:{l:"Wealth",I:()=>TrendingUp,col:()=>c.mt,view:"wealthTracker"},bills:{l:"Bills",I:()=>Bell,col:()=>c.lv,view:"bills"},
-  savings:{l:"Savings",I:()=>Award,col:()=>c.sk,view:"savings"}
+  paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
+  summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary",g:"Basics"},
+  cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards",g:"Debt"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker",g:"Debt"},
+  debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan",g:"Debt"},las:{l:"LAS",e:"📜",col:()=>c.co,view:"las",g:"Debt"},
+  loanFlow:{l:"Where it went",e:"🧭",col:()=>c.co,view:"loanFlow",g:"Debt"},
+  diary:{l:"Owed to you",e:"🤝",col:()=>c.gd,view:"diary",g:"Money back"},reimb:{l:"Reimburse",e:"🧾",col:()=>c.gd,view:"stats",g:"Money back"},
+  cashback:{l:"Cashback",e:"💸",col:()=>c.gd,view:"cashback",g:"Money back"},
+  goals:{l:"Goals",I:()=>Target,col:()=>c.mt,view:"goals",g:"Saving"},savings:{l:"Savings",I:()=>Award,col:()=>c.sk,view:"savings",g:"Saving"},
+  wealth:{l:"Wealth",I:()=>TrendingUp,col:()=>c.mt,view:"wealthTracker",g:"Saving"},netWorth:{l:"Net worth",e:"📈",col:()=>c.mt,view:"netWorth",g:"Saving"},
+  invest:{l:"Investments",e:"💹",col:()=>c.mt,view:"investments",g:"Saving"},goalInvest:{l:"Goal invest",e:"🪴",col:()=>c.mt,view:"goalInvest",g:"Saving"},
+  budget:{l:"Budget",I:()=>Wallet,col:()=>c.gd,view:"budgetCalc",g:"Spending"},bills:{l:"Bills",I:()=>Bell,col:()=>c.lv,view:"bills",g:"Spending"},
+  subs:{l:"Subs",e:"🔁",col:()=>c.lv,view:"recurring",g:"Spending"},catBud:{l:"Cat budgets",e:"📊",col:()=>c.lv,view:"categoryBudgets",g:"Spending"},
+  groceries:{l:"Groceries",e:"🛒",col:()=>c.lv,view:"groceries",g:"Spending"},subAudit:{l:"Sub audit",e:"🔍",col:()=>c.lv,view:"subAudit",g:"Spending"},
+  tips:{l:"Health tips",e:"💡",col:()=>c.lv,view:"tips",g:"Spending"},
+  g_money:{l:"Money back",col:()=>c.gd,g:"Categories",fan:["diary","reimb","cashback"]},
+  g_debt:{l:"Debt",col:()=>c.co,g:"Categories",fan:["loans","cards","debtPlan","las","loanFlow"]},
+  g_save:{l:"Saving",col:()=>c.mt,g:"Categories",fan:["goals","savings","netWorth","wealth","invest","goalInvest"]},
+  g_spend:{l:"Spending",col:()=>c.lv,g:"Categories",fan:["subs","budget","catBud","bills","groceries","subAudit","tips"]}
 };
+const HOME_SC_GRP=["Basics","Categories","Money back","Debt","Saving","Spending"];
+// Saved rows from before categories existed get the category circles added at the end.
+const homeScKeys=d=>{const s=Array.isArray(d.homeShortcuts)&&d.homeShortcuts.length?d.homeShortcuts:null;if(!s)return HOME_SC_DEF;
+  return (s.some(k=>k.startsWith("g_"))?s:[...s,...HOME_GRPS]).filter(k=>HOME_SC[k])};
+const homeScIcon=(S,size)=>S.e?t("span",{style:{fontSize:Math.round(size*1.05),lineHeight:1},children:S.e}):t(S.I(),{size});
 let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't jump
 // Live line under each circle; warn = something needs you (shown in red).
 function homeScSubs(data,upiDot,cDue){
@@ -170,13 +190,24 @@ function homeScSubs(data,upiDot,cDue){
   out.summary={s:`${fs(spent,cur)} in ${d.toLocaleDateString("en-GB",{month:"short"})}`};
   const gs=data.goals||[],gDone=gs.filter(g=>(g.currentBalance||0)>=(g.target||1)).length,gLate=gs.filter(g=>g.deadline&&g.deadline<now&&(g.currentBalance||0)<(g.target||1)).length;
   out.goals=!gs.length?{s:"Set a goal"}:gLate?{s:`${gLate} overdue`,warn:true}:{s:`${gDone} of ${gs.length} done`};
-  out.budget={s:"This month"};out.debtPlan={s:"Payoff plan"};out.wealth={s:"Net worth"};out.bills={s:"Due dates"};out.savings={s:"Pots · moves"};
+  out.budget={s:"This month"};out.debtPlan={s:"Payoff plan"};out.wealth={s:"Portfolio"};out.bills={s:"Due dates"};out.savings={s:"Pots · moves"};
+  out.las={s:"Pledged shares"};out.loanFlow={s:"Loan money"};out.cashback={s:"Card rewards"};out.netWorth={s:"Assets − debts"};
+  out.goalInvest={s:"SIP for goals"};out.catBud={s:"Per category"};out.groceries={s:"Trips · items"};out.subAudit={s:"Cut waste"};out.tips={s:"Health check"};
+  const owed=(data.ledger||[]).reduce((a,p)=>{const b=(p.entries||[]).reduce((s,e)=>s+((e.kind==="gave"||e.kind==="repaid")?e.amount:-e.amount),0);return a+(b>0?b:0)},0);
+  out.diary=owed>0?{s:fs(owed,cur)+" owed"}:{s:"Lending diary"};
+  const rb=(data.expenses||[]).filter(e=>e.type==="expense"&&e.reimbursable&&!e.reimbursedBy);
+  out.reimb=rb.length?{s:`${rb.length} waiting`}:{s:"All settled"};
+  const rec=(data.recurring||[]).filter(r=>!r.stopped);out.subs={s:rec.length?`${rec.length} active`:"Recurring"};
+  const iv=(data.investments||[]).length;out.invest={s:iv?`${iv} holding${iv===1?"":"s"}`:"Add one"};
+  // A category circle turns red when any tool in it needs you.
+  for(const g of HOME_GRPS){const f=HOME_SC[g].fan,bad=f.filter(k=>out[k]&&out[k].warn).length;
+    out[g]=bad?{s:`${bad} need${bad===1?"s":""} you`,warn:true}:{s:`${f.length} tools`}}
   return out;
 }
 function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
-  const ref=useRef(null),[edit,sEdit]=useState(false);
-  const keys=(Array.isArray(data.homeShortcuts)&&data.homeShortcuts.length?data.homeShortcuts:HOME_SC_DEF).filter(k=>HOME_SC[k]);
-  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,upiDot,cDue]);
+  const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null);
+  const keys=homeScKeys(data);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.recurring,data.investments,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
   // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
   React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
@@ -185,39 +216,94 @@ function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
     const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
-  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():onView(HOME_SC[k].view);
-  const item=(k,l,I,col,s,warn,onClick,dot)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
+  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():HOME_SC[k].fan?sFan(k):onView(HOME_SC[k].view);
+  // A category circle shows its first four tools as a tiny 2×2 preview.
+  const mini=k=>()=>o("span",{"aria-hidden":"true",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:3,lineHeight:1},
+    children:HOME_SC[k].fan.slice(0,4).map(f=>t("span",{key:f,className:"f ia jc",style:{width:15,height:15,color:HOME_SC[f].col()},children:homeScIcon(HOME_SC[f],12)}))});
+  const item=(k,l,I,col,s,warn,onClick,dot,grp)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
     style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
-    o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
+    o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:grp?col+"1f":c.sfg,boxShadow:grp?`inset 0 0 0 2px ${col}55`:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
       children:[t(I,{size:22}),dot&&t("span",{className:"sp-dot","aria-hidden":"true",style:{top:2,right:2}})]}),
     t("span",{className:"tru",style:{fontSize:13,fontWeight:600,color:c.tx,maxWidth:"100%"},children:l}),
     t("span",{className:"tru","data-sub":k,style:{fontSize:12,color:warn?c.ro:c.tm,marginTop:-4,maxWidth:"100%"},children:s})]});
   return o(Fragment,{children:[
     o("div",{ref,className:"hsc",role:"list","data-home":"shortcuts",style:{margin:`0 -${GUT}px`,padding:`0 ${GUT}px 2px`,scrollPaddingInline:GUT},children:[
-      ...keys.map(k=>{const S=HOME_SC[k],sb=subs[k]||{s:""};return item(k,S.l,S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot)}),
+      ...keys.map(k=>{const S=HOME_SC[k],sb=subs[k]||{s:""};return item(k,S.l,S.fan?mini(k):S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan)}),
       item("edit","Edit",Pencil,c.tm,"Shortcuts",false,()=>sEdit(true))]}),
-    edit&&t(HomeScSheet,{keys,persist,onClose:()=>sEdit(false)})]});
+    edit&&t(HomeScSheet,{keys,persist,onClose:()=>sEdit(false)}),
+    fan&&t(HomeFan,{k:fan,subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
 }
 // Pick which circles show and their order. Saved with your data straight away.
 function HomeScSheet({keys,persist,onClose}){
-  const save=k=>persist({homeShortcuts:k}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
+  // With no category circle left, "g_off" is saved so they are not added back (see homeScKeys).
+  const save=k=>persist({homeShortcuts:k&&!k.some(x=>x.startsWith("g_"))?[...k,"g_off"]:k}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
   const move=(i,d)=>{const k=[...keys],j=i+d;if(j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];save(k)};
   const sym={"Move up":"↑","Move down":"↓",Remove:"−",Add:"+"};
   const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
     style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:dis?c.tm:c.tx,opacity:dis?.4:1,fontSize:15,fontWeight:700},children:sym[lab]});
-  const row=(k,i,on)=>{const S=HOME_SC[k],I=S.I();return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
-    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:t(I,{size:17})}),
-    t("span",{className:"f1",style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),
+  const row=(k,i,on)=>{const S=HOME_SC[k];return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
+    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:S.fan?t("span",{style:{fontSize:12,fontWeight:700},children:S.fan.length}):homeScIcon(S,17)}),
+    o("span",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),
+      S.fan&&t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:S.fan.map(f=>HOME_SC[f].l).join(" · ")})]}),
     on&&btn("Move up",()=>move(i,-1),i===0),on&&btn("Move down",()=>move(i,1),i===keys.length-1),
     on?btn("Remove",()=>save(keys.filter(x=>x!==k)),keys.length<=1):btn("Add",()=>save([...keys,k]))]})};
   return t(Sht,{onClose,children:o("div",{"data-home":"scsheet",children:[
     t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Home shortcuts"}),
-    t("div",{style:{fontSize:13,color:c.td,margin:"4px 0 12px"},children:"Choose the circles under the hero and their order. Swipe the row sideways to see them all."}),
+    t("div",{style:{fontSize:13,color:c.td,margin:"4px 0 12px"},children:"Choose the circles under the hero and their order. Category circles open their tools in a fan."}),
     t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"On Home"}),...keys.map((k,i)=>row(k,i,true)),
-    off.length>0&&t("div",{style:{fontSize:12,color:c.tm,marginTop:16},children:"More shortcuts"}),...off.map((k,i)=>row(k,i,false)),
+    ...HOME_SC_GRP.flatMap(g=>{const ks=off.filter(k=>HOME_SC[k].g===g);return ks.length?[t("div",{key:"h"+g,style:{fontSize:12,color:c.tm,marginTop:16},children:g}),...ks.map((k,i)=>row(k,i,false))]:[]}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[
       t("button",{onClick:()=>save(null),className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset"}),
       t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]})]})});
+}
+// Radial fan for a category circle: its tools spring out along an arc above a glowing close button.
+// Up to 5 fit; with more, drag along the arc (or scroll the wheel) and it snaps to the nearest tool.
+function HomeFan({k,subs,onClose,onPick}){
+  const G=HOME_SC[k],items=G.fan,n=items.length,col=G.col(),VIS=5;
+  const[open,sOpen]=useState(false),[off,sOff]=useState(0),[drg,sDrg]=useState(false),drag=useRef(null),shut=useRef(false);
+  const vw=Math.min(window.innerWidth,640),vh=window.innerHeight,cx=vw/2,cy=Math.round(Math.min(vh*.6,vh-190));
+  const R=Math.round(Math.min(150,cx-50)),step=n>VIS?45:n>1?Math.min(60,180/(n-1)):0,span=step*(Math.min(n,VIS)-1);
+  const start=270-span/2,maxOff=n>VIS?(n-VIS)*step:0,clamp=v=>Math.max(0,Math.min(maxOff,v));
+  const calm=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const close=f=>{if(shut.current)return;shut.current=true;sOpen(false);setTimeout(()=>f?onPick(f):onClose(),calm?0:190)};
+  useEffect(()=>{const r=requestAnimationFrame(()=>sOpen(true));try{navigator.vibrate&&navigator.vibrate(8)}catch{}
+    const kd=e=>{if(e.key==="Escape")close()};window.addEventListener("keydown",kd);return()=>{cancelAnimationFrame(r);window.removeEventListener("keydown",kd)}},[]);
+  const angAt=e=>Math.atan2(e.clientY-cy,e.clientX-(window.innerWidth-vw)/2-cx)*180/Math.PI;
+  const down=e=>{if(!maxOff)return;drag.current={a:angAt(e),o:off,x:e.clientX,y:e.clientY,moved:false}};
+  const move=e=>{const d=drag.current;if(!d)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+    if(!d.moved){d.moved=true;sDrg(true)}let da=angAt(e)-d.a;if(da>180)da-=360;if(da<-180)da+=360;sOff(clamp(d.o-da))};
+  const up=()=>{const d=drag.current;if(!d)return;if(d.moved){sDrg(false);sOff(v=>clamp(Math.round(v/step)*step));setTimeout(()=>{drag.current=null},0)}else drag.current=null};
+  const wheel=e=>{if(!maxOff)return;sOff(v=>clamp(Math.round((v+(e.deltaY>0?step:-step))/step)*step))};
+  const pages=maxOff?Math.round(maxOff/step)+1:0,page=step?Math.round(off/step):0,sb=subs[k]||{s:""};
+  const tr=calm||drg?"none":null;
+  return createPortal(o("div",{"data-fan":k,role:"dialog","aria-label":G.l,onClick:()=>{if(!(drag.current&&drag.current.moved))close()},
+    onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:up,onWheel:wheel,
+    style:{position:"fixed",inset:0,zIndex:96,touchAction:"none",background:"rgba(5,6,14,.66)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)",
+      opacity:open?1:0,transition:calm?"none":"opacity .2s ease"},children:[
+    o("div",{style:{position:"absolute",top:0,bottom:0,left:"50%",width:vw,marginLeft:-vw/2},children:[
+      t("svg",{width:vw,height:cy+4,style:{position:"absolute",left:0,top:0,pointerEvents:"none"},"aria-hidden":"true",
+        children:t("path",{d:`M ${cx-R} ${cy} A ${R} ${R} 0 0 1 ${cx+R} ${cy}`,fill:"none",stroke:col,strokeOpacity:open?.28:0,strokeWidth:1.5,strokeDasharray:"3 7",style:{transition:"stroke-opacity .3s"}})}),
+      ...items.map((f,i)=>{const S=HOME_SC[f],a=start+i*step-off,rad=a*Math.PI/180,x=Math.cos(rad)*R,y=Math.sin(rad)*R;
+        const outBy=Math.max(start-a,a-(start+span),0),vis=outBy<step*.5,fade=Math.max(0,1-outBy/(step*.6)),s2=subs[f]||{s:""};
+        return o("button",{key:f,"data-fan-it":f,"aria-label":S.l,tabIndex:vis?0:-1,
+          onClick:e=>{e.stopPropagation();if(drag.current&&drag.current.moved)return;close(f)},
+          style:{position:"absolute",left:cx-40,top:cy-38,width:80,padding:0,border:"none",background:"transparent",color:"inherit",textAlign:"center",
+            pointerEvents:vis&&open?"auto":"none",opacity:open?fade:0,transform:open?`translate(${x}px,${y}px) scale(1)`:"translate(0,0) scale(.2)",
+            transition:tr||`transform .42s cubic-bezier(.34,1.56,.64,1) ${i*35}ms,opacity .25s ease ${i*35}ms`},children:[
+          o("span",{className:"f ia jc",style:{width:58,height:58,margin:"0 auto",borderRadius:999,background:c.sfg,color:S.col(),position:"relative",
+            boxShadow:`inset 0 0 0 2px ${S.col()}88,0 8px 24px rgba(0,0,0,.45)`},children:[homeScIcon(S,22),
+            s2.warn&&t("span",{"aria-hidden":"true",style:{position:"absolute",top:2,right:2,width:10,height:10,borderRadius:9,background:c.ro,boxShadow:`0 0 0 2px ${c.sfg}`}})]}),
+          t("div",{className:"tru",style:{fontSize:13,fontWeight:600,color:"#F2F4FB",marginTop:6},children:S.l}),
+          t("div",{className:"tru",style:{fontSize:12,color:s2.warn?"#FF9AA0":"#AEB5CF"},children:s2.s})]})}),
+      t("button",{"data-fan-close":"1","aria-label":"Close",onClick:e=>{e.stopPropagation();close()},
+        style:{position:"absolute",left:cx-36,top:cy-36,width:72,height:72,borderRadius:999,border:"none",color:"#fff",
+          background:`linear-gradient(135deg,${c.g1||c.ac},${c.g3||col})`,boxShadow:`0 10px 30px ${(c.g2||col)}99`,
+          transform:open?"rotate(0) scale(1)":"rotate(-90deg) scale(.6)",transition:calm?"none":"transform .35s cubic-bezier(.34,1.56,.64,1)"},
+        children:t("span",{className:"f ia jc",children:t(X,{size:26})})}),
+      o("div",{style:{position:"absolute",left:0,right:0,top:cy+50,textAlign:"center",pointerEvents:"none",opacity:open?1:0,transition:calm?"none":"opacity .3s ease .1s"},children:[
+        t("div",{style:{fontSize:17,fontWeight:700,color:"#F2F4FB"},children:G.l}),
+        t("div",{style:{fontSize:13,color:sb.warn?"#FF9AA0":"#AEB5CF",marginTop:2},children:maxOff?"Drag along the arc for more":sb.s}),
+        pages>1&&t("div",{className:"f jc",style:{gap:5,marginTop:10},children:Array.from({length:pages},(_,i)=>t("span",{key:i,style:{width:i===page?16:6,height:6,borderRadius:9,background:i===page?col:"#ffffff40",transition:"width .2s"}}))})]})]})]}),document.body);
 }
 function Home({data,persist,onTx,onView,onFlt,onUseProfile,onTour,onAddExpenses,upiDot,onUpi}){const{expenses,bills=[]}=data;const[scanPick,sScanPick]=useState(false),[hDay,sHDay]=useState(0),[hRecent,sHRecent]=useState(false);const recurring=useMemo(()=>(data.recurring||[]).filter(r=>!r.stopped),[data.recurring]);const[pr,sPr]=useState("month");const[spendFlt,setSpendFlt]=useState(()=>{try{const s=localStorage.getItem("etp-spend-flt");return s?JSON.parse(s):{from:"",to:""}}catch{return{from:"",to:""}}});const[snapOpen,setSnapOpen]=useState(false);const[snapItems,setSnapItems]=useState(null);const[snapBusy,setSnapBusy]=useState(false);const[dupAsk,setDupAsk]=useState(null);const[snapErr,setSnapErr]=useState(null);const[snapSel,setSnapSel]=useState({});const[snapEdit,setSnapEdit]=useState(null);const[snapMonthOk,setSnapMonthOk]=useState(false);const[snapPrompt,setSnapPrompt]=useState("");const[snapProgress,setSnapProgress]=useState(null);const[snapBulkPay,setSnapBulkPay]=useState("");const[snapMulti,setSnapMulti]=useState(false);const[newCat,setNewCat]=useState(null);const[cfInfoOpen,setCfInfoOpen]=useState(false);const snapFileRef=useRef(null);const snapGallRef=useRef(null);const snapDocRef=useRef(null);const[nudge,setNudge]=useState(()=>{try{return JSON.parse(localStorage.getItem("etp-nudge-"+new Date().toISOString().slice(0,10)))||null}catch{return null}});const[nudgeLoading,setNudgeLoading]=useState(false);const q=useMemo(()=>dq(),[]);const msd=data.monthStartDay||1;
 const periodRange=useMemo(()=>{const n=new Date(),y=n.getFullYear(),m=n.getMonth();if(pr==="quarter"){const sm=Math.floor(m/3)*3;return{start:mss(y,sm,msd),end:mss(y,sm+3,msd)}}if(pr==="half"){const sm=m<6?0:6;return{start:mss(y,sm,msd),end:mss(y,sm+6,msd)}}if(pr==="year")return{start:mss(y,0,msd),end:mss(y+1,0,msd)};return{start:ps(n,msd),end:mse(y,m,msd)}},[pr,msd]);
