@@ -91,10 +91,11 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/advanced-stats.js | Advanced stats helpers (ITR heads, deductions), `exportAdvPdf` |
 | js/features/calculators.js | Budget-line helpers and pickers, `BudgetShell` |
 | js/features/planner.js | `BudgetPlanner`, `BudgetCalculator` (Monthly Budget → Planner) |
-| js/features/loans.js | Loan maths and loan sheets (`Ln*Sheet`, `LnWizard`) |
+| js/features/loans.js | Loan maths, true cost and lender rules (`lnEffRate`, `lnForeQuote`, `lnPartCheck`), `lnDebts`, loan sheets (`Ln*Sheet`, `LnWizard` with "Already paying") |
 | js/features/reinvest-data.js | Loan-funded reinvestment helpers (`riOf`…) |
 | js/features/reinvest-trading.js | Trading profit from loan money, reinvestment sheets |
-| js/features/loans-screens.js | `LoanTracker`, `LnOverview` (loans hub), `LnDetail` (loan page with tabs), `LoanTrackerCard` |
+| js/features/loans-screens.js | `LoanTracker`, `LnOverview` (loans hub), `LnDetail` (loan page with tabs), `LnCostCard`, `LnHomeCard`, `LoanTrackerCard` |
+| js/features/loan-advisor.js | `LnAdvisorSheet` payoff advisor: lump sum (which loan, prepay vs invest, debt-free date), refinance |
 | js/features/budget-page.js | `BudgetPage` |
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |

@@ -1323,6 +1323,109 @@ test('Loans hub: one screen with hero, due soon, borrowed/lent/closed; loan page
   assert.deepEqual(p.errors, []);
 });
 
+// Loans with fees and lender rules, used by the tests below. Dates are relative to today.
+const lnSeed = () => {
+  const now = new Date(), D = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  return {
+    budgetLoans: [{ id: 'bl1', sourceMonth: D(-1, 1), monthLabel: 'Last month', principal: 8000, payments: [], status: 'open' }],
+    loanTracker: [
+      { id: 'P1', kind: 'personal', lender: 'Bajaj Finance', principal: 500000, rate: 14, tenure: 36, sanction: D(-4, 1), emiStart: D(-3, 5), emi: 0, payments: [], prepayments: [], fee: 10000, insurance: 6000, lockIn: 12, forePct: 4, partPct: 2, partCap: 25 },
+      { id: 'V1', kind: 'vehicle', lender: 'SBI', principal: 600000, rate: 9, tenure: 60, sanction: D(-13, 1), emiStart: D(-12, 10), emi: 0, payments: [], prepayments: [] },
+      { id: 'C1', kind: 'cc_emi', lender: 'HDFC card', principal: 60000, rate: 16, tenure: 12, sanction: D(-2, 1), emiStart: D(-1, 20), emi: 0, payments: [], prepayments: [] },
+      { id: 'F1', kind: 'friends', direction: 'lent', lender: 'Ravi', principal: 20000, rate: 0, tenure: 4, sanction: D(-1, 1), emiStart: D(1, 1), payments: [], prepayments: [] }],
+  };
+};
+
+test('Loan true cost: effective rate, foreclosure quote with GST and lock-in, part-payment limit and charge', async () => {
+  const p = await newPage({ seed: lnSeed() });
+  const m = await p.evaluate(() => {
+    const now = new Date(), D = (k, d) => new Date(now.getFullYear(), now.getMonth() + k, d, 12).getTime();
+    const L = { id: 'x', kind: 'personal', principal: 500000, rate: 11.5, tenure: 36, sanction: D(-3, 1), emiStart: D(-2, 5), emi: 0, payments: [], prepayments: [] };
+    const q = lnForeQuote({ ...L, forePct: 4 }, Date.now()), pc = lnPartCheck({ ...L, partCap: 25, partPct: 2 }, 100000, Date.now());
+    const Q = { ...L, principal: lnQuickPV(22450, 34, 13), rate: 13, tenure: 34, emi: 22450, emiManual: true, emiStart: D(1, 5), sanction: D(0, 5) };
+    return { eff0: lnEffRate(L), eff1: lnEffRate({ ...L, fee: 10000, insurance: 6000 }), fee: lnFeeTotal({ fee: 10000 }), feeIncl: lnFeeTotal({ fee: 10000, feeGst: false }),
+      gst: q.gst, charge: q.charge, total: q.total, sum: q.outstanding + q.interest + q.charge + q.gst, cap: pc.cap, pcharge: pc.charge, over: lnPartCheck({ ...L, partCap: 10 }, 60000, Date.now()).over,
+      qpv: lnQuickPV(22450, 34, 13), qrows: loanSchedule(Q).length };
+  });
+  assert.equal(m.eff0, 11.5, 'no costs: effective = quoted');
+  assert.ok(m.eff1 > 13.5 && m.eff1 < 14.5, 'fees lift the effective rate: ' + m.eff1);
+  assert.equal(m.fee, 11800); assert.equal(m.feeIncl, 10000);
+  assert.equal(m.charge, 20000); assert.equal(m.gst, 3600); assert.ok(Math.abs(m.total - m.sum) < 0.02);
+  assert.equal(m.cap, 125000); assert.equal(m.pcharge, 2360); assert.equal(m.over, true);
+  assert.equal(m.qpv, 635662.99); assert.equal(m.qrows, 34);
+  // The loan page shows the true cost; foreclosure and part payment warn about the lock-in and the limit.
+  await p.evaluate(() => window.__etpGo('loanTracker')); await p.waitForTimeout(400);
+  await p.locator('[data-ln="loan"][data-id="P1"]').click(); await p.waitForTimeout(400);
+  const txt = await p.locator('#root').innerText();
+  assert.match(txt, /True cost[\s\S]*Quoted rate\s*14%[\s\S]*Effective rate\s*1[56]\.\d+%[\s\S]*Processing fee \+ GST\s*₹11,800[\s\S]*Total cost of borrowing/);
+  assert.match(txt, /Lock-in\s*until/);
+  await p.locator('[data-ln="act-Close"]').click(); await p.waitForTimeout(300);
+  let body = await p.locator('body').innerText();
+  assert.match(body, /Lock-in until/); assert.match(body, /Interest since last EMI/); assert.match(body, /GST on the charge \(18%\)/);
+  await p.getByText('Cancel', { exact: true }).last().click(); await p.waitForTimeout(300);
+  await p.locator('[data-ln="act-Prepay"]').click(); await p.waitForTimeout(300);
+  await p.locator('input[inputmode="decimal"]').first().fill('130000'); await p.waitForTimeout(200);
+  body = await p.locator('body').innerText();
+  assert.match(body, /Over this year's limit/); assert.match(body, /Part-payment charge incl\. GST/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Loans everywhere: Debt plan, net worth, Home EMI card and budget loans in the Loans hub', async () => {
+  const p = await newPage({ seed: lnSeed() });
+  const pre = await p.evaluate(async () => nwPrefill(JSON.parse((await window.storage.get('etp-data-u_t')).value)));
+  assert.ok(pre.liabilities.some(r => /Bajaj Finance/.test(r.label) && r.amount > 0), 'owed loan is a liability');
+  assert.ok(pre.assets.some(r => /Lent to Ravi/.test(r.label)), 'money lent is an asset');
+  // Debt plan lists tracker loans; removing one is remembered and can be undone.
+  await p.evaluate(() => window.__etpGo('debtPlan')); await p.waitForTimeout(400);
+  let txt = await p.locator('#root').innerText();
+  assert.match(txt, /Bajaj Finance · Personal Loan[\s\S]*14% APR/); assert.match(txt, /SBI · Vehicle Loan/); assert.match(txt, /Budget loan/);
+  assert.doesNotMatch(txt, /Ravi/);
+  const plan0 = (await stored(p)).debtPlan;
+  const sbiRow = p.locator('#root .f.ia.jb', { hasText: 'SBI · Vehicle Loan' }).last();
+  await sbiRow.locator('button').click(); await p.waitForTimeout(300);
+  assert.doesNotMatch(await p.locator('#root').innerText(), /SBI · Vehicle Loan/);
+  assert.deepEqual((await stored(p)).debtPlan.hidden, ['tl_V1']); assert.ok(!plan0);
+  await p.locator('[data-dp="unhide"]').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('#root').innerText(), /SBI · Vehicle Loan/);
+  // Home shows the next EMI that is due within a week or overdue.
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(500);
+  assert.match(await p.locator('[data-home="emi"]').innerText(), /Loan EMI (due soon|overdue)/);
+  // Loans hub: budget loans row, spare-money prompt, advisor plan and refinance verdict.
+  await p.evaluate(() => window.__etpGo('loanTracker')); await p.waitForTimeout(400);
+  txt = await p.locator('#root').innerText();
+  assert.match(txt, /Budget loans[\s\S]*₹8,000/); assert.match(txt, /Borrowed · 4/);
+  await p.locator('[data-ln="advisor"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-adv="amt"]').fill('100000'); await p.waitForTimeout(300);
+  const adv = await p.locator('[data-adv="sheet"]').innerText();
+  assert.match(adv, /HDFC card\s*Best pick/); assert.match(adv, /Bajaj Finance\s*Lock-in until/);
+  assert.match(await p.locator('[data-adv="plan"]').innerText(), /to HDFC card, .* to SBI/);
+  assert.match(await p.locator('[data-adv="verdict"]').innerText(), /Prepaying wins|Investing could earn/);
+  assert.match(await p.locator('[data-adv="debtfree"]').innerText(), /\w{3} \d{4} → \w{3} \d{4}/);
+  await p.getByRole('tab', { name: 'Refinance' }).click(); await p.locator('[data-adv="nr"]').fill('6'); await p.waitForTimeout(200);
+  assert.match(await p.locator('[data-adv="refi"]').innerText(), /Worth switching|Not worth switching/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Add loan: "Already paying" needs only EMI, EMIs left and rate; fees and rules are saved', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('loanTracker')); await p.waitForTimeout(400);
+  await p.locator('button[aria-label="Add loan"]').first().click(); await p.waitForTimeout(300);
+  await p.getByText('Personal Loan', { exact: true }).last().click(); await p.waitForTimeout(300);
+  await p.locator('input').first().fill('Bajaj Finance'); await p.getByText('Next', { exact: true }).click(); await p.waitForTimeout(200);
+  await p.locator('[data-ln="quick"]').click();
+  const ins = p.locator('#root input'); await ins.nth(0).fill('22450'); await ins.nth(1).fill('34'); await ins.nth(2).fill('13');
+  assert.match(await p.locator('[data-ln="qbal"]').innerText(), /Balance today ≈ ₹6,35,662\.99/);
+  await p.getByText('Next', { exact: true }).click(); await p.waitForTimeout(200);
+  await p.getByText('Add fees and lender rules').click(); await p.locator('[data-ln="fee-fee"]').fill('9000'); await p.locator('[data-ln="fee-forePct"]').fill('4');
+  assert.equal(await p.locator('[data-ln="fee-lockIn"]').count(), 0, 'no lock-in in quick mode');
+  await p.getByText('Create Loan', { exact: true }).click(); await p.waitForTimeout(500);
+  const L = (await stored(p)).loanTracker[0];
+  assert.equal(L.quick, true); assert.equal(L.principal, 635662.99); assert.equal(L.tenure, 34); assert.equal(L.emi, 22450);
+  assert.equal(L.fee, 9000); assert.equal(L.forePct, 4); assert.equal(L.payments.length, 0);
+  assert.match(await p.locator('[data-hero="loan"]').innerText(), /34 EMIs to go/);
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- main ----------
 (async () => {
   const srv = await serve();

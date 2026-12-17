@@ -12,8 +12,8 @@ function LnDetail({L,data,persist,onBack,initTab,initSheet,onView}){
     const emiPart=lnR2(p.amount-extra),sc=r0&&r0.emi>0?Math.min(1,emiPart/r0.emi):0,ff=fund?ffFromPay(data,L,fund,p.amount,p.date,{int:r0?lnR2(r0.interest*sc):0,prin:r0?lnR2(emiPart-r0.interest*sc):emiPart},{k:"pay",lid:L.id,n:p.n},extra?{amt:extra,ref:{k:"pre",lid:L.id,id:ppId}}:null):null;
     upd({payments:[...(L.payments||[]),{...pay,expenseId:exp?exp.id:null}],...(extra?{prepayments:[...(L.prepayments||[]),{id:ppId,date:p.date,amount:extra,mode:"tenure"}]}:{})},{...addExp(exp),...(ff||{})});sSheet(null)};
   const undo=(n)=>{const p=pays.get(n);if(!p)return;const extra=p.expenseId?{expenses:(data.expenses||[]).filter(e=>e.id!==p.expenseId)}:{};upd({payments:(L.payments||[]).filter(x=>x.n!==n),closedAt:null,foreclosure:null},{...extra,...ffDropRefs(data,r=>r.k==="pay"&&r.lid===L.id&&r.n===n)})};
-  const doPre=(p,pw,fund)=>{const exp=lnMakeExpense(data,L,p.amount,pw,p.date,"Part payment · "+(L.purpose||K.l));const ff=fund?ffFromPay(data,L,fund,p.amount,p.date,{prin:p.amount},{k:"pre",lid:L.id,id:p.id}):null;upd({prepayments:[...(L.prepayments||[]),{...p,expenseId:exp?exp.id:null}]},{...addExp(exp),...(ff||{})});sSheet(null)};
-  const doFore=(f,pw,fund)=>{const exp=lnMakeExpense(data,L,f.total,pw,f.date,"Foreclosure · "+(L.purpose||K.l)),ppId="pp_"+uid();const ff=fund?ffFromPay(data,L,fund,f.total,f.date,{prin:f.outstanding,fee:f.charge},{k:"pre",lid:L.id,id:ppId}):null;upd({prepayments:[...(L.prepayments||[]),{id:ppId,date:f.date,amount:f.outstanding,mode:"tenure",foreclosure:true,expenseId:exp?exp.id:null}],closedAt:f.date,foreclosure:f},{...addExp(exp),...(ff||{})});sSheet(null)};
+  const doPre=(p,pw,fund)=>{const exp=lnMakeExpense(data,L,lnR2(p.amount+(p.charge||0)),pw,p.date,"Part payment · "+(L.purpose||K.l));const ff=fund?ffFromPay(data,L,fund,p.amount,p.date,{prin:p.amount},{k:"pre",lid:L.id,id:p.id}):null;upd({prepayments:[...(L.prepayments||[]),{...p,expenseId:exp?exp.id:null}]},{...addExp(exp),...(ff||{})});sSheet(null)};
+  const doFore=(f,pw,fund)=>{const exp=lnMakeExpense(data,L,f.total,pw,f.date,"Foreclosure · "+(L.purpose||K.l)),ppId="pp_"+uid();const ff=fund?ffFromPay(data,L,fund,f.total,f.date,{prin:f.outstanding,int:f.interest||0,fee:f.charge},{k:"pre",lid:L.id,id:ppId}):null;upd({prepayments:[...(L.prepayments||[]),{id:ppId,date:f.date,amount:f.outstanding,mode:"tenure",foreclosure:true,expenseId:exp?exp.id:null}],closedAt:f.date,foreclosure:f},{...addExp(exp),...(ff||{})});sSheet(null)};
   const doFx=(tx,pw,fund)=>{const exp=tx.kind==="repay"&&!lent?lnMakeExpense(data,L,tx.amount,pw,tx.date,(tx.settle?"Loan settled · ":"Repayment · ")+(L.purpose||K.l)):null;
     let ff=null;if(fund&&tx.kind==="repay"&&!lent){let parts;if(tx.settle){const at=loanFlexi(L,Math.max(lnDay(tx.date),lnDay(L.sanction||tx.date)));parts={int:lnR2(at.U+at.accruing),prin:at.P}}else parts={int:tx.toInt||0,prin:tx.toPrin||0};ff=ffFromPay(data,L,fund,tx.amount,tx.date,parts,{k:"fx",lid:L.id,id:tx.id})}
     upd({fxTxns:[...(L.fxTxns||[]),{...tx,expenseId:exp?exp.id:null}],...(tx.settle?{closedAt:tx.date}:{})},{...addExp(exp),...(ff||{})});sSheet(null)};
@@ -55,7 +55,7 @@ function LnDetail({L,data,persist,onBack,initTab,initSheet,onView}){
   const last=st.rows[st.rows.length-1];
   // ---- tab bodies ----
   const detailsTab=lnCard([
-    kv("Description",L.desc||"N/A"),kv("Hidden/Extra Charges",fm(L.charges||0,cur)),
+    kv("Description",L.desc||"N/A"),kv("Other charges",fm(L.charges||0,cur)),
     kv("Loan type",K.l),kv("Sanction / first disbursal",lnFmtD(L.sanction)),
     !noEmi&&kv("First EMI date",lnFmtD(L.emiStart)),
     !noEmi&&kv("Last installment",last?lnFmtD(last.due):"—"),
@@ -212,6 +212,7 @@ function LnDetail({L,data,persist,onBack,initTab,initSheet,onView}){
     ].filter(Boolean)),
       flowPool&&t(FfLoanLink,{data,pool:flowPool,onTap:()=>sTab("flow")}),
       !lent&&(ri.items.length>0||ri.trade!==0)&&t("button",{onClick:()=>sTab("reinvest"),className:"w100 f ia jb act98 trt",style:{padding:"12px 16px",marginBottom:12,background:c.sfg,border:`1px solid ${(ri.net>=0?c.mt:c.co)}55`,borderRadius:16,color:"inherit",textAlign:"left",gap:10},children:[o("div",{className:"tl minw0",children:[t("div",{style:{fontSize:13,color:c.tx},children:`📈 ${fm(ri.P,cur)} reinvested`}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:`Earning ${riPct(ri.annual)} vs paying ${riPct(ri.rate)} / yr`})]}),o("div",{className:"tr",style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,color:ri.net>=0?c.mt:c.co},children:riSigned(ri.net,cur)}),t("div",{style:{fontSize:12,color:c.tm},children:ri.net>=0?"ahead ›":"behind ›"})]})]}),
+      !lent&&L.kind!=="friends"&&t(LnCostCard,{L,cur,onEdit:()=>sSheet({k:"edit"})}),
       detailsTab]}),
     tab==="schedule"&&breakdown,
     tab==="trail"&&!lent&&o(Fragment,{children:[flowTab||lnCard([t("div",{key:"n",style:{fontSize:13,color:c.td},children:"Nothing to trace yet for this loan."})]),riTab]}),
@@ -237,6 +238,30 @@ function LnDetail({L,data,persist,onBack,initTab,initSheet,onView}){
 }
 
 // --- Loan Tracker home (overview + list + add cards) ---
+// True cost of one loan: quoted vs effective rate, one-time costs, and the lender's rules.
+function LnCostCard({L,cur,onEdit}){
+  const tc=lnTrueCost(L),noE=L.kind==="od"||L.kind==="flexi",has=lnHasRules(L)||L.charges>0,lock=lnLockEnd(L);
+  const row=(k,l,v,col,bold)=>o("div",{key:k,className:"f ia jb",style:{padding:"8px 0",borderTop:`1px solid ${c.brs}`,gap:12},children:[
+    t("span",{style:{fontSize:13,color:bold?c.tx:c.td,fontWeight:bold?600:400},children:l}),t("span",{style:{fontFamily:'var(--nf)',fontSize:bold?15:13,fontWeight:bold?700:500,color:col||c.tx,textAlign:"right"},children:v})]});
+  const pc=x=>(Math.round(x*100)/100)+"%";
+  return lnCard([
+    o("div",{key:"h",className:"f ia jb",style:{marginBottom:6},children:[t("span",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"True cost"}),
+      has&&t("button",{onClick:onEdit,className:"act95 trt",style:{background:"none",border:"none",padding:"4px 0",fontSize:13,fontWeight:600,color:c.ac},children:"Edit"})]}),
+    !noE&&row("q","Quoted rate",pc(tc.rate)),
+    !noE&&tc.eff!=null&&row("e","Effective rate",pc(tc.eff),tc.eff>tc.rate+0.05?c.gd:null),
+    row("i","Interest over the loan",fm(tc.interest,cur)),
+    tc.fee>0&&row("f","Processing fee"+(L.feeGst===false?"":" + GST"),fm(tc.fee,cur)),
+    tc.insurance>0&&row("n","Insurance",fm(tc.insurance,cur)),
+    tc.other>0&&row("o","Other charges",fm(tc.other,cur)),
+    row("t","Total cost of borrowing",fm(tc.total,cur),c.co,true),
+    lock&&row("l","Lock-in",lnLocked(L)?"until "+lnFmtD(lock):"over",lnLocked(L)?c.gd:c.mt),
+    L.forePct>0&&row("fc","Foreclosure charge",pc(L.forePct)+" + GST"),
+    L.partPct>0&&row("pp","Part-payment charge",pc(L.partPct)+" + GST"),
+    L.partCap>0&&row("cap","Part payments a year",`up to ${pc(L.partCap)} (${fm(L.principal*L.partCap/100,cur)})`),
+    !has&&o("div",{key:"x",style:{paddingTop:10,borderTop:`1px solid ${c.brs}`},children:[t("div",{style:{fontSize:13,color:c.td,lineHeight:1.45},children:"Add the processing fee, insurance and lender rules to see what this loan really costs."}),
+      t("button",{onClick:onEdit,"data-ln":"addfees",className:"act95 trt",style:{marginTop:10,padding:"9px 14px",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:13,fontWeight:600},children:"Add fees and rules"})]})
+  ].filter(Boolean),{padding:"14px 16px 8px"});
+}
 function LnSummary(data){
   const loans=data.loanTracker||[],today=lnDay(Date.now());
   const act=loans.map(L=>({L,st:loanState(L)})).filter(x=>!x.st.closed);
@@ -262,7 +287,7 @@ function LnIncomeSheet({data,persist,onClose}){
 function LnOverview({data,persist,onOpen,onAdd,onView}){
   const cur=data.currency,loans=data.loanTracker||[],sm=LnSummary(data),today=lnDay(Date.now());const[seg,sSeg]=useState("b");
   const[inc,sInc]=useState(()=>{try{return localStorage.getItem("etp-ln-incint")!=="0"}catch{return true}});
-  const[sched,sSched]=useState(false);const[incSheet,sIncSheet]=useState(false);
+  const[sched,sSched]=useState(false);const[incSheet,sIncSheet]=useState(false);const[adv,sAdv]=useState(false);
   const setInc=v=>{sInc(v);try{localStorage.setItem("etp-ln-incint",v?"1":"0")}catch{}};
   const act=sm.act;
   const owe=sm.owe,recv=sm.recv;
@@ -302,7 +327,10 @@ function LnOverview({data,persist,onOpen,onAdd,onView}){
   ]});
   // ---- one hub: hero, due soon, your loans (borrowed / lent / closed), tools, insights ----
   const intLeft=lnR2(owe.reduce((a,x)=>a+(x.st.interestLeft||0),0));
-  const segN={b:owe.length+sm.lasN,l:recv.length,c:loans.filter(L=>loanState(L).closed).length};
+  // Budget loans (money borrowed from future months' budgets) live in Monthly Budget; they're listed here too.
+  const bls=(data.budgetLoans||[]).filter(l=>l.status!=="paid").map(l=>Math.max(0,(Number(l.principal)||0)-(l.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0))).filter(v=>v>0.5);
+  const blTot=lnR2(bls.reduce((a,v)=>a+v,0));
+  const segN={b:owe.length+sm.lasN+(bls.length?1:0),l:recv.length,c:loans.filter(L=>loanState(L).closed).length};
   const due=[],seen={};for(const g of groups){if(g.due>today+31*864e5)break;for(const it of g.items){const late=g.due<today;if(seen[it.id]){if(late)seen[it.id].late++;continue}seen[it.id]={...it,due:g.due,late:late?1:0};due.push(seen[it.id])}}
   const ends=st=>st.lastRow&&st.lastRow.due?new Date(st.lastRow.due).toLocaleDateString("en-US",{month:"short",year:"numeric"}):null;
   const shown=loans.filter(L=>{const st=loanState(L);return seg==="c"?st.closed:!st.closed&&(seg==="l"?L.direction==="lent":L.direction!=="lent")}).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
@@ -338,9 +366,15 @@ function LnOverview({data,persist,onOpen,onAdd,onView}){
     hd(seg==="c"?"Closed loans":seg==="l"?"Money you lent":"Your loans"),
     (()=>{const las=data.las||{},lasLoan=Math.max(0,Number(las.loan)||0),lasPl=(las.holdings||[]).reduce((q,h)=>q+(Number(h.value)||0),0);
       const lasRow=seg==="b"&&lasLoan>0?t("button",{key:"las",onClick:()=>onView&&onView("las"),"data-ln":"loan","data-id":"las",className:"w100 f ia act98 trt",style:{gap:12,padding:"12px 0",background:"transparent",border:"none",color:"inherit",textAlign:"left"},children:o(Fragment,{children:[ring(null,"🏛️"),o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:15,fontWeight:600,color:c.tx},children:"Loan against securities"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:lasPl>0?`${Math.round(lasLoan/lasPl*100)}% of pledged ${fm(lasPl,cur)}`:"Zerodha LAS"})]}),o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:c.tx},children:fm(lasLoan,cur)}),t("div",{style:{fontSize:12,color:c.tm},children:"left"})]})]})}):null;
-      const rows=[lasRow,...shown.map((L,i)=>loanRow(L,i+(lasRow?1:0)))].filter(Boolean);
+      const blRow=seg==="b"&&bls.length?t("button",{key:"bl",onClick:()=>onView&&onView("budgetLoans"),"data-ln":"loan","data-id":"budgetLoans",
+        className:"w100 f ia act98 trt",style:{gap:12,padding:"12px 0",background:"transparent",border:"none",borderTop:lasRow?`1px solid ${c.brs}`:"none",color:"inherit",textAlign:"left"},children:o(Fragment,{children:[ring(null,"🧾"),
+        o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:15,fontWeight:600,color:c.tx},children:"Budget loans"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:`Borrowed from future months · ${bls.length} open`})]}),
+        o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:c.tx},children:fm(blTot,cur)}),t("div",{style:{fontSize:12,color:c.tm},children:"to repay"})]})]})}):null;
+      const pre=[lasRow,blRow].filter(Boolean),rows=[...pre,...shown.map((L,i)=>loanRow(L,i+pre.length))];
       return rows.length?panel(rows):t("div",{style:{fontSize:13,color:c.tm,textAlign:"center",padding:"14px 0"},children:seg==="c"?"No closed loans yet.":seg==="l"?"No money lent. Add a friends / family loan with +.":"No active loans. Tap + to add one."})})(),
-    t("div",{className:"sx f",style:{gap:6,overflowX:"auto",margin:"4px 0 14px"},children:[["🧭","Where it went","loanFlow"],["📈","Reinvest","reinvest"],["⚔️","Debt plan","debtPlan"],["🏛️","LAS","las"],["🔁","Recurring","recurring"]].map(([e,l,v])=>t("button",{key:v,onClick:()=>onView&&onView(v),className:"act95 trt",style:{flexShrink:0,padding:"8px 13px",borderRadius:999,border:"none",background:c.sf2,color:c.td,fontSize:13,fontWeight:600,whiteSpace:"nowrap"},children:e+" "+l}))}),
+    seg==="b"&&owe.some(x=>lnCurRate(x.L)>0)&&t("button",{onClick:()=>sAdv(true),"data-ln":"advisor",className:"w100 f ia jb act98 trt",style:{gap:10,padding:"12px 14px",marginBottom:12,background:c.sfg,border:"none",borderRadius:18,boxShadow:cardSh(),color:"inherit",textAlign:"left"},children:[
+      o("div",{className:"minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:"Got spare money?"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:"See which loan to prepay, or if investing wins"})]}),t(CR,{size:16,color:c.tm})]}),
+    t("div",{className:"sx f",style:{gap:6,overflowX:"auto",margin:"4px 0 14px"},children:[["🧮","Payoff advisor","advisor"],["🧭","Where it went","loanFlow"],["📈","Reinvest","reinvest"],["⚔️","Debt plan","debtPlan"],["🏛️","LAS","las"],["🔁","Recurring","recurring"]].map(([e,l,v])=>t("button",{key:v,"data-ln":"tool-"+v,onClick:()=>v==="advisor"?sAdv(true):onView&&onView(v),className:"act95 trt",style:{flexShrink:0,padding:"8px 13px",borderRadius:999,border:"none",background:c.sf2,color:c.td,fontSize:13,fontWeight:600,whiteSpace:"nowrap"},children:e+" "+l}))}),
     // Where all the borrowed money went
     t(FfOverviewCard,{data,onOpen:()=>onView&&onView("loanFlow")}),
     // Loan-funded investments across all loans
@@ -365,7 +399,8 @@ function LnOverview({data,persist,onOpen,onAdd,onView}){
       upExp.length===0?t("div",{key:"e",style:{fontSize:12.5,color:c.tm,padding:"4px 0"},children:"No upcoming expenses this month"}):o("div",{key:"l",children:upExp.map((r,i)=>o("div",{key:r.id||i,className:"f ia jb",style:{padding:"9px 0",borderTop:i?`1px solid ${c.brs}`:"none"},children:[o("span",{style:{fontSize:13,color:c.tx},children:[((co(r.category)||{}).emoji||"")+" ",r.merchant||r.payee||co(r.category).label,t("span",{style:{color:c.tm,fontSize:12},children:" · "+lnFmtD(r.nextDate)})]}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.tx},children:fm(r.amount,cur)})]}))})
     ]),
     sched&&t(Sht,{onClose:()=>sSched(false),children:o(Fragment,{children:[lnSheetTitle("Full schedule","Every upcoming EMI across your loans."),...groups.slice(0,60).map((g,i)=>o("div",{key:g.key+i,children:[grpRow({...g,items:[g.items[0]]&&g.items.length===1?g.items:g.items},i),g.items.length>1&&o("div",{style:{paddingLeft:26,marginTop:-4,marginBottom:6},children:g.items.map(it=>t("button",{key:it.id+it.n,onClick:()=>{sSched(false);onOpen(it.id)},className:"w100 f ia jb act95 trt",style:{background:"transparent",border:"none",color:c.td,fontSize:12,padding:"4px 0",textAlign:"left"},children:[o("span",{children:it.lender||"Loan"}),t("span",{style:{fontFamily:'var(--nf)'},children:fm(it.emi,cur)})]}))})]}))]})}),
-    incSheet&&t(LnIncomeSheet,{data,persist,onClose:()=>sIncSheet(false)})
+    incSheet&&t(LnIncomeSheet,{data,persist,onClose:()=>sIncSheet(false)}),
+    adv&&t(LnAdvisorSheet,{data,onClose:()=>sAdv(false),onOpen:id=>{sAdv(false);onOpen(id)}})
   ]});
 }
 // Floating "+ Add" sheet: every way to add something to the tracker.
@@ -399,6 +434,24 @@ function LoanTracker({data,persist,onClose,onView}){
     v.exp&&t(Sht,{onClose:()=>sV({n:"home"}),children:o(Fragment,{children:[lnSheetTitle("Export all loans","Summary plus the full repayment schedule and payment history for each loan."),
       o("div",{className:"f",style:{gap:10},children:[lnBtn("📄 PDF",()=>{exportLoanPdf(loans,data.currency,"My loans");sV({n:"home"})},true),lnBtn("📊 Excel",()=>{exportLoanXlsx(loans,data.currency,"My loans");sV({n:"home"})})]})]})})
   ]});
+}
+// --- Home card: an EMI that is overdue or due within a week ---
+function LnHomeCard({data,onView}){
+  const today=lnDay(Date.now()),soon=today+7*864e5,items=[];
+  for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;let st;try{st=loanState(L)}catch(e){continue}
+    if(st.closed||!st.next)continue;const late=st.overdue.length,due=lnDay(st.next.due);
+    if(late||due<=soon)items.push({L,late,due,amt:late?lnR2(st.overdue.reduce((a,r)=>a+r.emi,0)):st.next.emi})}
+  if(!items.length)return null;
+  items.sort((a,b)=>(b.late>0)-(a.late>0)||a.due-b.due);
+  const x=items[0],late=items.some(i=>i.late),col=late?c.ro:c.ac,days=Math.round((x.due-today)/864e5);
+  const when=x.late?`${x.late} overdue`:days<=0?"due today":days===1?"due tomorrow":`due in ${days} days`;
+  const open=()=>{if(items.length===1)_lnJump={id:x.L.id,tab:"details"};onView&&onView("loanTracker")};
+  const box={display:"block",width:"100%",marginTop:12,padding:"16px 18px",background:c.sfg,border:`1px solid ${col}55`,borderRadius:18,textAlign:"left",color:"inherit"};
+  return t("button",{onClick:open,"data-home":"emi",className:"act99 trt",style:box,children:o("div",{className:"f ia jb",style:{gap:10},children:[
+    o("div",{className:"f ia minw0",style:{gap:10},children:[t("div",{style:{width:36,height:36,borderRadius:11,background:col+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0},children:(LOAN_KINDS[x.L.kind]||{}).e||"🏦"}),
+      o("div",{className:"minw0",children:[t("div",{style:{fontFamily:c.hf,fontWeight:600,fontSize:15,color:c.tx},children:late?"Loan EMI overdue":"Loan EMI due soon"}),
+        t("div",{className:"tru",style:{fontSize:12,color:late?c.ro:c.tm,marginTop:2},children:`${x.L.lender||"Loan"} · ${when}${items.length>1?` · +${items.length-1} more`:""}`})]})]}),
+    o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:15,fontWeight:700,color:col},children:fm(x.amt,data.currency)}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:"Tap to pay"})]})]})});
 }
 // --- Calculators-tab entry card ---
 function LoanTrackerCard({data,onView}){

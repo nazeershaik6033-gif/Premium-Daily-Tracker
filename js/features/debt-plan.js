@@ -5,14 +5,20 @@ function DebtPlan({data,persist,onClose}){
     const list=[];
     for(const cr of (data.cards||[]).filter(x=>x.type==="credit"&&!x.isExternal)){try{const cy=cc(cr,data.expenses||[]);if(cy.outstanding>0.5)list.push({id:"card_"+cr.id,name:cr.name||"Card",balance:Math.round(cy.outstanding),apr:cr.apr||40,min:Math.max(Math.round(cy.outstanding*0.05),100),source:"card"})}catch(e){}}
     for(const l of (data.budgetLoans||[]).filter(x=>x.status!=="paid")){const paid=(l.payments||[]).reduce((s,p)=>s+(p.amount||0),0);const bal=Math.max(0,(l.principal||0)-paid);if(bal>0.5)list.push({id:"loan_"+l.id,name:"Budget loan · "+new Date(l.sourceMonth).toLocaleDateString("en-US",{month:"short",year:"numeric"}),balance:Math.round(bal),apr:0,min:Math.max(Math.round(bal*0.1),50),source:"loan"})}
+    // Loans from the Loan Tracker and the LAS loan, at their real rate with the EMI as the minimum.
+    try{list.push(...lnDebts(data))}catch(e){}
     return list;
-  },[data.cards,data.expenses,data.budgetLoans]);
-  const[debts,sDebts]=useState(()=>plan.debts&&plan.debts.length?plan.debts:autoDebts);
+  },[data.cards,data.expenses,data.budgetLoans,data.loanTracker,data.las]);
+  // Found debts stay fresh; the plan stores only debts typed in by hand and the found ones you removed.
+  // Plans saved before this kept a snapshot of found debts: those missing from it count as removed.
+  const[manual,sManual]=useState(()=>(plan.debts||[]).filter(d=>d.source==="manual"));
+  const[hidden,sHidden]=useState(()=>plan.hidden?plan.hidden:(plan.debts&&plan.debts.length?autoDebts.filter(a=>/^(card|loan)_/.test(a.id)&&!plan.debts.some(d=>d.id===a.id)).map(a=>a.id):[]));
+  const debts=useMemo(()=>[...autoDebts.filter(d=>!hidden.includes(d.id)),...manual],[autoDebts,hidden,manual]);
   const[monthly,sMonthly]=useState(plan.monthly||"");
   const[name,sName]=useState(""),[bal,sBal]=useState(""),[apr,sApr]=useState(""),[min,sMin]=useState("");
-  const save=(nd,nm)=>{sDebts(nd);if(nm!==undefined)sMonthly(nm);persist&&persist({debtPlan:{debts:nd,monthly:nm!==undefined?nm:monthly}})};
+  const save=(nd,nm,nh)=>{const m=nd.filter(d=>d.source==="manual"),h=nh||hidden;sManual(m);sHidden(h);if(nm!==undefined)sMonthly(nm);persist&&persist({debtPlan:{debts:m,hidden:h,monthly:nm!==undefined?nm:monthly}})};
   const addDebt=()=>{if(!name.trim()||!(parseFloat(bal)>0))return;const nd=[...debts,{id:"manual_"+uid(),name:name.trim(),balance:parseFloat(bal),apr:parseFloat(apr)||0,min:parseFloat(min)||Math.max(Math.round(parseFloat(bal)*0.03),100),source:"manual"}];save(nd);sName("");sBal("");sApr("");sMin("")};
-  const removeDebt=(id)=>save(debts.filter(d=>d.id!==id));
+  const removeDebt=(id)=>{const d=debts.find(x=>x.id===id);if(!d)return;if(d.source==="manual")save(debts.filter(x=>x.id!==id));else save(debts,undefined,[...hidden,id])};
   const monthlyNum=parseFloat(monthly)||0;
   const avalanche=useMemo(()=>simulatePayoff(debts,monthlyNum,"avalanche"),[debts,monthlyNum]);
   const snowball=useMemo(()=>simulatePayoff(debts,monthlyNum,"snowball"),[debts,monthlyNum]);
@@ -21,12 +27,13 @@ function DebtPlan({data,persist,onClose}){
   const payoffDate=m=>{if(m==null)return"—";const d=new Date();d.setMonth(d.getMonth()+m);return d.toLocaleDateString("en-US",{month:"short",year:"numeric"})};
   return o("div",{style:{padding:`8px ${GUT}px 40px`},className:"st",children:[
     t(SH,{title:t("em",{children:"Debt destroyer"}),onBack:onClose}),
-    t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"Compare avalanche (highest interest first) vs snowball (smallest balance first) payoff strategies across your cards and loans."}),
-    totalBal===0?t("div",{style:{padding:"32px 8px",textAlign:"center",color:c.tm,fontSize:13,lineHeight:1.6},children:"No outstanding card balances or budget loans found. Add a debt manually below to plan a payoff."}):null,
+    t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"Compare avalanche (highest interest first) vs snowball (smallest balance first) across your cards, Loan Tracker loans and budget loans. Loans use their EMI as the minimum payment."}),
+    totalBal===0?t("div",{style:{padding:"32px 8px",textAlign:"center",color:c.tm,fontSize:13,lineHeight:1.6},children:"No card balances, loans or budget loans found. Add a debt manually below to plan a payoff."}):null,
     debts.length>0&&t("div",{style:{background:c.sfg,borderRadius:18,border:`1px solid ${c.brs}`,overflow:"hidden",marginBottom:14},children:debts.map((d,i)=>o("div",{key:d.id,className:"f ia jb",style:{padding:"12px 14px",borderBottom:i===debts.length-1?"none":`1px solid ${c.brs}`},children:[
       o("div",{className:"minw0",children:[t("div",{className:"tru",style:{fontSize:13.5,color:c.tx,fontWeight:500},children:d.name}),t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginTop:2},children:`${d.apr}% APR · min ${fm(d.min,currency)}`})]}),
       o("div",{className:"f ia",style:{gap:10,flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:13,color:c.tx,fontWeight:600},children:fm(d.balance,currency)}),t("button",{onClick:()=>removeDebt(d.id),style:{background:"transparent",border:"none",color:c.tm,padding:0,display:"flex"},children:t(X,{size:14})})]}),
     ]}))}),
+    hidden.length>0&&t("button",{onClick:()=>save(debts,undefined,[]),"data-dp":"unhide",className:"act95 trt",style:{background:"none",border:"none",padding:"0 0 12px",fontSize:13,fontWeight:600,color:c.ac},children:`Show ${hidden.length} removed debt${hidden.length===1?"":"s"}`}),
     o("div",{style:{background:c.sfg,borderRadius:16,border:`1px solid ${c.brs}`,padding:14,marginBottom:14},children:[
       t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:8},children:"Add a debt manually"}),
       o("div",{className:"g g2",style:{gap:8,marginBottom:8},children:[

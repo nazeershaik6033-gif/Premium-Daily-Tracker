@@ -1,7 +1,8 @@
 // === LOAN TRACKER ===
 // data.loanTracker = [{id,kind,lender,purpose,desc,principal,rate,tenure,sanction,emiStart,emi,emiManual,
 //   direction:"borrowed"|"lent" (friends only),remindDays,loanNo,charges,payments:[{n,date,amount,auto,expenseId}],
-//   prepayments:[{id,date,amount,mode,expenseId}],odTxns:[{id,date,amount,kind:"draw"|"repay",note}],docs:[],closedAt,foreclosure}]
+//   prepayments:[{id,date,amount,mode,charge,expenseId}],odTxns:[{id,date,amount,kind:"draw"|"repay",note}],docs:[],closedAt,foreclosure,
+//   fee,feeGst,insurance,lockIn,forePct,partPct,partCap (true cost and lender rules, see below), quick (added with "Already paying")}]
 const LOAN_KINDS={
   home:{l:"Home Loan",e:"🏠",g:"Secured",s:"Housing loan from a bank"},
   vehicle:{l:"Vehicle Loan",e:"🚗",g:"Secured",s:"Car or bike loan"},
@@ -17,6 +18,8 @@ const lnR2=x=>Math.round((Number(x)||0)*100)/100;
 const lnEmi=(P,n,rate)=>{const r=(rate||0)/1200;if(!(n>0))return lnR2(P);if(!r)return lnR2(P/n);const f=Math.pow(1+r,n);return lnR2(P*r*f/(f-1))};
 // Floating rates: L.rate is the opening rate; L.rateChanges=[{id,date,rate,mode:"tenure"|"emi",note}] are resets
 // that apply from their date onward. mode: "tenure" keeps the EMI (loan ends sooner/later), "emi" keeps the end date.
+// Balance today of a loan from what you pay: n EMIs left at a yearly rate (rounded down to the paisa).
+const lnQuickPV=(emi,n,rate)=>{const r=(rate||0)/1200,pv=r?emi*(1-Math.pow(1+r,-n))/r:emi*n;return Math.floor(pv*100)/100};
 const lnRateList=L=>[...((L&&L.rateChanges)||[])].filter(x=>x&&x.date&&Number(x.rate)>=0).sort((a,b)=>a.date-b.date);
 const lnRateAt=(L,ts)=>{let r=(L&&L.rate)||0;const d=lnDay(ts||Date.now());for(const x of lnRateList(L)){if(lnDay(x.date)<=d)r=Number(x.rate);else break}return r};
 const lnCurRate=L=>lnRateAt(L,Date.now());
@@ -164,6 +167,66 @@ function loanRateWhatIf(L,rate,dateTs,mode){
   const lastB=base.unpaid[base.unpaid.length-1],lastN=s2.unpaid[s2.unpaid.length-1];
   return{flat:false,oldEmi:pick(base).emi,newEmi:pick(s2).emi,oldN:base.remainingN,newN:s2.remainingN,extra:lnR2(s2.interestLeft-base.interestLeft),closeOld:lastB?lastB.due:null,closeNew:lastN?lastN.due:null};
 }
+// --- True cost and lender rules ---
+// Optional per-loan fields: fee (processing fee, before GST), feeGst (false = fee already includes GST),
+// insurance, charges (other one-time costs), lockIn (months from sanction), forePct (foreclosure charge %),
+// partPct (part-payment charge %), partCap (part payments allowed per financial year, % of the loan amount).
+const LN_GST=0.18;
+const lnFeeTotal=L=>lnR2((Number(L.fee)||0)*(L.feeGst===false?1:1+LN_GST));
+const lnUpfront=L=>lnR2(lnFeeTotal(L)+(Number(L.insurance)||0)+(Number(L.charges)||0));
+const lnHasRules=L=>[L.fee,L.insurance,L.lockIn,L.forePct,L.partPct,L.partCap].some(x=>Number(x)>0);
+const lnLockEnd=L=>Number(L.lockIn)>0&&L.sanction?lnAddM(L.sanction,Number(L.lockIn)):null;
+const lnLocked=(L,ts)=>{const e=lnLockEnd(L);return !!e&&lnDay(ts||Date.now())<lnDay(e)};
+// Effective yearly rate of the original plan: the EMIs you agreed to against the money you really got
+// (loan amount minus fees, GST, insurance and charges). With no costs it equals the quoted rate.
+function lnEffRate(L){
+  if(!L||L.kind==="od"||L.kind==="flexi"||!(L.principal>0)||!L.emiStart)return null;
+  const rows=loanSchedule({...L,prepayments:[],rateChanges:[]}),net=L.principal-lnUpfront(L);
+  if(!rows.length||!(net>0))return null;
+  const pv=r=>rows.reduce((a,x,i)=>a+x.emi/Math.pow(1+r,i+1),0);
+  if(pv(0)<=net)return 0;
+  let lo=0,hi=0.5;
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(pv(m)>net)lo=m;else hi=m}
+  return Math.round((lo+hi)/2*1200*100)/100;
+}
+// Interest over the loan's life plus every one-time cost.
+function lnTrueCost(L){
+  const st=loanState(L),int=L.kind==="flexi"?st.fx.interestTotal:st.interestTotal;
+  return{interest:lnR2(int),fee:lnFeeTotal(L),insurance:Number(L.insurance)||0,other:Number(L.charges)||0,
+    total:lnR2(int+lnUpfront(L)),eff:lnEffRate(L),rate:lnCurRate(L)};
+}
+// Foreclosure quote: principal, broken-period interest since the last EMI date, charge and GST on it.
+function lnForeQuote(L,ts,pct){
+  const st=loanState(L),d=lnDay(ts||Date.now());
+  const last=[...st.rows].reverse().find(r=>lnDay(r.due)<=d),from=lnDay(last?last.due:(L.sanction||d));
+  const days=Math.max(0,Math.round((d-from)/864e5));
+  const interest=lnR2(st.outstanding*lnRateAt(L,d)/100*days/365);
+  const p=pct!=null?pct:(Number(L.forePct)||0),charge=lnR2(st.outstanding*p/100),gst=lnR2(charge*LN_GST);
+  return{outstanding:st.outstanding,interest,days,charge,gst,total:lnR2(st.outstanding+interest+charge+gst),locked:lnLocked(L,d),lockEnd:lnLockEnd(L)};
+}
+// Part payment against the lender's rules: lock-in, the yearly limit (Apr–Mar) and any charge.
+function lnPartCheck(L,amount,ts){
+  const d=new Date(lnDay(ts||Date.now())),fy0=new Date(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1,3,1).getTime(),fy1=lnAddM(fy0,12);
+  const used=lnR2((L.prepayments||[]).filter(p=>!p.foreclosure&&p.date>=fy0&&p.date<fy1).reduce((a,p)=>a+p.amount,0));
+  const cap=Number(L.partCap)>0?lnR2(L.principal*L.partCap/100):null,left=cap==null?null:Math.max(0,lnR2(cap-used));
+  return{locked:lnLocked(L,d.getTime()),lockEnd:lnLockEnd(L),cap,used,left,over:left!=null&&amount>left+0.005,
+    charge:lnR2((amount||0)*(Number(L.partPct)||0)/100*(1+LN_GST))};
+}
+// Every loan still owed, in the shape Debt plan, Net worth and the payoff advisor use.
+function lnDebts(data){
+  const out=[];
+  for(const L of data.loanTracker||[]){
+    if(L.direction==="lent")continue;let st;try{st=loanState(L)}catch(e){continue}
+    if(st.closed)continue;const K=LOAN_KINDS[L.kind]||{l:"Loan",e:"🏦"};
+    const bal=L.kind==="flexi"?lnR2(st.fx.P+st.fx.U):st.outstanding;if(!(bal>0.5))continue;
+    const plan=L.kind==="flexi"&&L.repayMode&&L.repayMode!=="int"?(Number(L.repayPrin)||0):0;
+    const min=st.next?st.next.emi:lnR2((st.monthlyInt||0)+plan);
+    out.push({id:"tl_"+L.id,loanId:L.id,e:K.e,name:(L.lender||K.l)+" · "+K.l.replace(" (OD)",""),balance:Math.round(bal),apr:lnCurRate(L),min:Math.max(1,Math.round(min)),source:"loanTracker"});
+  }
+  const las=data.las||{},lasLoan=Number(las.loan)||0,lr=Number(las.rate)||0;
+  if(lasLoan>0.5)out.push({id:"las",e:"🏛️",name:"Loan against securities",balance:Math.round(lasLoan),apr:lr,min:Math.max(1,Math.round(lasLoan*lr/1200)),source:"las"});
+  return out;
+}
 // EMI reminders: fire a notification when an installment is due within `remindDays` (or overdue), once a day.
 function checkLoanReminders(d){
   if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
@@ -225,30 +288,53 @@ function lnMakeExpense(data,L,amount,payWith,dateTs,note){
   return{id:uid(),type:"expense",amount,accountId:k==="acc"?id:null,cardId:k==="card"?id:null,payMode:k==="card"?"card":"account",category:"bills",subcategory:"EMI",merchant:L.lender||"Loan EMI",note,date:dateTs,hasTime:false,currency:data.currency,source:"loan_emi",loanId:L.id,createdAt:Date.now()};
 }
 
+// --- Fees and lender rules form (add wizard and edit sheet) ---
+const lnFeeForm=L=>({fee:L&&L.fee?String(L.fee):"",feeGst:!(L&&L.feeGst===false),insurance:L&&L.insurance?String(L.insurance):"",
+  lockIn:L&&L.lockIn?String(L.lockIn):"",forePct:L&&L.forePct?String(L.forePct):"",partPct:L&&L.partPct?String(L.partPct):"",partCap:L&&L.partCap?String(L.partCap):""});
+const lnFeePatch=f=>{const n=k=>Math.max(0,parseFloat(f[k])||0);
+  return{fee:n("fee"),feeGst:!!f.feeGst,insurance:n("insurance"),lockIn:Math.round(n("lockIn")),forePct:n("forePct"),partPct:n("partPct"),partCap:Math.min(100,n("partCap"))}};
+function LnFeeFields({f,up,cur,emiLoan,noLock}){
+  const inp=(k,ph,dec)=>t("input",{value:f[k],inputMode:dec?"decimal":"numeric","data-ln":"fee-"+k,placeholder:ph,
+    onChange:e=>up({[k]:e.target.value.replace(dec?/[^\d.]/g:/[^\d]/g,"")}),style:lnInp()});
+  const cell=(label,k,ph,dec)=>o("div",{className:"minw0",children:[lnLbl(label),inp(k,ph,dec)]});
+  return o("div",{"data-ln":"fees",children:[
+    o("div",{className:"g",style:{gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"0 10px"},children:[
+      cell("Processing fee ("+cur+")","fee","0",true),cell("Insurance ("+cur+")","insurance","0",true)]}),
+    lnToggle(f.feeGst,()=>up({feeGst:!f.feeGst}),"Add 18% GST to the fee","Turn off if the fee you entered already includes GST."),
+    emiLoan&&o("div",{className:"g",style:{gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"0 10px"},children:[
+      !noLock&&cell("Lock-in (months)","lockIn","0"),cell("Foreclosure charge %","forePct","0",true),
+      cell("Part-payment charge %","partPct","0",true),cell("Part-pay limit a year %","partCap","No limit",true)]}),
+    emiLoan&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.45},children:"Find these in your loan agreement or key fact statement. GST is added on top of foreclosure and part-payment charges."})
+  ]});
+}
 // --- Add-loan wizard (Overview → Terms → Schedule) ---
 function LnWizard({kind,data,onSave,onCancel}){
   const K=LOAN_KINDS[kind],isOD=kind==="od",isF=kind==="friends",isFx=kind==="flexi",noE=isOD||isFx;
   const[step,sStep]=useState(0);
-  const[f,sF]=useState({lender:"",purpose:"",desc:"",dir:"borrowed",amount:"",rate:"",tenure:"",sanction:lnYMD(Date.now()),start:lnYMD(lnAddM(Date.now(),1)),emi:"",used:"",markPaid:false,repayMode:"int",repayPrin:""});
+  const[f,sF]=useState({lender:"",purpose:"",desc:"",dir:"borrowed",amount:"",rate:"",tenure:"",sanction:lnYMD(Date.now()),start:lnYMD(lnAddM(Date.now(),1)),emi:"",used:"",markPaid:false,repayMode:"int",repayPrin:"",quick:false,qEmi:"",qLeft:"",fees:false,...lnFeeForm(null)});
   const[tried,sTried]=useState(false);
   const up=p=>sF(x=>({...x,...p}));
   const num=s=>parseFloat(String(s).replace(/,/g,""));
+  // "Already paying": EMI, EMIs left and rate are enough; the balance today is worked out from them.
+  const canQ=!noE&&!isF,Q=canQ&&f.quick,qPV=Q&&num(f.qEmi)>0&&num(f.qLeft)>=1?lnQuickPV(num(f.qEmi),num(f.qLeft),num(f.rate)||0):null;
   const e0=!f.lender.trim()?"Enter a name":null;
-  const e1=isFx?(!(num(f.amount)>0)?"Enter the loan amount":!(num(f.rate)>=0)?"Enter the interest rate (0 if interest-free)":null):isOD?(!(num(f.amount)>0)?"Enter the OD limit":!(num(f.used)>=0)||num(f.used)>num(f.amount)?"Amount used must be within the limit":!(num(f.rate)>=0)?"Enter the interest rate":null)
+  const eQ=!(num(f.qEmi)>0)?"Enter your monthly EMI":!(Number.isInteger(num(f.qLeft))&&num(f.qLeft)>=1&&num(f.qLeft)<=600)?"EMIs left must be 1–600":!(num(f.rate)>=0)?"Enter the interest rate (0 if interest-free)":!(qPV>0)?"Check the EMI and rate":null;
+  const e1=Q?eQ:isFx?(!(num(f.amount)>0)?"Enter the loan amount":!(num(f.rate)>=0)?"Enter the interest rate (0 if interest-free)":null):isOD?(!(num(f.amount)>0)?"Enter the OD limit":!(num(f.used)>=0)||num(f.used)>num(f.amount)?"Amount used must be within the limit":!(num(f.rate)>=0)?"Enter the interest rate":null)
     :(!(num(f.amount)>0)?"Enter the loan amount":!(num(f.rate)>=0)?"Enter the interest rate (0 if interest-free)":!(Number.isInteger(num(f.tenure))&&num(f.tenure)>=1&&num(f.tenure)<=600)?"Tenure must be 1–600 months":null);
   const sTs=lnFromYMD(f.sanction),eTs=lnFromYMD(f.start);
-  const e2=!sTs?"Pick the sanction date":(!noE&&!eTs)?"Pick the EMI start date":(!noE&&eTs<=sTs)?"EMI start date must be after sanction date":(f.emi!==""&&!(num(f.emi)>0))?"Enter a valid EMI amount":(!noE&&f.emi!==""&&num(f.emi)<=num(f.amount)*(num(f.rate)||0)/1200+0.005)?"EMI must be more than the first month's interest ("+fm(num(f.amount)*(num(f.rate)||0)/1200,data.currency)+")":null;
+  const e2=Q?(!eTs?"Pick the next EMI date":null):!sTs?"Pick the sanction date":(!noE&&!eTs)?"Pick the EMI start date":(!noE&&eTs<=sTs)?"EMI start date must be after sanction date":(f.emi!==""&&!(num(f.emi)>0))?"Enter a valid EMI amount":(!noE&&f.emi!==""&&num(f.emi)<=num(f.amount)*(num(f.rate)||0)/1200+0.005)?"EMI must be more than the first month's interest ("+fm(num(f.amount)*(num(f.rate)||0)/1200,data.currency)+")":null;
   const errs=[e0,e1,e2];
   const fxPast=isFx&&sTs&&num(f.amount)>0?loanFlexi({principal:num(f.amount),rate:num(f.rate)||0,sanction:sTs,fxTxns:[]}).cycles.filter(cy=>!cy.pending&&cy.interest>0.005):[];
   const autoEmi=!noE&&num(f.amount)>0&&num(f.tenure)>=1?lnEmi(num(f.amount),num(f.tenure),num(f.rate)||0):null;
   const next=()=>{sTried(true);if(errs[step])return;sTried(false);sStep(step+1)};
   const create=()=>{
     sTried(true);if(errs[2]||errs[1]||errs[0])return;
-    const base={id:"ln_"+uid(),kind,lender:f.lender.trim(),purpose:f.purpose.trim(),desc:f.desc.trim(),direction:isF?f.dir:"borrowed",sanction:sTs,loanNo:"#"+new Date().getFullYear()+String(Math.floor(Math.random()*1e8)).padStart(8,"0"),charges:0,remindDays:2,payments:[],prepayments:[],odTxns:[],docs:[],createdAt:Date.now()};
+    const base={id:"ln_"+uid(),kind,lender:f.lender.trim(),purpose:f.purpose.trim(),desc:f.desc.trim(),direction:isF?f.dir:"borrowed",sanction:sTs,...(isF?{}:lnFeePatch(f)),loanNo:"#"+new Date().getFullYear()+String(Math.floor(Math.random()*1e8)).padStart(8,"0"),charges:0,remindDays:2,payments:[],prepayments:[],odTxns:[],docs:[],createdAt:Date.now()};
     let L;
     if(isOD)L={...base,principal:num(f.used)||0,limit:num(f.amount),rate:num(f.rate)||0,tenure:0,emiStart:null,emi:0,emiManual:false};
     else if(isFx){L={...base,principal:num(f.amount),rate:num(f.rate)||0,tenure:0,emiStart:null,emi:0,emiManual:false,fxTxns:[],repayMode:f.repayMode,repayPrin:f.repayMode==="int"?0:(num(f.repayPrin)||0)};
       if(f.markPaid)L.fxTxns=loanFlexi(L).cycles.filter(cy=>!cy.pending&&cy.interest>0.005).map(cy=>({id:"fx_"+uid(),date:cy.to,amount:cy.interest,kind:"repay",note:"Interest · marked paid when the loan was added"}))}
+    else if(Q){L={...base,quick:true,sanction:lnAddM(eTs,-1),principal:qPV,rate:num(f.rate)||0,tenure:num(f.qLeft),emiStart:eTs,emi:num(f.qEmi),emiManual:true};L.payments=loanAutoPay(L)}
     else{L={...base,principal:num(f.amount),rate:num(f.rate)||0,tenure:num(f.tenure),emiStart:eTs,emi:f.emi!==""?num(f.emi):0,emiManual:f.emi!==""};L.payments=loanAutoPay(L)}
     onSave(L);
   };
@@ -268,22 +354,32 @@ function LnWizard({kind,data,onSave,onCancel}){
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Cancel",onCancel),lnBtn("Next",next,true)]})
     ]}),
     step===1&&o(Fragment,{children:[
-      fld(isOD?"OD limit":"Loan amount","amount","0",{prefix:cur,num:true,inputMode:"decimal"}),
+      canQ&&o("div",{className:"f",role:"tablist",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,marginBottom:14},
+        children:[[false,"New loan"],[true,"Already paying"]].map(([k,l])=>t("button",{key:l,role:"tab","aria-selected":f.quick===k,"data-ln":k?"quick":"full",
+        onClick:()=>{up({quick:k});sTried(false)},className:"act95 tr",style:{flex:1,padding:"10px 0",borderRadius:9,border:"none",fontSize:13,fontWeight:f.quick===k?600:400,background:f.quick===k?c.sf3:"transparent",color:f.quick===k?c.tx:c.td},children:l}))}),
+      Q&&t("div",{style:{fontSize:13,color:c.td,marginBottom:12,lineHeight:1.45},children:"Don't have the loan papers? Enter what you pay now and the app works out the balance and schedule."}),
+      Q&&fld("Monthly EMI","qEmi","0",{prefix:cur,num:true,inputMode:"decimal"}),
+      Q&&fld("EMIs left (including the next one)","qLeft","e.g., 34",{num:true,inputMode:"numeric"}),
+      !Q&&fld(isOD?"OD limit":"Loan amount","amount","0",{prefix:cur,num:true,inputMode:"decimal"}),
       isOD&&fld("Amount used so far","used","0",{prefix:cur,num:true,inputMode:"decimal"}),
       fld("Rate of interest % (yearly)","rate",isF?"0 if interest-free":"e.g., 10",{num:true,inputMode:"decimal"}),
       isFx&&t("div",{style:{fontSize:12,color:c.td,marginBottom:10,lineHeight:1.5},children:"No fixed EMI. Simple interest is charged every month on what you still owe, and each repayment clears interest first, then principal. You can repay or draw more any time."}),
       isFx&&t(LnStyleFields,{mode:f.repayMode,plan:f.repayPrin,onMode:v=>up({repayMode:v}),onPlan:v=>up({repayPrin:v}),cur}),
-      !noE&&fld("Loan tenure (months)","tenure","e.g., 12",{num:true,inputMode:"numeric"}),
-      autoEmi!=null&&t("div",{style:{fontSize:12,color:c.td,marginBottom:10},children:`Estimated EMI ≈ ${fm(autoEmi,cur)} · total ${fm(autoEmi*num(f.tenure),cur)}`}),
+      !noE&&!Q&&fld("Loan tenure (months)","tenure","e.g., 12",{num:true,inputMode:"numeric"}),
+      qPV>0&&t("div",{"data-ln":"qbal",style:{fontSize:13,color:c.td,marginBottom:10},children:`Balance today ≈ ${fm(qPV,cur)} · interest left ${fm(lnR2(num(f.qEmi)*num(f.qLeft)-qPV),cur)}`}),
+      !Q&&autoEmi!=null&&t("div",{style:{fontSize:12,color:c.td,marginBottom:10},children:`Estimated EMI ≈ ${fm(autoEmi,cur)} · total ${fm(autoEmi*num(f.tenure),cur)}`}),
       err,
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Back",()=>sStep(0)),lnBtn("Next",next,true)]})
     ]}),
     step===2&&o(Fragment,{children:[
-      fld(isOD?"Start date":isFx?"Disbursal date":"Sanction date","sanction","",{type:"date"}),
-      !noE&&fld("EMI start date","start","",{type:"date"}),
-      !noE&&fld("Monthly EMI amount (optional)","emi",autoEmi!=null?"Auto: "+fm(autoEmi,cur):"Auto-calculated",{prefix:cur,num:true,inputMode:"decimal",hint:"Leave blank to calculate it from amount, rate and tenure."}),
+      !Q&&fld(isOD?"Start date":isFx?"Disbursal date":"Sanction date","sanction","",{type:"date"}),
+      !noE&&fld(Q?"Next EMI date":"EMI start date","start","",{type:"date"}),
+      !noE&&!Q&&fld("Monthly EMI amount (optional)","emi",autoEmi!=null?"Auto: "+fm(autoEmi,cur):"Auto-calculated",{prefix:cur,num:true,inputMode:"decimal",hint:"Leave blank to calculate it from amount, rate and tenure."}),
       isFx&&fxPast.length>0&&lnToggle(f.markPaid,()=>up({markPaid:!f.markPaid}),`Mark ${fxPast.length} month${fxPast.length===1?"":"s"} of interest as already paid`,`${fm(fxPast.reduce((a,cy)=>a+cy.interest,0),cur)} was charged since the start date. Leave off to record payments yourself in Payment History.`),
-      !noE&&o("div",{style:{background:c.sk+"18",border:`1px solid ${c.sk}40`,borderRadius:10,padding:"9px 12px",fontSize:12,color:c.td,marginBottom:12},children:"ℹ️ EMIs till date will be marked as paid automatically."}),
+      !noE&&!Q&&o("div",{style:{background:c.sk+"18",border:`1px solid ${c.sk}40`,borderRadius:10,padding:"9px 12px",fontSize:12,color:c.td,marginBottom:12},children:"ℹ️ EMIs till date will be marked as paid automatically."}),
+      !isF&&lnToggle(f.fees,()=>up({fees:!f.fees}),"Add fees and lender rules","Optional · processing fee, insurance, lock-in and charges show the loan's true cost."),
+      !isF&&f.fees&&t(LnFeeFields,{f,up,cur,emiLoan:!noE,noLock:Q}),
+      t("div",{style:{height:16}}),
       err,
       o("div",{className:"f",style:{gap:10},children:[lnBtn("Back",()=>sStep(1)),lnBtn("Create Loan",create,true)]})
     ]})
@@ -319,15 +415,19 @@ function LnPrepaySheet({L,data,onClose,onSave}){
   const st=loanState(L),cur=data.currency;
   const[amt,sAmt]=useState("");const[mode,sMode]=useState("tenure");const[date,sDate]=useState(lnYMD(Date.now()));
   const[log,sLog]=useState(L.direction!=="lent");const[pw,sPw]=useState(((data.accounts||[])[0]?"acc:"+data.accounts[0].id:""));const[fund,sFund]=useState(null);
-  const a=parseFloat(amt)||0,w=a>0?loanWhatIf(L,a,mode):null,over=a>st.outstanding+0.005;
+  const a=parseFloat(amt)||0,w=a>0?loanWhatIf(L,a,mode):null,over=a>st.outstanding+0.005,pc=lnPartCheck(L,a,lnFromYMD(date)||Date.now());
+  const warn=(k,x,red)=>t("div",{"data-ln":k,style:{fontSize:12,color:red?c.ro:c.tm,marginTop:6,lineHeight:1.45},children:x});
   const chip=(k,l)=>t("button",{key:k,onClick:()=>sMode(k),className:"act95 trt",style:{flex:1,padding:"10px 6px",borderRadius:10,fontSize:12.5,background:mode===k?c.ac+"26":c.sf2,border:`1px solid ${mode===k?c.ac:c.brs}`,color:mode===k?c.tx:c.td},children:l});
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle("Part payment",`Principal outstanding ${fm(st.outstanding,cur)}. See how much interest you save before you commit.`),
     lnLbl("Amount"),t("input",{value:amt,inputMode:"decimal",placeholder:"0",autoFocus:true,onChange:e=>sAmt(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
     over&&t("div",{style:{fontSize:12,color:c.ro,marginTop:6},children:"That's more than the outstanding principal — use Foreclosure to close the loan."}),
+    pc.locked&&warn("lockwarn",`Lock-in until ${lnFmtD(pc.lockEnd)}. Your lender may not accept part payments before then.`,true),
+    pc.cap!=null&&warn("capwarn",pc.over?`Over this year's limit: ${fm(pc.left,cur)} of ${fm(pc.cap,cur)} left until 31 Mar.`:`${fm(pc.left,cur)} of your ${fm(pc.cap,cur)} yearly part-payment limit left.`,pc.over),
     lnLbl("After the payment"),o("div",{className:"f",style:{gap:8},children:[chip("tenure","Reduce tenure"),chip("emi","Reduce EMI")]}),
     w&&!over&&lnCard([
-      o("div",{key:"s",className:"f ia jb",children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Interest saved"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.mt,fontWeight:600},children:fm(w.saved,cur)})]}),
+      o("div",{key:"s",className:"f ia jb",children:[t("span",{style:{fontSize:12.5,color:c.td},children:pc.charge>0?"Interest saved after charge":"Interest saved"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.mt,fontWeight:600},children:fm(lnR2(w.saved-pc.charge),cur)})]}),
+      pc.charge>0&&o("div",{key:"pc",className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Part-payment charge incl. GST"}),t("span",{style:{fontSize:12.5,color:c.tx},children:fm(pc.charge,cur)})]}),
       o("div",{key:"t",className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Remaining EMIs"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${w.oldN} → ${w.newN}`})]}),
       o("div",{key:"e",className:"f ia jb",style:{marginTop:4},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Monthly EMI"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${fm(w.oldEmi,cur)} → ${fm(w.newEmi,cur)}`})]}),
       w.closeNew&&o("div",{key:"c",className:"f ia jb",style:{marginTop:4},children:[t("span",{style:{fontSize:12,color:c.tm},children:"Debt-free by"}),t("span",{style:{fontSize:12.5,color:c.tx},children:`${lnFmtD(w.closeOld)} → ${lnFmtD(w.closeNew)}`})]})
@@ -336,7 +436,7 @@ function LnPrepaySheet({L,data,onClose,onSave}){
     L.direction!=="lent"&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense"),
     L.direction!=="lent"&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
     L.direction!=="lent"&&t(FfFundedBy,{data,destId:L.id,total:a,value:fund,onChange:sFund}),
-    o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Record",()=>{if(a>0&&!over&&lnFromYMD(date))onSave({id:"pp_"+uid(),date:lnFromYMD(date),amount:a,mode},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,a):null)},a>0&&!over,{opacity:a>0&&!over?1:.5})]})
+    o("div",{className:"f",style:{gap:10,marginTop:18},children:[lnBtn("Cancel",onClose),lnBtn("Record",()=>{if(a>0&&!over&&lnFromYMD(date))onSave({id:"pp_"+uid(),date:lnFromYMD(date),amount:a,mode,...(pc.charge>0?{charge:pc.charge}:{})},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,a):null)},a>0&&!over,{opacity:a>0&&!over?1:.5})]})
   ]})});
 }
 // Floating-rate reset: the new rate applies from the chosen date to the end of the loan (or the next reset).
@@ -371,24 +471,30 @@ function LnRateSheet({L,data,onClose,onSave}){
 }
 function LnForeSheet({L,data,onClose,onSave}){
   const st=loanState(L),cur=data.currency;
-  const[pct,sPct]=useState("0");const[date,sDate]=useState(lnYMD(Date.now()));
+  const[pct,sPct]=useState(String(L.forePct||0));const[date,sDate]=useState(lnYMD(Date.now()));
   const[log,sLog]=useState(L.direction!=="lent");const[pw,sPw]=useState(((data.accounts||[])[0]?"acc:"+data.accounts[0].id:""));const[fund,sFund]=useState(null);
-  const charge=lnR2(st.outstanding*(parseFloat(pct)||0)/100),total=lnR2(st.outstanding+charge);
+  const q=lnForeQuote(L,lnFromYMD(date)||Date.now(),parseFloat(pct)||0),total=q.total;
+  const line=(k,l,v,col,top)=>o("div",{key:k,className:"f ia jb",style:{marginTop:top?8:6,...(top?{paddingTop:8,borderTop:`1px solid ${c.brs}`}:{})},children:[
+    t("span",{style:{fontSize:top?13:12.5,color:top?c.tx:c.td,fontWeight:top?600:400},children:l}),t("span",{style:{fontFamily:'var(--nf)',fontSize:top?17:13.5,color:col||c.tx,fontWeight:top?600:400},children:v})]});
   return t(Sht,{onClose,children:o(Fragment,{children:[
-    lnSheetTitle("Foreclose loan","Pay off the whole principal outstanding today and close the loan."),
+    lnSheetTitle("Foreclose loan","Pay off everything you owe on a date and close the loan."),
+    q.locked&&t("div",{"data-ln":"lockwarn",style:{background:c.ro+"18",border:`1px solid ${c.ro}55`,borderRadius:12,padding:"9px 12px",fontSize:13,color:c.ro,marginBottom:12,lineHeight:1.45},children:`Lock-in until ${lnFmtD(q.lockEnd)}. Your lender may refuse to close the loan before then.`}),
     lnCard([
-      o("div",{key:"a",className:"f ia jb",children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Principal outstanding"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:c.tx},children:fm(st.outstanding,cur)})]}),
-      o("div",{key:"b",className:"f ia jb",style:{marginTop:6},children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Foreclosure charge"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:13.5,color:c.tx},children:fm(charge,cur)})]}),
-      o("div",{key:"c",className:"f ia jb",style:{marginTop:8,paddingTop:8,borderTop:`1px solid ${c.brs}`},children:[t("span",{style:{fontSize:13,color:c.tx,fontWeight:600},children:"Pay to close"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:17,color:c.tx,fontWeight:600},children:fm(total,cur)})]}),
-      o("div",{key:"d",className:"f ia jb",style:{marginTop:8},children:[t("span",{style:{fontSize:12.5,color:c.td},children:"Future interest you avoid"}),t("span",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.mt,fontWeight:600},children:fm(Math.max(0,st.interestLeft-charge),cur)})]})
-    ],{background:c.sf2,marginBottom:0}),
+      line("a","Principal outstanding",fm(q.outstanding,cur)),
+      line("i",`Interest since last EMI (${q.days} day${q.days===1?"":"s"})`,fm(q.interest,cur)),
+      line("b","Foreclosure charge",fm(q.charge,cur)),
+      q.gst>0&&line("g","GST on the charge (18%)",fm(q.gst,cur)),
+      line("c","Pay to close",fm(total,cur),null,true),
+      line("d","Future interest you avoid",fm(Math.max(0,lnR2(st.interestLeft-q.interest-q.charge-q.gst)),cur),c.mt)
+    ].filter(Boolean),{background:c.sf2,marginBottom:0}),
     lnLbl("Foreclosure charge % (if any)"),t("input",{value:pct,inputMode:"decimal",onChange:e=>sPct(e.target.value.replace(/[^\d.]/g,"")),style:lnInp()}),
     lnLbl("Date"),t("input",{type:"date",value:date,onChange:e=>sDate(e.target.value),style:lnInp()}),
     L.direction!=="lent"&&lnToggle(log,()=>sLog(v=>!v),"Also log as an expense"),
     L.direction!=="lent"&&log&&o("div",{children:[lnLbl("Paid from"),t(LnPayWith,{data,value:pw,onChange:sPw})]}),
-    t("div",{style:{fontSize:12,color:c.tm,marginTop:10,lineHeight:1.45},children:"Interest accrued since the last EMI isn't included — confirm the final figure with your lender."}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:10,lineHeight:1.45},children:"Interest since the last EMI is an estimate at today's rate. Confirm the final figure with your lender."}),
     L.direction!=="lent"&&t(FfFundedBy,{data,destId:L.id,total,value:fund,onChange:sFund}),
-    o("div",{className:"f",style:{gap:10,marginTop:16},children:[lnBtn("Cancel",onClose),lnBtn("Close loan",()=>{if(lnFromYMD(date))onSave({date:lnFromYMD(date),outstanding:st.outstanding,charge,total},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,total):null)},true)]})
+    o("div",{className:"f",style:{gap:10,marginTop:16},children:[lnBtn("Cancel",onClose),lnBtn("Close loan",()=>{
+      if(lnFromYMD(date))onSave({date:lnFromYMD(date),outstanding:q.outstanding,interest:q.interest,charge:lnR2(q.charge+q.gst),total},log&&L.direction!=="lent"?pw:null,L.direction!=="lent"?ffFundOut(fund,total):null)},true)]})
   ]})});
 }
 function LnRemindSheet({L,onClose,onSave}){
@@ -401,7 +507,7 @@ function LnRemindSheet({L,onClose,onSave}){
   ]})});
 }
 function LnEditSheet({L,data,onClose,onSave}){
-  const[f,sF]=useState({lender:L.lender||"",purpose:L.purpose||"",desc:L.desc||"",charges:String(L.charges||""),emi:L.emiManual?String(L.emi):"",amount:String(L.kind==="od"?(L.limit||""):(L.principal||"")),rate:String(L.rate||0),tenure:String(L.tenure||""),sanction:lnYMD(L.sanction||Date.now()),start:L.emiStart?lnYMD(L.emiStart):"",repayMode:L.repayMode||"int",repayPrin:String(L.repayPrin||"")});
+  const[f,sF]=useState({lender:L.lender||"",purpose:L.purpose||"",desc:L.desc||"",charges:String(L.charges||""),emi:L.emiManual?String(L.emi):"",amount:String(L.kind==="od"?(L.limit||""):(L.principal||"")),rate:String(L.rate||0),tenure:String(L.tenure||""),sanction:lnYMD(L.sanction||Date.now()),start:L.emiStart?lnYMD(L.emiStart):"",repayMode:L.repayMode||"int",repayPrin:String(L.repayPrin||""),...lnFeeForm(L)});
   const up=p=>sF(x=>({...x,...p}));const isOD=L.kind==="od",noE=isOD||L.kind==="flexi";
   const field=(lab,k,opts={})=>o("div",{children:[lnLbl(lab),t("input",{value:f[k],type:opts.type||"text",inputMode:opts.num?"decimal":undefined,onChange:e=>up({[k]:opts.num?e.target.value.replace(/[^\d.]/g,""):e.target.value}),placeholder:opts.ph,style:lnInp()})]});
   return t(Sht,{onClose,children:o(Fragment,{children:[
@@ -410,7 +516,8 @@ function LnEditSheet({L,data,onClose,onSave}){
     !noE&&field("Tenure (months)","tenure",{num:true,ph:"e.g., 12"}),
     field(isOD?"Start date":"Sanction date","sanction",{type:"date"}),
     !noE&&field("First EMI date","start",{type:"date"}),
-    field("Hidden / extra charges ("+data.currency+")","charges",{num:true,ph:"0"}),
+    field("Other one-time charges ("+data.currency+")","charges",{num:true,ph:"0"}),
+    L.kind!=="friends"&&t(LnFeeFields,{f,up,cur:data.currency,emiLoan:!noE,noLock:!!L.quick}),
     L.kind==="flexi"&&t(LnStyleFields,{mode:f.repayMode,plan:f.repayPrin,onMode:v=>up({repayMode:v}),onPlan:v=>up({repayPrin:v}),cur:data.currency}),
     !noE&&field("Monthly EMI override (blank = auto)","emi",{num:true,ph:"Auto-calculated"}),
     !noE&&t("div",{style:{fontSize:12,color:c.tm,marginTop:6,lineHeight:1.4},children:"Changing the EMI re-computes the remaining schedule; installments already marked paid keep their recorded amounts."}),
@@ -421,7 +528,7 @@ function LnEditSheet({L,data,onClose,onSave}){
       if(!sTs){alert("Pick a valid date.");return}
       if(!noE){if(!(Number.isInteger(ten)&&ten>=1&&ten<=600)){alert("Tenure must be 1–600 months.");return}if(!eTs||eTs<=sTs){alert("First EMI date must be after the sanction date.");return}}
       if(!noE&&f.emi!==""&&parseFloat(f.emi)<=amt*rate/1200+0.005){alert("EMI must be more than the monthly interest on the loan amount.");return}
-      onSave({lender:f.lender.trim(),purpose:f.purpose.trim(),desc:f.desc.trim(),charges:parseFloat(f.charges)||0,rate,sanction:sTs,...(L.kind==="flexi"?{repayMode:f.repayMode,repayPrin:f.repayMode==="int"?0:(parseFloat(f.repayPrin)||0)}:{}),...(isOD?{limit:amt}:noE?{principal:amt}:{principal:amt,tenure:ten,emiStart:eTs}),...(noE?{}:(f.emi!==""&&parseFloat(f.emi)>0?{emi:parseFloat(f.emi),emiManual:true}:{emi:0,emiManual:false}))})},!!f.lender.trim())]})
+      onSave({lender:f.lender.trim(),purpose:f.purpose.trim(),desc:f.desc.trim(),charges:parseFloat(f.charges)||0,...(L.kind==="friends"?{}:lnFeePatch(f)),rate,sanction:sTs,...(L.kind==="flexi"?{repayMode:f.repayMode,repayPrin:f.repayMode==="int"?0:(parseFloat(f.repayPrin)||0)}:{}),...(isOD?{limit:amt}:noE?{principal:amt}:{principal:amt,tenure:ten,emiStart:eTs}),...(noE?{}:(f.emi!==""&&parseFloat(f.emi)>0?{emi:parseFloat(f.emi),emiManual:true}:{emi:0,emiManual:false}))})},!!f.lender.trim())]})
   ]})});
 }
 // Amount + how it splits between interest and principal. Typing the amount fills interest first; typing a part
