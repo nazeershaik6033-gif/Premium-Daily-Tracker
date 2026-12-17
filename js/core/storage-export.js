@@ -77,6 +77,7 @@ function buildBackupObj(dd) {
     merchantRules: dd.merchantRules || {},
     debtPlan: dd.debtPlan || null,
     homeShortcuts: dd.homeShortcuts || null,
+    homeGroups: dd.homeGroups || null,
     las: dd.las || null,
     varExpensePlans: dd.varExpensePlans || {},
     varIncomePlans: dd.varIncomePlans || {},

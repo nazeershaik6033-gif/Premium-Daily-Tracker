@@ -96,7 +96,7 @@ function App(){
   const cu=usrs.find(u=>u.id===auid)||usrs[0];
   setUsers(usrs);setActiveUser(cu);
   const dk="etp-data-"+cu.id;
-  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,homeShortcuts:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[],summary:{}};
+  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,homeShortcuts:null,homeGroups:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[],summary:{}};
   try{const g=await window.storage.get(dk);if(g){const p=JSON.parse(g.value);i = {
     ...i,
     expenses: p.expenses || [],
@@ -144,6 +144,7 @@ function App(){
     merchantRules: p.merchantRules || {},
     debtPlan: p.debtPlan || null,
     homeShortcuts: p.homeShortcuts || null,
+    homeGroups: p.homeGroups || null,
     las: p.las || null,
     varExpensePlans: p.varExpensePlans || {},
     varIncomePlans: p.varIncomePlans || {},
@@ -256,6 +257,7 @@ function App(){
     merchantRules: x.merchantRules || {},
     debtPlan: x.debtPlan || null,
     homeShortcuts: x.homeShortcuts || null,
+    homeGroups: x.homeGroups || null,
     las: x.las || null,
     threads: x.threads || [],
     threadGroups: x.threadGroups || [],

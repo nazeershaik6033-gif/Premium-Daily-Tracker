@@ -170,7 +170,12 @@ const HOME_SC={
   g_save:{l:"Saving",col:()=>c.mt,g:"Categories",fan:["goals","savings","netWorth","wealth","invest","goalInvest"]},
   g_spend:{l:"Spending",col:()=>c.lv,g:"Categories",fan:["subs","budget","catBud","bills","groceries","subAudit","tips"]}
 };
-const HOME_SC_GRP=["Basics","Categories","Money back","Debt","Saving","Spending"];
+// Your names and tool lists for the category circles (data.homeGroups), over the defaults above.
+// A tool sits in one category at most; moving it saves all four lists together (homeGrpSave).
+const homeGrp=(d,k)=>{const u=d&&d.homeGroups&&d.homeGroups[k],D=HOME_SC[k];
+  const fan=(u&&Array.isArray(u.fan)?u.fan:D.fan).filter(f=>HOME_SC[f]&&!HOME_SC[f].fan);return{...D,l:(u&&u.l&&u.l.trim())||D.l,fan}};
+const homeGrpAll=d=>Object.fromEntries(HOME_GRPS.map(g=>{const G=homeGrp(d,g);return[g,{l:G.l,fan:G.fan}]}));
+const homeScOf=(d,k)=>HOME_SC[k]&&HOME_SC[k].fan?homeGrp(d,k):HOME_SC[k];
 // Saved rows from before categories existed get the category circles added at the end.
 const homeScKeys=d=>{const s=Array.isArray(d.homeShortcuts)&&d.homeShortcuts.length?d.homeShortcuts:null;if(!s)return HOME_SC_DEF;
   return (s.some(k=>k.startsWith("g_"))?s:[...s,...HOME_GRPS]).filter(k=>HOME_SC[k])};
@@ -200,14 +205,14 @@ function homeScSubs(data,upiDot,cDue){
   const rec=(data.recurring||[]).filter(r=>!r.stopped);out.subs={s:rec.length?`${rec.length} active`:"Recurring"};
   const iv=(data.investments||[]).length;out.invest={s:iv?`${iv} holding${iv===1?"":"s"}`:"Add one"};
   // A category circle turns red when any tool in it needs you.
-  for(const g of HOME_GRPS){const f=HOME_SC[g].fan,bad=f.filter(k=>out[k]&&out[k].warn).length;
-    out[g]=bad?{s:`${bad} need${bad===1?"s":""} you`,warn:true}:{s:`${f.length} tools`}}
+  for(const g of HOME_GRPS){const f=homeGrp(data,g).fan,bad=f.filter(k=>out[k]&&out[k].warn).length;
+    out[g]=!f.length?{s:"Tap to fill"}:bad?{s:`${bad} need${bad===1?"s":""} you`,warn:true}:{s:`${f.length} tool${f.length===1?"":"s"}`}}
   return out;
 }
 function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
-  const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null);
+  const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null);
   const keys=homeScKeys(data);
-  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.recurring,data.investments,upiDot,cDue]);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
   // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
   React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
@@ -216,10 +221,10 @@ function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
     const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
-  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():HOME_SC[k].fan?sFan(k):onView(HOME_SC[k].view);
+  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
   // A category circle shows its first four tools as a tiny 2×2 preview.
   const mini=k=>()=>o("span",{"aria-hidden":"true",style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:3,lineHeight:1},
-    children:HOME_SC[k].fan.slice(0,4).map(f=>t("span",{key:f,className:"f ia jc",style:{width:15,height:15,color:HOME_SC[f].col()},children:homeScIcon(HOME_SC[f],12)}))});
+    children:homeGrp(data,k).fan.slice(0,4).map(f=>t("span",{key:f,className:"f ia jc",style:{width:15,height:15,color:HOME_SC[f].col()},children:homeScIcon(HOME_SC[f],12)}))});
   const item=(k,l,I,col,s,warn,onClick,dot,grp)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
     style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
     o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:grp?col+"1f":c.sfg,boxShadow:grp?`inset 0 0 0 2px ${col}55`:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
@@ -228,38 +233,76 @@ function HomeShortcuts({data,persist,onView,upiDot,onUpi,onScan,cDue}){
     t("span",{className:"tru","data-sub":k,style:{fontSize:12,color:warn?c.ro:c.tm,marginTop:-4,maxWidth:"100%"},children:s})]});
   return o(Fragment,{children:[
     o("div",{ref,className:"hsc",role:"list","data-home":"shortcuts",style:{margin:`0 -${GUT}px`,padding:`0 ${GUT}px 2px`,scrollPaddingInline:GUT},children:[
-      ...keys.map(k=>{const S=HOME_SC[k],sb=subs[k]||{s:""};return item(k,S.l,S.fan?mini(k):S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan)}),
+      ...keys.map(k=>{const S=homeScOf(data,k),sb=subs[k]||{s:""};return item(k,S.l,S.fan?mini(k):S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan)}),
       item("edit","Edit",Pencil,c.tm,"Shortcuts",false,()=>sEdit(true))]}),
-    edit&&t(HomeScSheet,{keys,persist,onClose:()=>sEdit(false)}),
-    fan&&t(HomeFan,{k:fan,subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
+    edit&&t(HomeScSheet,{data,keys,persist,onClose:()=>sEdit(false)}),
+    gEd&&t(HomeGrpSheet,{data,k:gEd,persist,onClose:()=>sGEd(null)}),
+    fan&&t(HomeFan,{k:fan,G:homeGrp(data,fan),subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
 }
 // Pick which circles show and their order. Saved with your data straight away.
-function HomeScSheet({keys,persist,onClose}){
+function HomeScSheet({data,keys,persist,onClose}){
+  const[gEd,sGEd]=useState(null);
   // With no category circle left, "g_off" is saved so they are not added back (see homeScKeys).
   const save=k=>persist({homeShortcuts:k&&!k.some(x=>x.startsWith("g_"))?[...k,"g_off"]:k}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
   const move=(i,d)=>{const k=[...keys],j=i+d;if(j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];save(k)};
   const sym={"Move up":"↑","Move down":"↓",Remove:"−",Add:"+"};
   const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
     style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:dis?c.tm:c.tx,opacity:dis?.4:1,fontSize:15,fontWeight:700},children:sym[lab]});
-  const row=(k,i,on)=>{const S=HOME_SC[k];return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
+  const row=(k,i,on)=>{const S=homeScOf(data,k);return o("div",{key:k,"data-scrow":k,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
     t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:S.fan?t("span",{style:{fontSize:12,fontWeight:700},children:S.fan.length}):homeScIcon(S,17)}),
     o("span",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),
-      S.fan&&t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:S.fan.map(f=>HOME_SC[f].l).join(" · ")})]}),
+      S.fan&&t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:S.fan.map(f=>HOME_SC[f].l).join(" · ")||"Empty"})]}),
+    S.fan&&t("button",{onClick:()=>sGEd(k),"aria-label":"Edit category",className:"act90 trt",
+      style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:c.ac,flexShrink:0},children:t("span",{className:"f ia jc",children:t(Pencil,{size:15})})}),
     on&&btn("Move up",()=>move(i,-1),i===0),on&&btn("Move down",()=>move(i,1),i===keys.length-1),
     on?btn("Remove",()=>save(keys.filter(x=>x!==k)),keys.length<=1):btn("Add",()=>save([...keys,k]))]})};
   return t(Sht,{onClose,children:o("div",{"data-home":"scsheet",children:[
     t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Home shortcuts"}),
     t("div",{style:{fontSize:13,color:c.td,margin:"4px 0 12px"},children:"Choose the circles under the hero and their order. Category circles open their tools in a fan."}),
     t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"On Home"}),...keys.map((k,i)=>row(k,i,true)),
-    ...HOME_SC_GRP.flatMap(g=>{const ks=off.filter(k=>HOME_SC[k].g===g);return ks.length?[t("div",{key:"h"+g,style:{fontSize:12,color:c.tm,marginTop:16},children:g}),...ks.map((k,i)=>row(k,i,false))]:[]}),
+    ...homeScSecs(data).flatMap(([g,inG])=>{const ks=off.filter(inG);return ks.length?[t("div",{key:"h"+g,style:{fontSize:12,color:c.tm,marginTop:16},children:g}),...ks.map((k,i)=>row(k,i,false))]:[]}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[
       t("button",{onClick:()=>save(null),className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset"}),
+      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]}),
+    gEd&&t(HomeGrpSheet,{data,k:gEd,persist,onClose:()=>sGEd(null)})]})});
+}
+// Edit sheet sections: Basics, the category circles, each category's tools (under your names), the rest.
+function homeScSecs(d){const G=homeGrpAll(d),inAny=k=>HOME_GRPS.some(g=>G[g].fan.includes(k));
+  return [["Basics",k=>HOME_SC[k].g==="Basics"],["Categories",k=>!!HOME_SC[k].fan],...HOME_GRPS.map(g=>[G[g].l,k=>G[g].fan.includes(k)]),
+    ["Other",k=>HOME_SC[k].g!=="Basics"&&!HOME_SC[k].fan&&!inAny(k)]]}
+// One category: rename it, order its tools, take tools out, or move tools in from another category.
+function HomeGrpSheet({data,k,persist,onClose}){
+  const all=homeGrpAll(data),G=all[k],col=HOME_SC[k].col(),[nm,sNm]=useState(G.l);
+  const save=nx=>persist({homeGroups:nx});
+  const setFan=(g,fan)=>({...all,[g]:{...all[g],fan}});
+  const move=(i,d)=>{const f=[...G.fan],j=i+d;if(j<0||j>=f.length)return;[f[i],f[j]]=[f[j],f[i]];save(setFan(k,f))};
+  const take=f=>save(setFan(k,G.fan.filter(x=>x!==f)));
+  const bring=f=>{const nx={...all};for(const g of HOME_GRPS)nx[g]={...nx[g],fan:nx[g].fan.filter(x=>x!==f)};nx[k]={...nx[k],fan:[...nx[k].fan,f]};save(nx)};
+  const rename=v=>{sNm(v);save({...all,[k]:{...G,l:v.slice(0,24)}})};
+  const where=f=>{const g=HOME_GRPS.find(g=>g!==k&&all[g].fan.includes(f));return g?"In "+all[g].l:"Not in a category"};
+  const btn=(lab,sym,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
+    style:{width:36,height:36,borderRadius:12,border:"none",background:c.sf2,color:dis?c.tm:c.tx,opacity:dis?.4:1,fontSize:15,fontWeight:700,flexShrink:0},children:sym});
+  const row=(f,sub,acts)=>{const S=HOME_SC[f];return o("div",{key:f,"data-grow":f,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:`1px solid ${c.brs}`},children:[
+    t("span",{className:"r f ia jc",style:{width:36,height:36,borderRadius:999,background:c.sf2,color:S.col(),flexShrink:0},children:homeScIcon(S,17)}),
+    o("span",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:S.l}),sub&&t("div",{className:"tru",style:{fontSize:12,color:c.tm},children:sub})]}),...acts]})};
+  const others=Object.keys(HOME_SC).filter(f=>!HOME_SC[f].fan&&HOME_SC[f].g!=="Basics"&&!G.fan.includes(f));
+  return t(Sht,{onClose,children:o("div",{"data-home":"grpsheet",children:[
+    t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Edit category"}),
+    t("div",{style:{fontSize:13,color:c.td,margin:"4px 0 14px"},children:"Rename it and choose its tools. Adding a tool from another category moves it here."}),
+    t(FI,{label:"Name",value:nm,onChange:rename,placeholder:HOME_SC[k].l}),
+    t("div",{style:{fontSize:12,color:col,marginTop:18,fontWeight:600},children:`In ${G.l} · ${G.fan.length}`}),
+    G.fan.length?null:t("div",{style:{fontSize:13,color:c.tm,padding:"10px 0"},children:"No tools yet. Add some below."}),
+    ...G.fan.map((f,i)=>row(f,null,[btn("Move up","↑",()=>move(i,-1),i===0),btn("Move down","↓",()=>move(i,1),i===G.fan.length-1),btn("Remove","−",()=>take(f))])),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:18},children:"Add or move here"}),
+    ...others.map(f=>row(f,where(f),[btn("Add","+",()=>bring(f))])),
+    o("div",{className:"f",style:{gap:10,marginTop:18},children:[
+      t("button",{onClick:()=>{persist({homeGroups:null});onClose()},className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset all"}),
       t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]})]})});
 }
 // Radial fan for a category circle: its tools spring out along an arc above a glowing close button.
 // Up to 5 fit; with more, drag along the arc (or scroll the wheel) and it snaps to the nearest tool.
-function HomeFan({k,subs,onClose,onPick}){
-  const G=HOME_SC[k],items=G.fan,n=items.length,col=G.col(),VIS=5;
+function HomeFan({k,G,subs,onClose,onPick}){
+  const items=G.fan,n=items.length,col=G.col(),VIS=5;
   const[open,sOpen]=useState(false),[off,sOff]=useState(0),[drg,sDrg]=useState(false),drag=useRef(null),shut=useRef(false);
   const vw=Math.min(window.innerWidth,640),vh=window.innerHeight,cx=vw/2,cy=Math.round(Math.min(vh*.6,vh-190));
   const R=Math.round(Math.min(150,cx-50)),step=n>VIS?45:n>1?Math.min(60,180/(n-1)):0,span=step*(Math.min(n,VIS)-1);

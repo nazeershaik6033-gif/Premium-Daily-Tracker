@@ -1508,6 +1508,28 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   assert.deepEqual(p.errors, []);
 });
 
+test('Home categories: rename one, move a tool in from another, take one out; the fan and row follow', async () => {
+  const p = await newPage({ seed: lnSeed() });
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-scrow="g_debt"] [aria-label="Edit category"]').click(); await p.waitForTimeout(300);
+  const gs = p.locator('[data-home="grpsheet"]');
+  await gs.locator('input').first().fill('Loans & cards');
+  await gs.locator('[data-grow="cashback"] [aria-label="Add"]').click(); await p.waitForTimeout(150);
+  await gs.locator('[data-grow="las"] [aria-label="Remove"]').click(); await p.waitForTimeout(150);
+  const hg = (await stored(p)).homeGroups;
+  assert.equal(hg.g_debt.l, 'Loans & cards');
+  assert.deepEqual(hg.g_debt.fan, ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
+  assert.deepEqual(hg.g_money.fan, ['diary', 'reimb'], 'Cashback moved out of Money back');
+  assert.match(await gs.locator('[data-grow="las"]').innerText(), /Not in a category/);
+  await gs.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-sc="g_debt"]').innerText(), /Loans & cards/);
+  await p.locator('[data-sc="g_debt"]').click(); await p.waitForTimeout(700);
+  const fan = p.locator('[data-fan="g_debt"]');
+  assert.deepEqual(await fan.locator('[data-fan-it]').evaluateAll(es => es.map(e => e.getAttribute('data-fan-it'))), ['loans', 'cards', 'debtPlan', 'loanFlow', 'cashback']);
+  assert.deepEqual(p.errors, []);
+});
+
 test('Wealth Tracker: Stats has Statistics, Where it went and Statement; the tab holds the full money-flow view', async () => {
   const p = await newPage({ seed: lnSeed() });
   await p.evaluate(() => window.__etpGo('wealthTracker')); await p.waitForTimeout(400);
