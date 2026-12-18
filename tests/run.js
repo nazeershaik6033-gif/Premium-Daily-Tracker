@@ -1,9 +1,9 @@
 // App tests: serve the repo, open index.html in headless Chromium, and check the parts that keep
 // data and money right. Run with `npm test`.
 //
-// The CDN libraries (React, Recharts, SheetJS) load from the internet as in production. Where the
+// The CDN libraries (React, SheetJS) load from the internet as in production. Where the
 // CDNs are blocked, set ETP_LIBS_DIR to a folder holding the same files by name
-// (react.production.min.js, react-dom.production.min.js, prop-types.min.js, Recharts.min.js,
+// (react.production.min.js, react-dom.production.min.js, prop-types.min.js,
 // xlsx.full.min.js) and they are served from there.
 
 const http = require('http');

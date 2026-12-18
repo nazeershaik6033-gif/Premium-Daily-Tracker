@@ -1,8 +1,6 @@
 // === UMD setup ===
 const {Fragment,useState,useEffect,useMemo,useRef,forwardRef,useImperativeHandle,createElement:ce}=React;
 const {createRoot,createPortal}=ReactDOM;
-const _RC=typeof Recharts!=='undefined'?Recharts:{PieChart:()=>null,Pie:()=>null,Cell:()=>null,ResponsiveContainer:p=>p.children||null,BarChart:()=>null,Bar:()=>null,XAxis:()=>null,YAxis:()=>null,Tooltip:()=>null,LineChart:()=>null,Line:()=>null,AreaChart:()=>null,Area:()=>null};
-const {PieChart,Pie,Cell,ResponsiveContainer:RC,BarChart,Bar,XAxis,YAxis,Tooltip,LineChart,Line,AreaChart,Area}=_RC;
 // JSX-runtime-style wrappers (props.children → varargs)
 const t=(type,props,key)=>{
   if(!props)return ce(type);

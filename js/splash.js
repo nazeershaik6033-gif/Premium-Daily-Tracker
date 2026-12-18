@@ -99,7 +99,7 @@
   setTimeout(function(){
     var r=document.getElementById('root');
     if(r&&!r.firstChild){
-      showErr('App did not mount within 12 seconds.\n\nLikely causes:\n1. React/Recharts/lucide modules failed to load from esm.sh\n2. Script never ran (importmap unsupported?)\n3. Silent runtime error before render\n\nTry: hard refresh, check network.');
+      showErr('App did not mount within 12 seconds.\n\nLikely causes:\n1. React failed to load from esm.sh\n2. Script never ran (importmap unsupported?)\n3. Silent runtime error before render\n\nTry: hard refresh, check network.');
     }
   },12000);
 })();

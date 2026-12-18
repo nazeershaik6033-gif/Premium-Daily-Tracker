@@ -9,8 +9,7 @@ function pwSaveCapture(data,persist,productId,sid,price,src){
   persist({priceWatch:{...pw,products:pw.products.map((x,i)=>i===idx?product:x),logs:log?[log,...pw.logs].slice(0,500):pw.logs}});
   return log;
 }
-// Sparkline drawn by hand rather than with Recharts: the CDN-failure stub at the top of this file
-// has no ReferenceLine, and the dashed target line is the whole point of this chart.
+// Sparkline drawn by hand (no chart library), like every chart in the app (see js/ui/charts.js).
 function PWSpark({series,target,col,h}){
   const H=h||34,W=100,pts=(series||[]).filter(x=>x&&isFinite(x.p));
   if(pts.length<2)return null;
