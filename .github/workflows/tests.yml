@@ -20,7 +20,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Download React, Recharts and SheetJS once (the exact URLs index.html loads) instead of on
+      # Download React and SheetJS once (the exact URLs index.html loads) instead of on
       # every test page: faster, and no CDN timeouts mid-run. tests/run.js serves them from here.
       - name: Fetch CDN libraries once
         run: |

@@ -28,21 +28,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" crossorigin></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js" crossorigin></script>
-<script src="https://unpkg.com/recharts@2.10.4/umd/Recharts.min.js" crossorigin></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" crossorigin></script>
-<script>
-// Recharts fallback: if it failed to load, provide a stub so the app still mounts
-if(typeof Recharts === 'undefined') {
-  window.Recharts = {
-    PieChart:function(){return null},Pie:function(){return null},Cell:function(){return null},
-    ResponsiveContainer:function(p){return p.children||null},
-    BarChart:function(){return null},Bar:function(){return null},
-    XAxis:function(){return null},YAxis:function(){return null},Tooltip:function(){return null},
-    LineChart:function(){return null},Line:function(){return null},
-    AreaChart:function(){return null},Area:function(){return null}
-  };
-}
-</script>
 <link rel="stylesheet" href="css/app.css"/>
 </head>
 <body>

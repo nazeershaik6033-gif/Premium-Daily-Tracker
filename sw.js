@@ -5,7 +5,7 @@
 //   always gets the latest build and never mixes a new page with old code. The cached copy is used only
 //   when the network fails or takes longer than 6 s. The app-code list is read from index.html at
 //   install time, so adding a <script src="js/..."> there is all a new file needs.
-// - Versioned libraries from CDNs (React, Recharts, SheetJS) and Google Fonts: cache first.
+// - Versioned libraries from CDNs (React, SheetJS) and Google Fonts: cache first.
 // - Other same-origin files (icons, manifest): served from cache, refreshed in the background.
 // - Everything else (AI APIs, Google Drive, …) is not touched.
 
@@ -15,7 +15,6 @@ const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js',
-  'https://unpkg.com/recharts@2.10.4/umd/Recharts.min.js',
   'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
 ];
 const CACHE_FIRST_HOSTS = ['cdnjs.cloudflare.com', 'unpkg.com', 'cdn.sheetjs.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
