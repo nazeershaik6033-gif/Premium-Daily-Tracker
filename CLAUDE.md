@@ -8,6 +8,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 - `js/`: **classic scripts, not modules.** They share one global scope and run in the order `index.html` lists them. Any top-level `function` or `const` in one file can be used from any other file inside a function or component body.
 - `sw.js`: offline cache. It reads the list of `js/` and `css/` files from `index.html` when it installs, so a new file needs no edit there.
 - `tests/run.js`: Playwright tests (`npm test`), run in parallel workers (`ETP_WORKERS`, default up to 4). Where the CDNs are blocked, set `ETP_LIBS_DIR` (see the file header).
+- `mcp/`: MCP server (Node, no dependencies) so Claude can answer questions about the user's data. It loads every `js/` file except `splash.js` and `boot.js` into a Node `vm` and reads a backup `.json`; see `mcp/README.md`. `tests/mcp.js` tests it (part of `npm test`).
 
 ## Saving tokens
 1. Pick the file from the map below and read only that file, or only the part you need.
@@ -23,6 +24,8 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 - Keep lines short. Avoid adding single lines over ~300 characters, so edits stay cheap.
 - Elements are built without JSX: `t(type, props)` for one child, `o(type, {children:[...]})` for several. Both are defined in `js/core/setup.js`. Theme colours are `c.*` (`js/core/theme.js`). Use the atoms in `js/ui/atoms.js` (`Sht` for bottom sheets, `FI` for inputs, `TR` for rows…).
 - Data is one object saved with `persist({...})`, set up in `App()` (`js/app.js`). It is stored through `window.storage` under `etp-data-<user>`. A new top-level data field must also be added where `App` loads data and in the `strip` function that saves it.
+- Top-level code in `js/` (other than `splash.js`/`boot.js`) also runs in Node for `mcp/`, with stand-ins for `document`, `localStorage` and React. Don't make load-time code depend on a real page.
+- An MCP tool reads data through the app's own functions (`ab`, `cc`, `loanState`, `sumBuild`…) rather than repeating the maths. Put it in `mcp/tools.js`.
 - Run `npm test` after a change.
 
 ## File map (in load order)

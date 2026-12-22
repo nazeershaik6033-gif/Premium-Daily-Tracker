@@ -1,9 +1,12 @@
 {
   "name": "premium-daily-tracker",
   "private": true,
-  "description": "Tests for the expense tracker PWA (index.html + js/ + css/).",
+  "description": "Tests for the expense tracker PWA (index.html + js/ + css/), and its MCP server (mcp/).",
   "scripts": {
-    "test": "node tests/run.js"
+    "test": "node tests/run.js && node tests/mcp.js",
+    "test:mcp": "node tests/mcp.js",
+    "mcp": "node mcp/server.js",
+    "mcp:demo": "node mcp/sample-backup.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

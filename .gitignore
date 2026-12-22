@@ -1,1 +1,5 @@
 node_modules/
+
+# Backups hold personal finances: never commit them (the MCP server reads them from outside the repo)
+expense-tracker-backup-*.json
+expense-backup-*.json
