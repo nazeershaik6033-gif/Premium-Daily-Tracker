@@ -905,7 +905,7 @@ test('Groceries: add items to a spend logged elsewhere — amount stays, gap bec
 test('Add expense: Grocery category offers Add items; the items save on the expense', async () => {
   const p = await newPage({ seed: grocSeed() });
   await p.goto(base + '?action=add'); await mounted(p);
-  await p.locator('[data-edrow="Category"]').click(); await p.getByText('Grocery', { exact: true }).first().click();
+  await p.getByText('Grocery', { exact: true }).first().click();
   await p.locator('button[aria-label="Add items"]').click(); await p.waitForTimeout(300);
   await p.locator('input[placeholder="Item name"]').first().fill('Basmati Rice 1kg');
   await p.locator('div:has(> span:text-matches("^qty$", "i")) input').first().fill('2');
@@ -1097,7 +1097,7 @@ test('Aurora Add: amount hero with working calculator keys; Expense/Income switc
   assert.deepEqual(p.errors, []);
 });
 
-test('Entry screen: own keypad does the maths; extras sit under More; no quote pop-up', async () => {
+test('Entry screen: own keypad does the maths', async () => {
   const p = await newPage({ seed: {} });
   await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
   const amt = p.locator('input[aria-label="Amount"]');
@@ -1108,9 +1108,21 @@ test('Entry screen: own keypad does the maths; extras sit under More; no quote p
   await p.locator('button[aria-label="Done"]').click();
   assert.equal(await amt.inputValue(), '305.5');
   assert.equal(await p.locator('[data-amtpad]').count(), 0, 'keypad closes');
-  assert.doesNotMatch(await p.locator('#root').innerText(), /Split across categories/);
-  await p.locator('[data-edrow="More options"]').click();
-  assert.match(await p.locator('#root').innerText(), /Split across categories/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Entry screen: the whole amount shows, whatever number font and size', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
+  const amt = p.locator('input[aria-label="Amount"]');
+  const cut = () => amt.evaluate(el => el.scrollWidth - el.clientWidth);
+  for (const font of ['monospace', 'serif', 'sans-serif', 'cursive']) {
+    await p.evaluate(f => document.documentElement.style.setProperty('--nf', f), font);
+    for (const v of ['58', '8', '705.50', '888888888', '12345.67-400', '']) {
+      await amt.fill(v); await p.waitForTimeout(50);
+      assert.ok(await cut() <= 0, `${font} "${v}" is cut off by ${await cut()}px`);
+    }
+  }
   assert.deepEqual(p.errors, []);
 });
 

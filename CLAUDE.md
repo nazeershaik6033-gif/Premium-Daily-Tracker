@@ -70,7 +70,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/calendar-view.js | `Calend` calendar screen and its filter sheet |
 | js/ui/charts.js | `SvgBar`, `SvgDonut`, `SvgArea` |
 | js/features/stats.js | `Stats`, `MonthEndReport`, `MonthCompare` |
-| js/features/editor.js | `Editor` (add/edit transaction), amount keypad `AmountPad`, `EdRow`, `TimeField` |
+| js/features/editor.js | `Editor` (add/edit transaction), amount keypad `AmountPad`, `TimeField` |
 | js/features/more.js | `More`, `UpiShortcut` guide |
 | js/features/reconcile-history.js | `Reconcile`, `MonthHist` |
 | js/features/search.js | `SrchS` search screen |
