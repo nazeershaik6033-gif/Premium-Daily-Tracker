@@ -123,7 +123,7 @@ return o("div",{style:{padding:`8px ${GUT}px 110px`},className:"st",children:[
     notifPerm!=='granted'&&notifPerm!=='denied'&&notifPerm!=='unsupported'&&t("button",{onClick:async()=>{const r=await Notification.requestPermission();sNotifPerm(r)},className:"act90 trt w100",style:{padding:"11px",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:10,fontSize:13,fontWeight:600,border:"none",marginBottom:12},children:"Allow Notifications"}),
     notifPerm==='granted'&&t("div",{style:{padding:"8px 12px",background:c.mt+"15",border:`1px solid ${c.mt}30`,borderRadius:10,marginBottom:12,fontSize:12,color:c.mt,fontFamily:'var(--nf)'},children:"✓ Notifications enabled"}),
     o("div",{className:"f ia jb",style:{marginBottom:mEn?10:0},children:[
-      o("div",{children:[t("div",{style:{fontSize:13,color:c.tx},children:"🌅 Morning quote"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:mEn?"A daily money-wisdom quote at "+mTime:"Start your day with a money tip"})]}),
+      o("div",{children:[t("div",{style:{fontSize:13,color:c.tx},children:"🌅 Morning quote"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:mEn?"A phone notification with a money quote at "+mTime:"Start your day with a money tip"})]}),
       t("button",{onClick:()=>sMEn(e=>!e),style:{width:40,height:24,borderRadius:999,background:mEn?c.ac:c.sf2,position:"relative",border:"none",flexShrink:0,transition:"background 200ms"},children:t("div",{style:{position:"absolute",top:3,left:mEn?18:3,width:18,height:18,borderRadius:999,background:mEn?"#0a0a0a":c.tm,transition:"left 200ms"}})}),
     ]}),
     mEn&&t(TimeField,{value:mTime,onChange:v=>sMTime(v),style:{width:"100%",marginBottom:14}}),

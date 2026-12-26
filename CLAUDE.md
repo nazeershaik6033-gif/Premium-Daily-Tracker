@@ -36,7 +36,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/theme.js | Themes (`c` colours, dark/light/Studio…), layout tokens, `computeAW` |
 | js/data/lessons.js | `LESSONS` daily-lesson library (data only) |
 | js/core/categories.js | Default categories `CE`/`CI`, custom categories, Needs-vs-Wants, frequencies, currencies |
-| js/core/utils.js | `uid`, money and date formatting, time of day, AI date parsing, recurring-expense helpers |
+| js/core/utils.js | `uid`, money and date formatting, time of day, AI date parsing, SMS/receipt date and time (`txnWhen`), recurring-expense helpers |
 | js/core/upi-receipt.js | Parsing UPI receipts from the clipboard |
 | js/core/txn-helpers.js | Duplicate check, expense↔lending link, transfer pairs, card-bill detection, card cycles |
 | js/core/storage-export.js | IndexedDB files, backup helpers, CSV/Excel/PDF transaction export |
@@ -70,7 +70,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/calendar-view.js | `Calend` calendar screen and its filter sheet |
 | js/ui/charts.js | `SvgBar`, `SvgDonut`, `SvgArea` |
 | js/features/stats.js | `Stats`, `MonthEndReport`, `MonthCompare` |
-| js/features/editor.js | `Editor` (add/edit transaction), `TimeField` |
+| js/features/editor.js | `Editor` (add/edit transaction), amount keypad `AmountPad`, `EdRow`, `TimeField` |
 | js/features/more.js | `More`, `UpiShortcut` guide |
 | js/features/reconcile-history.js | `Reconcile`, `MonthHist` |
 | js/features/search.js | `SrchS` search screen |
