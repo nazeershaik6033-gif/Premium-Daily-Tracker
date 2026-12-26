@@ -905,7 +905,7 @@ test('Groceries: add items to a spend logged elsewhere — amount stays, gap bec
 test('Add expense: Grocery category offers Add items; the items save on the expense', async () => {
   const p = await newPage({ seed: grocSeed() });
   await p.goto(base + '?action=add'); await mounted(p);
-  await p.getByText('Grocery', { exact: true }).first().click();
+  await p.locator('[data-edrow="Category"]').click(); await p.getByText('Grocery', { exact: true }).first().click();
   await p.locator('button[aria-label="Add items"]').click(); await p.waitForTimeout(300);
   await p.locator('input[placeholder="Item name"]').first().fill('Basmati Rice 1kg');
   await p.locator('div:has(> span:text-matches("^qty$", "i")) input').first().fill('2');
@@ -1094,6 +1094,43 @@ test('Aurora Add: amount hero with working calculator keys; Expense/Income switc
   assert.match(await hero.innerText(), /= ₹150/, 'calculator result');
   await p.locator('button', { hasText: 'Income' }).first().click(); await p.waitForTimeout(200);
   assert.match(await p.locator('#root').innerText(), /New income/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Entry screen: own keypad does the maths; extras sit under More; no quote pop-up', async () => {
+  const p = await newPage({ seed: {} });
+  await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
+  const amt = p.locator('input[aria-label="Amount"]');
+  assert.equal(await amt.getAttribute('inputmode'), 'none', 'phone keyboard stays closed');
+  for (const k of ['7', '0', '5', 'Decimal point', '5', 'Decimal point', 'Minus', '4', '0', '0'])
+    await p.locator(`[data-amtpad] button[aria-label="${k}"]`).click();
+  assert.equal(await amt.inputValue(), '705.5-400');
+  await p.locator('button[aria-label="Done"]').click();
+  assert.equal(await amt.inputValue(), '305.5');
+  assert.equal(await p.locator('[data-amtpad]').count(), 0, 'keypad closes');
+  assert.doesNotMatch(await p.locator('#root').innerText(), /Split across categories/);
+  await p.locator('[data-edrow="More options"]').click();
+  assert.match(await p.locator('#root').innerText(), /Split across categories/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Smart paste and receipts: date and time are read from the text', async () => {
+  const p = await newPage({ seed: {} });
+  const got = await p.evaluate(() => {
+    const now = new Date(2026, 11, 26, 16, 9).getTime();
+    return ['INR 500 debited on 26-12-26 16:07:33 IST', 'on 2026-12-05:13:07:11', '26 Dec, 4:07 PM',
+      'Dec 26 16:09', 'Spent on 24/12/2026. Payment due by 05-01-27', 'Due on 27 Dec. Paid today at 9.15am'
+    ].map(x => { const r = txnWhen(x, now); return (r.date ? tsToYMD(r.date) : '-') + ' ' + r.time; });
+  });
+  assert.deepEqual(got, ['2026-12-26 16:07', '2026-12-05 13:07', '2026-12-26 16:07',
+    '2026-12-26 16:09', '2026-12-24 ', '- 09:15']);
+  await p.evaluate(() => window.__etpGo('add')); await p.waitForTimeout(500);
+  await p.locator('button', { hasText: 'Smart paste' }).click();
+  await p.locator('textarea').first().fill('Rs.250 spent on HDFC Bank at SWIGGY on 25-12-25 21:15:07');
+  assert.equal(await p.locator('input[aria-label="Date"]').inputValue(), '2025-12-25');
+  assert.equal(await p.locator('select[aria-label="Hour"]').inputValue(), '9');
+  assert.equal(await p.locator('select[aria-label="Minute"]').inputValue(), '15');
+  assert.equal(await p.locator('select[aria-label="AM or PM"]').inputValue(), 'PM');
   assert.deepEqual(p.errors, []);
 });
 

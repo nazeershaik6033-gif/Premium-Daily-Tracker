@@ -112,6 +112,42 @@ function recMigrateAuto(d){
 function _dedupeRec(exp){if(!Array.isArray(exp))return exp;const seen=new Set();let drop=0;const out=exp.filter(e=>{if(!e||typeof e.id!=="string"||e.id.indexOf("rec_")!==0)return true;if(seen.has(e.id)){drop++;return false}seen.add(e.id);return true});return drop?out:exp}
 function pr(rec,exp){const n=Date.now(),sn=new Set(exp.map(e=>e.id)),nw=[];const up=rec.map(r=>{let nx=r.nextDate,s=0;const stopEnd=r.stopped?(r.stopDate||0)+86399999:null;while(nx&&new Date(nx).setHours(0,0,0,0)<=n&&nx<_recCut&&(stopEnd===null||nx<=stopEnd)&&s<200){const id=`rec_${r.id}_${nx}`;if(!sn.has(id)&&!_recSkip[id]){nw.push(recMkExpense(r,nx));sn.add(id)}nx=nrd(nx,r.frequency);s++}return{...r,nextDate:nx}});return{newExpenses:nw,updatedRecurring:up}}
 
+// Date and time written in a bank SMS or receipt. `date` is local midnight (or null), `time` is "HH:MM"
+// (or ""). Day comes first in numeric dates. A payment already made can't be in the future, so later
+// dates and "due by / valid till" dates are skipped; a date with no year means the latest such day.
+const TXN_MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
+const txnMonth=w=>{const s=String(w||"").toLowerCase();return s.length<3?-1:TXN_MONTHS.findIndex(m=>m.startsWith(s)||(s==="sept"&&m==="september"))};
+const TXN_NOT_PAID=/\b(due|valid|expir\w*|before|till|until|by|next)\b[\s\w]{0,8}[:\-]?\s*$/i;
+function txnWhen(text,now){
+  let x=String(text||"");
+  const today=new Date(now||Date.now());today.setHours(0,0,0,0);
+  const found=[];
+  const add=(m,d,mo,y)=>{
+    const at=m.index+m[1].length,hasY=y!=null;
+    let yy=hasY?+y:today.getFullYear();if(yy<100)yy+=2000;
+    let dt=new Date(yy,mo,+d);
+    if(mo<0||mo>11||dt.getMonth()!==mo||dt.getDate()!==+d||yy<2000)return false;
+    if(!hasY&&dt>today)dt=new Date(yy-1,mo,+d);
+    found.push({at,hasY,ts:dt.getTime(),skip:dt>today||TXN_NOT_PAID.test(x.slice(0,at))});
+    return true;
+  };
+  // Each pattern blanks what it matched, so a later one (or the time) can't read it again.
+  const scan=(re,fn)=>{let m;re.lastIndex=0;while((m=re.exec(x))){
+    if(fn(m)){const a=m.index+m[1].length,b=m.index+m[0].length;x=x.slice(0,a)+" ".repeat(b-a)+x.slice(b)}
+    re.lastIndex=m.index+m[1].length+1}};
+  scan(/(^|[^\d])(20\d\d)([-\/.])(\d{1,2})\3(\d{1,2})(?!\d)/g,m=>add(m,m[5],+m[4]-1,m[2]));
+  scan(/(^|[^\d.\/\-])(\d{1,2})([-\/.])(\d{1,2})\3(\d{4}|\d\d)(?!\d)/g,m=>{let d=+m[2],mo=+m[4];if(mo>12&&d<=12){const k=d;d=mo;mo=k}return add(m,d,mo-1,m[5])});
+  scan(/(^|[^\d])(\d{1,2})(?:st|nd|rd|th)?[\s\-\/]*([A-Za-z]{3,9})\.?(?:[\s\-\/,']*(\d{4}|\d\d)(?![\d:]|\.\d|\s*[ap]\.?m))?(?![A-Za-z])/gi,m=>add(m,m[2],txnMonth(m[3]),m[4]));
+  scan(/(^|[^A-Za-z])([A-Za-z]{3,9})\.?[\s\-]*(\d{1,2})(?:st|nd|rd|th)?(?![\d%:])(?:[\s,'\-]*(\d{4}|\d\d)(?![\d:]|\.\d|\s*[ap]\.?m))?/g,m=>add(m,m[3],txnMonth(m[2]),m[4]));
+  const ok=found.filter(f=>!f.skip).sort((a,b)=>(b.hasY-a.hasY)||(a.at-b.at));
+  let time="";
+  const two=n=>String(n).padStart(2,"0");
+  const ap=x.match(/(^|[^\d])(\d{1,2})(?:[:.](\d{2}))?(?:[:.]\d{2})?\s*([ap])\.?\s?m\b/i);
+  if(ap&&+ap[2]>=1&&+ap[2]<=12&&+(ap[3]||0)<60){time=two(+ap[2]%12+(/p/i.test(ap[4])?12:0))+":"+two(+(ap[3]||0))}
+  else{const re=/(^|[^\d])(\d{1,2}):(\d{2})(?!\d)/g;let m;while((m=re.exec(x))){if(+m[2]<24&&+m[3]<60){time=two(+m[2])+":"+m[3];break}re.lastIndex=m.index+m[1].length+1}}
+  return{date:ok.length?ok[0].ts:null,time};
+}
+
 function sms(s) {
   if (!s || s.trim().length < 4) return null;
   const x = s.replace(/\s+/g, " ").trim();
@@ -215,75 +251,7 @@ function sms(s) {
       bk = b;
       break;
     }
-  let dt = null;
-  const mm = {
-    jan: 0,
-    feb: 1,
-    mar: 2,
-    apr: 3,
-    may: 4,
-    jun: 5,
-    jul: 6,
-    aug: 7,
-    sep: 8,
-    sept: 8,
-    oct: 9,
-    nov: 10,
-    dec: 11,
-    january: 0,
-    february: 1,
-    march: 2,
-    april: 3,
-    june: 5,
-    july: 6,
-    august: 7,
-    september: 8,
-    october: 9,
-    november: 10,
-    december: 11
-  };
-  const fmts = [
-    /(\d{1,2})[-\s]([A-Za-z]{3,9})[-\s,]+(\d{2,4})/,
-    /([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{2,4})/,
-    /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/,
-    /([A-Za-z]{3,9})\s+(\d{1,2})\b/,
-    /(\d{1,2})[-\s]([A-Za-z]{3,9})\b/
-  ];
-  for (let i = 0; i < fmts.length; i++) {
-    const m = x.match(fmts[i]);
-    if (!m) continue;
-    let d,
-      mo,
-      y = new Date().getFullYear();
-    try {
-      if (i === 0) {
-        d = +m[1];
-        mo = mm[m[2].toLowerCase()];
-        y = +m[3];
-      } else if (i === 1) {
-        mo = mm[m[1].toLowerCase()];
-        d = +m[2];
-        y = +m[3];
-      } else if (i === 2) {
-        d = +m[1];
-        mo = +m[2] - 1;
-        y = +m[3];
-      } else if (i === 3) {
-        mo = mm[m[1].toLowerCase()];
-        d = +m[2];
-      } else {
-        d = +m[1];
-        mo = mm[m[2].toLowerCase()];
-      }
-      if (y < 100) y += 2000;
-      if (mo === undefined || isNaN(d) || isNaN(mo)) continue;
-      const dd = new Date(y, mo, d);
-      if (!isNaN(dd.getTime())) {
-        dt = dd.getTime();
-        break;
-      }
-    } catch {}
-  }
+  const when = txnWhen(s);
   let mch = null;
   const mM = x.match(
     /\bat\s+([A-Za-z0-9][A-Za-z0-9\s&.\-'*]{1,32}?)(?=\s+on\s|\s+\.|\s+ref|\s+txn|\s+avl|\s+bal|\s+for\s|$)/i
@@ -312,7 +280,8 @@ function sms(s) {
     cardType: ct,
     cardLast4: l4,
     bank: bk,
-    date: dt,
+    date: when.date,
+    time: when.time,
     merchant: mch,
     category: cat
   };

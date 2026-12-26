@@ -4,7 +4,6 @@
 // copies the result. parseUPIReceipt turns that text into {amount, merchant, date, account hints}.
 const UPI_MARK="#TRACKERPRO-UPI";
 const UPI_BANKS=[["axis",/\baxis\b/i],["hdfc",/\bhdfc\b/i],["icici",/\bicici\b/i],["sbi",/\bsbi\b|state bank/i],["kotak",/\bkotak\b/i],["yes",/\byes\s*bank\b/i],["idfc",/\bidfc\b/i],["indusind",/\bindusind\b/i],["au",/\bau\s*(small|bank)\b/i],["federal",/\bfederal\b/i],["pnb",/\bpnb\b|punjab national/i],["bob",/\bbob\b|bank of baroda/i],["canara",/\bcanara\b/i],["union",/\bunion bank\b/i],["indian",/\bindian bank\b/i],["iob",/\biob\b|indian overseas/i],["rbl",/\brbl\b/i],["idbi",/\bidbi\b/i],["bandhan",/\bbandhan\b/i],["equitas",/\bequitas\b/i],["ujjivan",/\bujjivan\b/i],["dbs",/\bdbs\b/i],["hsbc",/\bhsbc\b/i],["sc",/standard chartered/i],["citi",/\bciti\b/i],["paytm",/paytm payments bank/i],["airtel",/airtel payments bank/i],["jupiter",/\bjupiter\b/i],["fi",/\bfederal\b/i]];
-const UPI_MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
 const _upiNum=s=>{const v=parseFloat(String(s).replace(/,/g,""));return isFinite(v)?v:null};
 // Lines that are UI chrome, never the payee name.
 const UPI_CHROME=/^(paid to|to|from|send money|successful|success|completed|transaction successful|payment successful|paid successfully|need help\??|view history|share|done|upi id\b.*|upi transaction id|transaction id|google transaction id|utr\b.*|debited from|credited to|bank reference no.*|powered by.*|split expense|view details|check balance|transfer details|contact support)$/i;
@@ -69,16 +68,12 @@ function parseUPIReceipt(raw){
   if(merchant){merchant=merchant.replace(/\s*(✓|✔).*$/,"").replace(/[|•·]+$/,"").trim();if(merchant===merchant.toUpperCase()&&/[A-Z]/.test(merchant))merchant=merchant.toLowerCase().replace(/\b([a-z])/g,(x)=>x.toUpperCase());if(merchant.length>80)merchant=merchant.slice(0,80)}
   // ── Payee UPI ID: the first VPA that isn't under a "From"/"Debited" heading.
   let vpa=null;{let fromCtx=false;for(const l of lines){if(/^(from|debited from)\b/i.test(l))fromCtx=true;else if(/^(to|paid to)\b/i.test(l))fromCtx=false;const m=l.match(/([a-z0-9._\-]{2,}@[a-z][a-z0-9]{1,})/i);if(m&&!fromCtx){vpa=m[1].toLowerCase();break}}}
-  // ── Date & time.
+  // ── Date & time (txnWhen in utils.js). A time is kept even when the receipt has no date.
   let date=null,hasTime=false;
-  {const tm=flat.match(/\b(\d{1,2})[:.](\d{2})\s*([ap])\.?\s*m\b/i)||flat.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]m)/i);
-   let y=null,mo=null,dd=null;
-   let m=flat.match(/\b([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i);
-   if(m&&UPI_MON[m[1].slice(0,3).toLowerCase()]!=null){mo=UPI_MON[m[1].slice(0,3).toLowerCase()];dd=+m[2];y=+m[3]}
-   if(y==null){m=flat.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\.?,?\s+(\d{4})\b/i);if(m&&UPI_MON[m[2].slice(0,3).toLowerCase()]!=null){dd=+m[1];mo=UPI_MON[m[2].slice(0,3).toLowerCase()];y=+m[3]}}
-   if(y==null){m=flat.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);if(m){dd=+m[1];mo=+m[2]-1;y=+m[3];if(y<100)y+=2000}}
-   if(y!=null&&mo>=0&&mo<12&&dd>=1&&dd<=31){const dt=new Date(y,mo,dd,12,0,0,0);if(tm){let h=+tm[1];const mi=+tm[2];if(tm[3]){const pm=/p/i.test(tm[3]);if(h===12)h=pm?12:0;else if(pm)h+=12}if(h<24&&mi<60){dt.setHours(h,mi,0,0);hasTime=true}}date=dt.getTime();if(date>Date.now()+864e5)date=null}
-  }
+  const when=txnWhen(flat),time=when.time;
+  if(when.date!=null){const dt=new Date(when.date);dt.setHours(12,0,0,0);
+    if(time){const[h,mi]=time.split(":").map(Number);dt.setHours(h,mi,0,0);hasTime=true}
+    date=dt.getTime()}
   // ── Paying account: bank name + trailing digits of the masked number.
   let bank=null,last4=null;
   {const acLines=lines.filter(l=>/bank|savings|current|account|a\/c|credit card|debit|xx|[•*·]{2,}|rupay|wallet/i.test(l));
@@ -92,7 +87,7 @@ function parseUPIReceipt(raw){
   const ref=(flat.match(/(?:upi\s*(?:transaction|txn|ref(?:erence)?)\s*(?:id|no\.?)?|utr(?:\s*(?:no\.?|number))?)\s*:?\s*\n?\s*([A-Z0-9]{9,})/i)||[])[1]||null;
   const status=/\bfailed\b|\bdeclined\b/i.test(flat)?"failed":/\bpending\b|\bprocessing\b/i.test(flat)?"pending":"ok";
   if(amount==null&&!merchant&&!(marked&&vpa))return null;
-  return{amount,alt,merchant,vpa,date,hasTime,bank,last4,credit,fromBank,ref,app,status,marked,raw:txt.trim().slice(0,2000)};
+  return{amount,alt,merchant,vpa,date,hasTime,time,bank,last4,credit,fromBank,ref,app,status,marked,raw:txt.trim().slice(0,2000)};
 }
 // Where the payment came from: score cards & accounts on last-4 and bank name. Falls back to
 // what you picked last time for this same bank+last4 (remembered on save).
