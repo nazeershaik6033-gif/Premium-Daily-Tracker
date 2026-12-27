@@ -1485,7 +1485,7 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   const p = await newPage({ seed });
   const row = p.locator('[data-home="shortcuts"]');
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
   assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
   assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
@@ -1507,11 +1507,11 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="summary"] [aria-label="Remove"]').click();
   await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
-  for (let i = 0; i < 5; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
+  for (let i = 0; i < 6; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
   await p.waitForTimeout(200);
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
   assert.equal((await stored(p)).homeShortcuts, null);
@@ -1523,7 +1523,7 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   seed.homeShortcuts = ['paste', 'cards'];
   const p = await newPage({ seed });
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'cards', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.equal(await p.locator('[data-sub="g_spend"]').innerText(), '7 tools');
   assert.match(await p.locator('[data-sub="g_debt"]').innerText(), /tools|needs? you/);
   // Debt: five tools, all on the arc, none needing a drag.
@@ -1554,7 +1554,12 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   for (const g of ['g_money', 'g_debt', 'g_save', 'g_spend']) await p.locator(`[data-scrow="${g}"] [aria-label="Remove"]`).first().click();
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'g_off']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'salary', 'g_off']);
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'salary', 'edit']);
+  // Salary is added to rows saved before it existed, and stays away once removed.
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-scrow="salary"] [aria-label="Remove"]').click();
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
   assert.deepEqual(await keys(), ['paste', 'cards', 'edit']);
   assert.deepEqual(p.errors, []);
@@ -1704,6 +1709,114 @@ test('Wealth Tracker: Stats has Statistics, Where it went and Statement; the tab
   assert.match(txt, /Where your loan money went/); assert.match(txt, /borrowed · \d+ loans?/); assert.match(txt, /Bajaj Finance/);
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(200); await p.evaluate(() => window.__etpGo('wealthTracker')); await p.waitForTimeout(400);
   assert.deepEqual(await p.locator('[role="tab"][aria-selected="true"]').allInnerTexts(), ['Where it went']);
+  assert.deepEqual(p.errors, []);
+});
+
+// ---------- payslips ----------
+// A made-up slip in the printed layout (Level 7, cell 3, D.A. 63%, H.R.A. 20%).
+const PS_E = { 'PAY IN BAND': 47600, 'GRADE PAY': 0, 'BASIC PAY': 47600, 'DA %': 29988, 'T.P.A': 2934, 'H.R.A': 9520, 'C.C.A': 0, 'SPL. PAY': 0, 'PERS.PAY': 0, 'F.M.A': 1000, 'DEP ALLW.': 0,
+  'TUTION FEE': 0, 'WASHING ALLW': 0, 'S.F.A': 0, OTHERS: 0, 'B ARREAR': 0, 'DA ARREAR': 0, 'HRA ARREAR': 0 };
+const PS_D1 = { 'SPF CONTR.': 0, PENSION: 7759, CGHS: 650, GIS: 60, LF: 0, 'WATER CHARGES': 0, PLI: 0, RD: 0, BFUND: 0, RC: 25, 'RELIEF FUND': 0, 'COMPUTER ADV.': 0, 'FESTIVAL ADV.': 1000,
+  'CONVEYANCE ADV': 0, HBA: 0, 'HBA INST': 0, 'SPF RECR': 0, 'ADVANCE PAY': 0 };
+const PS_D2 = { UNION: 40, SOCIETY: 3100, COA: 0, LIC: 1210, 'I TAX': 2500, MISC: 0, 'PROF TAX': 200 };
+const psHtml = () => {
+  const E = Object.entries(PS_E), A = Object.entries(PS_D1), B = Object.entries(PS_D2), f = v => v.toFixed(2), sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const gross = sum(PS_E) - PS_E['PAY IN BAND'], ded = sum(PS_D1) + sum(PS_D2), num = 'text-align:right;padding-right:26px';
+  return `<body style="margin:0;padding:24px;width:1150px;background:#fff;font:15px Arial"><b>SAMPLE OFFICE OF ACCOUNTS</b><br><b>Salary slip for August, 2026 ( 12 ) Bill No :4</b>
+    <p>NAME : A SAMPLE &nbsp; Pay Band: 9300-34800 &nbsp; Level: 7~3</p><table style="width:100%;border-spacing:0 3px">
+    ${E.map(([l, v], i) => `<tr><td>${l}</td><td style="${num}">${f(v)}</td><td>${A[i][0]}</td><td style="${num}">${f(A[i][1])}</td><td>${B[i] ? B[i][0] : ''}</td><td style="text-align:right">${B[i] ? f(B[i][1]) : i > 10 ? (A[i][0] === 'FESTIVAL ADV.' ? '3/10' : '0/0') : ''}</td></tr>`).join('')}
+    <tr><td>TOTAL PAYMENT</td><td style="${num}">${f(gross)}</td><td></td><td colspan=2>TOTAL DEDUCTION</td><td style="text-align:right">${f(ded)}</td></tr><tr><td>NET SALARY</td><td style="${num}">${f(gross - ded)}</td></tr></table>`;
+};
+const psWant = { basic: 47600, da: 29988, tpa: 2934, hra: 9520, fma: 1000, pension: 7759, cghs: 650, gis: 60, rc: 25, festAdv: 1000, union: 40, society: 3100, lic: 1210, itax: 2500, ptax: 200 };
+
+test('pay matrix: published last cells of every level, increments, promotion fixation and D.A. rates', async () => {
+  const p = await newPage();
+  const r = await p.evaluate(() => ({
+    ends: PM_LEVELS.map(l => PAY_MATRIX[l][PAY_MATRIX[l].length - 1]), six: PAY_MATRIX['6'].slice(0, 34), cell: [pmCell('6', 38700), pmCell('6', 38701)],
+    next: [pmNext('6', 38700), pmNext('6', 112400)], promo: pmPromote('6', 38700, '7'), promoHigh: pmPromote('6', 50500, '7'), da: [pmDaAt('2016-03'), pmDaAt('2021-01'), pmDaAt('2026-11'), pmDaAt('2027-02', { '2027-01': 65 })],
+    // Promoted in January with a July increment: A next rises in July (six months' service), B re-fixes in July and rises in January.
+    opt: psPromo({ level: '6', basic: 50500, to: '7', ym: '2027-01', incMonth: 7, da: 63, hra: 30, tpaBase: 3600 }),
+    inc: [psNextInc(1, null, Date.UTC(2026, 11, 27)), psNextInc(7, null, Date.UTC(2026, 11, 27))],
+  }));
+  assert.deepEqual(r.ends, [56900, 63200, 69100, 81100, 92300, 112400, 142400, 151100, 167800, 177500, 208700, 209200, 215900, 216600, 218200, 224100, 224400, 225000, 250000]);
+  assert.deepEqual(r.six, [35400, 36500, 37600, 38700, 39900, 41100, 42300, 43600, 44900, 46200, 47600, 49000, 50500, 52000, 53600, 55200, 56900, 58600, 60400, 62200, 64100, 66000, 68000, 70000, 72100, 74300, 76500, 78800, 81200, 83600, 86100, 88700, 91400, 94100]);
+  assert.deepEqual(r.cell, [4, 0]); assert.deepEqual(r.next, [39900, 112400]);
+  assert.deepEqual(r.promo, { bumped: 39900, pay: 44900, cell: 1 }); assert.deepEqual(r.promoHigh, { bumped: 52000, pay: 52000, cell: 6 });
+  assert.deepEqual(r.da, [0, 17, 63, 65]);
+  assert.deepEqual([r.opt.A.pay, r.opt.A.next, r.opt.B.first, r.opt.B.dni, r.opt.B.pay, r.opt.B.next], [52000, '2027-07', 50500, '2027-07', 53600, '2028-01']);
+  assert.deepEqual(r.inc, ['2027-01', '2027-07']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('payslip reader: lost decimals and an unread amount are mended from the totals; a real mismatch is shown', async () => {
+  const p = await newPage();
+  const r = await p.evaluate(() => {
+    const L = ['Salary slip for August, 2026 ( 1 ) Bill No:4', 'x / BASIC PAY 47600.00 y / PENSION 7759.00 z / SOCIETY 3100.00', 'a / DA % 29988.00 b / RC 25.00 qaTHTPROF TAX 200.00', 'T.P.A 2934.00 UNION 40.00',
+      'HRA 9520.00', 'EMA 100000', 'RD goo', 'TOTAL PAYMENT 91042.00 TOTAL DEDUCTION 11124.00', 'NET SALARY 79918.00'];
+    const a = psFinish(psParseLines(L)), b = psFinish(psParseLines(L.map(x => x.replace('HRA 9520.00', 'HRA 9620.00')))), c2 = psFinish(psParseLines(L.map(x => x.replace('T.P.A 2934.00', 'T.P.A 2334.00').replace('DA % 29988.00', 'DA % 29908.00'))));
+    return { a: a.f, lvl: [a.level, a.cell], rd: a.f.rd, chk: psCheck(a), b: [b.f.hra, b.flags], bad: psCheck(c2).okPay, why: ['basic', 'da', 'tpa', 'hra', 'pension', 'society'].map(k => psWhy(a, k).txt) };
+  });
+  assert.equal(r.a.fma, 1000); assert.equal(r.rd, 0); assert.deepEqual(r.lvl, ['', 0], 'two levels share this basic pay, so it asks');
+  assert.deepEqual([r.chk.okPay, r.chk.okDed, r.chk.okNet], [true, true, true]);
+  assert.deepEqual(r.b, [9520, { hra: 'fixed' }]); assert.equal(r.bad, false);
+  assert.deepEqual(r.why.slice(1), ['63% of basic', '₹1,800 + 63% D.A. on it', '20% of basic', '10% of basic + D.A.', 'Fixed amount · 3.4% of gross']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('payslip: read a picture and a PDF on the device, check, save, log, copy to tracker, and back up the image', async () => {
+  const p = await newPage({ seed: {} }), maker = await p.context().newPage(), asked = [];
+  await maker.setViewportSize({ width: 1200, height: 760 }); await maker.setContent(psHtml());
+  const png = await maker.screenshot(), pdf = await maker.pdf({ format: 'A4', landscape: true, scale: .8 });
+  p.on('request', q => { if (/tesseract|tessdata|pdf(\.worker)?\.min/.test(q.url())) asked.push(new URL(q.url()).host); });
+  await p.locator('[data-sc="salary"]').click(); await p.waitForTimeout(300);
+  const input = p.locator('input[aria-label="Payslip file"]'), check = p.locator('[data-ps="check"]');
+  const nonZero = f => Object.fromEntries(Object.entries(f).filter(([k, v]) => v && k !== 'payInBand'));
+  await input.setInputFiles({ name: 'slip.pdf', mimeType: 'application/pdf', buffer: pdf }); await check.waitFor();
+  assert.equal(await p.locator('[data-ps-check]').getAttribute('data-ps-check'), 'true,true,true', 'PDF totals match');
+  await p.locator('[data-ps="check"] [aria-label="back"], [data-ps="check"] button').first().click(); await p.waitForTimeout(300);
+  await input.setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer: png }); await check.waitFor();
+  assert.equal(await p.locator('[data-ps-check]').getAttribute('data-ps-check'), 'true,true,true', 'picture totals match');
+  assert.match(await p.locator('[data-ps-cell]').innerText(), /₹47,600 is Level 7, cell 3 of the 7th CPC matrix/);
+  await p.getByText('Save payslip', { exact: true }).click(); await p.locator('[data-ps="slip"]').waitFor(); await p.waitForTimeout(400);
+  let d = await stored(p); const s = d.payslips.slips[0];
+  assert.deepEqual(nonZero(s.f), psWant); assert.equal(s.org, 'Sample Office Of Accounts'); assert.deepEqual([s.ym, s.level, s.cell, s.inst.festAdv, s.payBand], ['2026-08', '7', 3, '3/10', '9300-34800']);
+  assert.ok(!JSON.stringify(d.payslips).includes('SAMPLE'), 'the name is not kept as text');
+  assert.ok(asked.length && asked.every(h => h === new URL(base).host), 'readers come from the app itself: ' + asked);
+  const txt = await p.locator('[data-ps="slip"]').innerText();
+  assert.match(txt, /Level 7, cell 3 of 40 · 7th CPC matrix/); assert.match(txt, /₹1,800 \+ 63% D\.A\. on it/); assert.match(txt, /instalment 3\/10/);
+  assert.doesNotMatch(await p.locator('[data-ps-box="e"]').innerText(), /of gross/, 'basic shows its cell, not a share of gross');
+  await p.getByText('Copy to Salary tracker').click(); await p.waitForTimeout(300);
+  d = await stored(p); const row = d.incomeTracker.cells['2026-08'];
+  assert.equal(Object.values(row).reduce((a, b) => a + b, 0), 91042 - 16544, 'tracker adds up to the net'); assert.equal(row.basic, 47600);
+  // An earlier month with lower pay: the increment and D.A. change are logged with a note.
+  await p.evaluate(async () => {
+    const k = 'etp-data-u_t', d = JSON.parse((await window.storage.get(k)).value), a = d.payslips.slips[0];
+    d.payslips.slips.push({ ...a, id: 'old', ym: '2026-06', cell: 2, photo: null, tot: {}, f: { ...a.f, basic: 46200, da: 27720, hra: 9240, pension: 7392 } });
+    await window.storage.set(k, JSON.stringify(d));
+  });
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(400);
+  await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300);
+  const log = await p.locator('[data-pslog="inc"]').innerText();
+  assert.match(log, /July 2026/); assert.match(log, /₹46,200 \(Level 7, cell 2\) to ₹47,600 \(Level 7, cell 3\): ₹1,400, or 3%/);
+  assert.match(await p.locator('[data-pslog="da"]').innerText(), /60% to 63%, due from July 2026/);
+  // Add a promotion by hand: pay is fixed for you, and the entry and note are saved.
+  await p.getByText('＋ Add increment, promotion or revision').click(); await p.waitForTimeout(400);
+  await p.locator('[data-ps="logsheet"] button', { hasText: 'Promotion' }).click();
+  await p.locator('textarea[aria-label="Your note"]').fill('Order received');
+  await p.locator('[data-ps="logsheet"] button', { hasText: /^Save$/ }).click(); await p.waitForTimeout(400);
+  d = await stored(p); assert.deepEqual([d.payslips.log[0].type, d.payslips.log[0].level, d.payslips.log[0].basic, d.payslips.log[0].prevBasic, d.payslips.log[0].note], ['promo', '8', 49000, 47600, 'Order received']);
+  await p.getByRole('button', { name: 'Matrix', exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: 'Full matrix' }).click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-pm="full"] tbody tr').count(), 40);
+  await p.getByRole('button', { name: 'Future', exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: '1 January', exact: true }).click(); await p.waitForTimeout(300);
+  assert.equal((await stored(p)).payslips.set.incMonth, 1); assert.match(await p.locator('[data-hero="payslips"]').innerText(), /1 January/);
+  // The image travels in the backup and comes back from it.
+  const bk = await p.evaluate(async () => {
+    const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), j = JSON.parse(await buildBackupJSON(d)), id = d.payslips.slips.find(s => s.photo).photo.id;
+    await idbDelFile(id); await restoreStmtFiles(j.payslipFiles); const b = await idbGetFile(id); return { n: j.payslips.slips.length, size: b && b.size, late: BK_LATE_KEYS.includes('payslips') };
+  });
+  assert.equal(bk.n, 2); assert.ok(bk.size > 5000); assert.equal(bk.late, true);
   assert.deepEqual(p.errors, []);
 });
 

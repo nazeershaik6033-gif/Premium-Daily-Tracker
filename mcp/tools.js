@@ -547,7 +547,7 @@ tool('categories', 'Categories',
     return '# Categories\n' + table(rows.map(c => `${c.emoji || ''} ${c.label} (id ${c.id}, ${c.kind}${c.custom ? ', custom' : ''}${c.kind === 'expense' ? ', ' + (H.tryf(() => H.F.catNW(c.id), '') || '') : ''})${c.subs && c.subs.length ? ': ' + c.subs.join(', ') : ''}`));
   });
 
-const HIDE = new Set(['statementFiles', 'expensePhotos', 'ledgerPhotos', 'lasPhotos', 'threadFiles', 'loading']);
+const HIDE = new Set(['statementFiles', 'expensePhotos', 'ledgerPhotos', 'lasPhotos', 'threadFiles', 'loanDocFiles', 'payslipFiles', 'loading']);
 tool('data_section', 'Raw data',
   'Raw JSON of one part of the user\'s data, for anything the other tools do not cover (groceries, price watch, planner, Zerodha journal, salary tracker…). ' +
   'Call with no section to list the sections and their sizes. Lists are paged.',

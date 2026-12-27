@@ -279,7 +279,8 @@ const doRestore = async () => {
       restoreStmtFiles(o2.ledgerPhotos),
       restoreStmtFiles(o2.lasPhotos),
       restoreStmtFiles(o2.threadFiles),
-      restoreStmtFiles(o2.loanDocFiles)
+      restoreStmtFiles(o2.loanDocFiles),
+      restoreStmtFiles(o2.payslipFiles)
     ].map(p => p.catch(() => {}))
   );
   if (Array.isArray(o2.sidebarOrder)) {

@@ -23,12 +23,18 @@ async function collectThreadNoteFiles(threads){const out={};for(const th of (thr
 async function collectLasPhotoFiles(las){const out={};for(const p of ((las&&las.docs)||[])){if(p&&p.id&&!p.data&&!out[p.id]){try{const b=await idbGetFile(String(p.id));if(b)out[p.id]={name:p.name||"doc.jpg",type:b.type||"image/jpeg",dataUrl:await _blobToDataUrl(b)}}catch(err){}}}return out}
 // Loan documents (Loan > Documents tab) live in IndexedDB as "lndoc_" files; the loan only keeps {id,name,size,type}.
 async function collectLoanDocFiles(loans){const out={};for(const L of (loans||[])){for(const p of ((L&&L.docs)||[])){if(p&&p.id&&!p.data&&!out[p.id]){try{const b=await idbGetFile(String(p.id));if(b)out[p.id]={name:p.name||"document",type:b.type||p.type||"application/octet-stream",dataUrl:await _blobToDataUrl(b)}}catch(err){}}}}return out}
+async function collectPayslipFiles(ps){
+  const out={};
+  for(const s of ((ps&&ps.slips)||[]))for(const p of [s.photo,s.file]){if(!p||!p.id||p.data)continue;
+    try{const b=await idbGetFile(String(p.id));if(b)out[p.id]={name:p.name||"payslip",type:b.type||p.type,dataUrl:await _blobToDataUrl(b)}}catch(err){}}
+  return out;
+}
 // Small choices kept in localStorage outside the main data (theme, saved searches, lesson progress, loan interest toggle). Raw strings, so nothing is reinterpreted.
 const BK_PREF_KEYS={theme:"etp-theme",searchSaved:"etp-search-saved",lessonsRead:"etp-lessons-read",lnIncInt:"etp-ln-incint"};
 function backupPrefs(){const o={};for(const[k,key]of Object.entries(BK_PREF_KEYS)){try{const v=localStorage.getItem(key);if(v!=null)o[k]=v}catch(e){}}return o}
 function restorePrefs(p){if(!p||typeof p!=="object")return;for(const[k,key]of Object.entries(BK_PREF_KEYS)){if(typeof p[k]==="string"){try{localStorage.setItem(key,p[k])}catch(e){}}}}
 // Data fields that older backups did not carry: restored only when the file has them, so an old backup never blanks them.
-const BK_LATE_KEYS=["openingBalances","financeProfile","upcomingExpenses","alertThreshold","expensePlans","investmentPlans","reminderEnabled","reminderTime","incomeTracker"];
+const BK_LATE_KEYS=["openingBalances","financeProfile","upcomingExpenses","alertThreshold","expensePlans","investmentPlans","reminderEnabled","reminderTime","incomeTracker","payslips"];
 function usePhotoSrc(photos){const[map,sMap]=useState({});useEffect(()=>{let live=true;(async()=>{const need=(photos||[]).filter(p=>p&&p.id&&!p.data&&!map[p.id]);if(!need.length)return;const m={};for(const p of need){try{const b=await idbGetFile(String(p.id));if(b)m[p.id]=await _blobToDataUrl(b)}catch(e){}}if(live&&Object.keys(m).length)sMap(mm=>({...mm,...m}))})();return()=>{live=false}},[photos]);return p=>(p&&p.data)||map[p&&p.id]||null}
 function buildBackupObj(dd) {
   let sidebarOrder = null;
@@ -110,10 +116,12 @@ function buildBackupObj(dd) {
     reminderEnabled: dd.reminderEnabled || false,
     reminderTime: dd.reminderTime || "21:00",
     incomeTracker: dd.incomeTracker || {},
+    payslips: dd.payslips || PS0,
     prefs: backupPrefs()
   };
 }
-async function buildBackupJSON(dd,withFiles=true){const j=buildBackupObj(dd);if(withFiles){try{j.statementFiles=await collectStmtFiles(j.cardStatements)}catch(e){j.statementFiles={}}try{j.expensePhotos=await collectPhotoFiles(j.expenses)}catch(e){j.expensePhotos={}}try{j.ledgerPhotos=await collectLedgerPhotoFiles(j.ledger)}catch(e){j.ledgerPhotos={}}try{j.lasPhotos=await collectLasPhotoFiles(j.las)}catch(e){j.lasPhotos={}}try{j.threadFiles=await collectThreadNoteFiles(j.threads)}catch(e){j.threadFiles={}}try{j.loanDocFiles=await collectLoanDocFiles(j.loanTracker)}catch(e){j.loanDocFiles={}}}return JSON.stringify(j,null,2)}
+async function buildBackupJSON(dd,withFiles=true){const j=buildBackupObj(dd);if(withFiles){try{j.statementFiles=await collectStmtFiles(j.cardStatements)}catch(e){j.statementFiles={}}try{j.expensePhotos=await collectPhotoFiles(j.expenses)}catch(e){j.expensePhotos={}}try{j.ledgerPhotos=await collectLedgerPhotoFiles(j.ledger)}catch(e){j.ledgerPhotos={}}try{j.lasPhotos=await collectLasPhotoFiles(j.las)}catch(e){j.lasPhotos={}}try{j.threadFiles=await collectThreadNoteFiles(j.threads)}catch(e){j.threadFiles={}}try{j.loanDocFiles=await collectLoanDocFiles(j.loanTracker)}catch(e){j.loanDocFiles={}}
+  try{j.payslipFiles=await collectPayslipFiles(j.payslips)}catch(e){j.payslipFiles={}}}return JSON.stringify(j,null,2)}
 async function gdUpload(json){const token=localStorage.getItem("gd_token");if(!token)throw new Error("Not connected to Google Drive");const fname=`expense-backup-${new Date().toISOString().slice(0,10)}.json`;const meta=JSON.stringify({name:fname,mimeType:"application/json"});const form=new FormData();form.append("metadata",new Blob([meta],{type:"application/json"}));form.append("file",new Blob([json],{type:"application/json"}));const res=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});if(!res.ok){const txt=await res.text().catch(()=>res.status);throw new Error("Upload failed ("+res.status+"): "+txt)}}
 
 // === CSV EXPORT (card transactions) ===

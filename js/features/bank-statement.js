@@ -104,11 +104,12 @@ let _pdfjsP=null;
 function ensurePdfjs(){
   if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
   if(_pdfjsP)return _pdfjsP;
-  const V="3.11.174",B="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/";
-  _pdfjsP=new Promise((res,rej)=>{const s=document.createElement("script");s.src=B+"pdf.min.js";s.crossOrigin="anonymous";s.onload=async()=>{const L=window.pdfjsLib;if(!L){_pdfjsP=null;return rej(new Error("PDF reader didn't load"))}
-    // A cross-origin worker can't be started directly; load its code into a blob URL instead.
-    try{const w=await fetch(B+"pdf.worker.min.js");const code=await w.text();L.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:"application/javascript"}))}catch(e){L.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js"}
-    res(L)};s.onerror=()=>{_pdfjsP=null;rej(new Error("Couldn't load the PDF reader. Check your connection and try again."))};document.head.appendChild(s)});
+  // The PDF reader ships with the app (lib/pdf), so it also works with no internet.
+  const B=new URL("lib/pdf/",document.baseURI).href;
+  _pdfjsP=new Promise((res,rej)=>{const s=document.createElement("script");s.src=B+"pdf.min.js";
+    s.onload=()=>{const L=window.pdfjsLib;if(!L){_pdfjsP=null;return rej(new Error("PDF reader didn't load"))}
+      L.GlobalWorkerOptions.workerSrc=B+"pdf.worker.min.js";res(L)};
+    s.onerror=()=>{_pdfjsP=null;rej(new Error("Couldn't load the PDF reader. Check your connection and try again."))};document.head.appendChild(s)});
   return _pdfjsP;
 }
 // → {pages:[[{s,x0,x1,y,h}]]}. Throws {code:"password"|"badpassword"} for locked PDFs.
