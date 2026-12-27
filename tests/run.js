@@ -1759,6 +1759,15 @@ test('payslip reader: lost decimals and an unread amount are mended from the tot
   assert.equal(r.a.fma, 1000); assert.equal(r.rd, 0); assert.deepEqual(r.lvl, ['', 0], 'two levels share this basic pay, so it asks');
   assert.deepEqual([r.chk.okPay, r.chk.okDed, r.chk.okNet], [true, true, true]);
   assert.deepEqual(r.b, [9520, { hra: 'fixed' }]); assert.equal(r.bad, false);
+  // A row misread at the first size is caught by the totals, and the picture is read again at another size.
+  const again = await p.evaluate(async () => {
+    const good = ['BASIC PAY 47600.00', 'DA % 29988.00', 'H.R.A 9520.00', 'FEM.A 1000.00', 'PENSION 7759.00', 'TOTAL PAYMENT 88108.00 TOTAL DEDUCTION 7759.00', 'NET SALARY 80349.00'];
+    const sizes = [], real = psOcrLines, cv = document.createElement('canvas'); cv.width = 1200; cv.height = 700;
+    psOcrLines = async c => { sizes.push(c.width); return sizes.length < 2 ? good.map(x => x.replace('FEM.A', 'QQ')) : good; };
+    try { const { slip } = await psReadFile(new File([await new Promise(ok => cv.toBlob(ok))], 's.png', { type: 'image/png' })); return { fma: slip.f.fma, ok: psCheck(slip).okNet, sizes }; }
+    finally { psOcrLines = real; }
+  });
+  assert.deepEqual(again, { fma: 1000, ok: true, sizes: [2400, 1800] });
   assert.deepEqual(r.why.slice(1), ['63% of basic', '₹1,800 + 63% D.A. on it', '20% of basic', '10% of basic + D.A.', 'Fixed amount · 3.4% of gross']);
   assert.deepEqual(p.errors, []);
 });

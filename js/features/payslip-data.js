@@ -13,7 +13,7 @@ const PS_FIELDS=[
   ["basic","Basic pay","e",/BASIC(?:\s*PAY)?/],["da","D.A.","e",/D\.?\s?A\.?\s?%?|DEARNESS\s*ALLOWANCE/],
   ["tpa","Transport (T.P.A.)","e",/T\.?\s?P?\.?\s?[AT]\.?A?\.?|TRANSPORT\s*ALL\w*/],["hra","H.R.A.","e",/H\.?\s?R\.?\s?A\.?|HOUSE\s*RENT\s*ALL\w*/],
   ["cca","C.C.A.","e",/C\.?\s?C\.?\s?A\.?/],["splPay","Special pay","e",/SPE?C?I?A?L\.?\s*PAY/],["persPay","Personal pay","e",/PERS\w*\.?\s*PAY/],
-  ["fma","Medical (F.M.A.)","e",/[FE]\.?\s?M\.?\s?A\.?|MEDICAL\s*ALL\w*/],["depAllw","Deputation allowance","e",/DEP\w*\.?\s*ALLW?\w*\.?/],
+  ["fma","Medical (F.M.A.)","e",/(?:FE|[FE])\.?\s?M\.?\s?A\.?|MEDICAL\s*ALL\w*/],["depAllw","Deputation allowance","e",/DEP\w*\.?\s*ALLW?\w*\.?/],
   ["tuition","Tuition fee","e",/TUI?TION\s*FEES?/],["washing","Washing allowance","e",/WASHING\s*ALLW?\w*\.?/],["sfa","Small family allowance","e",/S\.?\s?F\.?\s?A\.?/],
   ["others","Others","e",/OTHERS/],["bArr","Basic arrears","e",/B\s*ARREARS?/],["daArr","D.A. arrears","e",/D\.?\s?A\.?\s*ARREARS?/],["hraArr","H.R.A. arrears","e",/H\.?\s?R\.?\s?A\.?\s*ARREARS?/],
   ["spf","S.P.F. contribution","d",/[SG]PF\s*CONTR\w*\.?/],["pension","Pension","d",/PENSION|NPS(?:\s*CONTR\w*)?/],["cghs","C.G.H.S.","d",/CGHS/],["gis","Group insurance (G.I.S.)","d",/(?:CGE)?GIS/],
@@ -150,8 +150,8 @@ async function psOcrLines(canvas,onPct){
   }finally{try{await w.terminate()}catch(e){}}
 }
 // Grey, stretched contrast, and small slips enlarged: thin print reads much better at ~2400px.
-function psPrep(src){
-  const k=Math.min(3,Math.max(1,2400/Math.max(src.width,src.height))),cv=document.createElement("canvas");
+function psPrep(src,size=2400){
+  const k=Math.min(3,Math.max(size<2400?.5:1,size/Math.max(src.width,src.height))),cv=document.createElement("canvas");
   cv.width=Math.round(src.width*k);cv.height=Math.round(src.height*k);
   const x=cv.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(src,0,0,cv.width,cv.height);
   const im=x.getImageData(0,0,cv.width,cv.height),d=im.data;let lo=255,hi=0;
@@ -186,7 +186,13 @@ async function psPdf(file,password){
 async function psReadFile(file,{password,onPct}={}){
   const pdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name||"");
   const src=pdf?await psPdf(file,password):{canvas:await loadOrientedCanvas(file,3200),lines:null};
-  const lines=src.lines||await psOcrLines(psPrep(src.canvas),onPct),r=psParseLines(lines);
+  let r=psParseLines(src.lines||await psOcrLines(psPrep(src.canvas),onPct));
+  // Totals that don't add up mean a row was misread: look again at other sizes and keep the reading that adds up best.
+  const good=x=>{const q=psCheck(psFinish(x));return[q.okPay,q.okDed,q.okNet].filter(v=>v===true).length};
+  if(!src.lines&&Object.keys(r.f).length>=4)for(const size of[1800,3000]){
+    if(good(r)===3)break;
+    const r2=psParseLines(await psOcrLines(psPrep(src.canvas,size),onPct));if(good(r2)>good(r))r=r2;
+  }
   const photo=psJpeg(src.canvas);
   if(Object.keys(r.f).length<4||!r.f.basic&&!r.tot.net){const e=new Error("Couldn't find the pay lines on this one. Try a straight, sharp picture of the whole slip.");e.photo=photo;throw e}
   return{slip:psFinish(r),photo};
