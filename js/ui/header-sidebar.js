@@ -45,13 +45,14 @@ function AppHeader({onMenu,onSearch,onToggleTheme,isDark,theme,onHome,onThreads,
   ]})})
 }
 const SB_ORDER_KEY="etp-sidebar-order";
-const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","loanTracker","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","calculators","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
+const DEFAULT_SB=["h:Money","accounts","savings","groceries","monthHist","payslips","cards","cashback","transfer","investments","wealth","netWorth","budgetTrack","annualExp","budgetLoans","autopilot","loanTracker","debtPlan","h:Plan & Track","bills","goals","diary","recurring","upcomingExp","categoryBudgets","h:Insights","breakdown","monthlyReport","tips","dailyLesson","wrapped","rules","h:Tools","calculators","expPlanner","investCalc","cardPayFix","profiles","upiShortcut","h:AI","moneyChat","subAudit","docScan","stmtAnalyze","stmtImports","aiInsights","h:Settings & Data","categories","merchantRules","backup","userMgr","settings"];
 const SB_META = {
   calculators: { e: "🧮", l: "Calculators", s: "Budget planner, loans, Zerodha & more" },
   upiShortcut: { e: "📲", l: "UPI Share Shortcut", s: "Share a Kiwi / PhonePe / GPay receipt → expense" },
   cashback: { e: "💸", l: "Cashback", s: "Card rewards by cycle or date range" },
   moneyChat: { e: "🧞", l: "Ask Your Money", s: "AI that sees your whole picture" },
   subAudit: { e: "🔍", l: "Subscription Auditor", s: "Recurring charges, hikes & cancels" },
+  payslips: { e: "💼", l: "Payslips", s: "Salary slips, pay log, 7th CPC matrix" },
   docScan: { e: "🪪", l: "Scan Payslip / Statement", s: "Log income & investments from a photo" },
   stmtAnalyze: { e: "📥", l: "Statement Analyzer", s: "Find missing transactions & discrepancies" },
   stmtImports: { e: "📊", l: "Statement Imports", s: "Review transactions logged from statements" },

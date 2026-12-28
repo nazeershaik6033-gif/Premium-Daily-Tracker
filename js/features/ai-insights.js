@@ -252,7 +252,7 @@ function SubAudit({data,onClose,onFlt}){
 }
 
 // === DOCUMENT SCAN (payslip → income · holdings statement → investments) ===
-function DocScan({data,onClose,onAddEntry,onAddInvestment}){
+function DocScan({data,onClose,onAddEntry,onAddInvestment,onPayslips}){
   const[mode,sMode]=useState("payslip");
   const[busy,sBusy]=useState(false);const[err,sErr]=useState(null);
   const[slip,sSlip]=useState(null);const[holds,sHolds]=useState(null);const[sel,sSel]=useState({});const[done,sDone]=useState(null);
@@ -301,6 +301,8 @@ function DocScan({data,onClose,onAddEntry,onAddInvestment}){
     t(SH,{title:t("em",{children:"Scan a Document"}),onBack:onClose}),
     t("div",{style:{fontSize:13,color:c.td,marginBottom:16,lineHeight:1.5},children:"Photograph a salary slip to log income, or a holdings statement to fill My Investments — same AI scan as receipts."}),
     o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,borderRadius:12,border:`1px solid ${c.brs}`,marginBottom:16},children:[["payslip","📄 Salary slip"],["holdings","📊 Holdings stmt"]].map(([id,l2])=>t("button",{key:id,onClick:()=>{sMode(id);sErr(null);sSlip(null);sHolds(null);sDone(null)},className:"f1 tr",style:{padding:"9px 0",background:mode===id?(c.aurora?c.ac+"24":c.ac):"transparent",color:mode===id?(c.aurora?c.ac:(c.onAc||"#0a0a0a")):c.td,borderRadius:9,fontSize:12.5,fontWeight:mode===id?700:400,border:"none"},children:l2}))}),
+    mode==="payslip"&&onPayslips&&o("button",{onClick:onPayslips,className:"w100 f ia jb act98 tr",style:{gap:10,padding:"13px 14px",marginBottom:12,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,color:"inherit",textAlign:"left"},children:[
+      o("div",{children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:"Read it offline in Payslips"}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:"Every field, no AI key needed, keeps the image"})]}),t("span",{style:{color:c.ac,fontSize:17},children:"›"})]}),
     t("input",{ref:fileRef,type:"file",accept:"image/*",style:{display:"none"},onChange:e=>{scan(e.target.files&&e.target.files[0]);e.target.value=""}}),
     t("button",{disabled:busy,onClick:()=>fileRef.current&&fileRef.current.click(),className:"w100 act98 tr",style:{padding:"15px 0",background:busy?c.sf2:c.ac,color:busy?c.tm:(c.onAc||"#0a0a0a"),borderRadius:14,fontWeight:600,fontSize:15,border:"none"},children:busy?"Reading the document…":(mode==="payslip"?"📸 Snap / upload salary slip":"📸 Snap / upload holdings statement")}),
     err&&t("div",{style:{background:c.co+"20",border:`1px solid ${c.co}40`,borderRadius:12,padding:"10px 14px",marginTop:12,fontSize:13,color:c.co,lineHeight:1.5},children:err}),

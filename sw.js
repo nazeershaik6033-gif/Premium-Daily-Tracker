@@ -5,11 +5,14 @@
 //   always gets the latest build and never mixes a new page with old code. The cached copy is used only
 //   when the network fails or takes longer than 6 s. The app-code list is read from index.html at
 //   install time, so adding a <script src="js/..."> there is all a new file needs.
+// - lib/ (payslip and PDF readers): cache first, in their own cache.
 // - Versioned libraries from CDNs (React, SheetJS) and Google Fonts: cache first.
 // - Other same-origin files (icons, manifest): served from cache, refreshed in the background.
 // - Everything else (AI APIs, Google Drive, …) is not touched.
 
 const CACHE = 'etp-shell-v2';
+// Readers in lib/ (payslips, PDFs): big and unchanging, so kept apart and never fetched twice.
+const LIB_CACHE = 'etp-lib-v1';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js',
@@ -33,7 +36,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('etp-shell-') && k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => /^etp-(shell|lib)-/.test(k) && k !== CACHE && k !== LIB_CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -69,8 +72,8 @@ async function networkFirst(req, key) {
   }
 }
 
-async function cacheFirst(req) {
-  const c = await caches.open(CACHE);
+async function cacheFirst(req, name) {
+  const c = await caches.open(name || CACHE);
   const hit = await c.match(req);
   if (hit) return hit;
   const res = await fetch(req);
@@ -96,6 +99,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(networkFirstPage(req));
   } else if (sameOrigin && /\/(js|css)\/[^/]+(\/[^/]+)?\.(js|css)$/.test(url.pathname)) {
     e.respondWith(networkFirst(req));
+  } else if (sameOrigin && /\/lib\/(ocr|pdf)\/[^/]+$/.test(url.pathname)) {
+    e.respondWith(cacheFirst(req, LIB_CACHE));
   } else if (CACHE_FIRST_HOSTS.includes(url.hostname)) {
     e.respondWith(cacheFirst(req));
   } else if (sameOrigin && !url.pathname.endsWith('/sw.js')) {

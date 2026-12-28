@@ -7,6 +7,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 - `css/app.css`: all global CSS (themes, motion, nav, lists). Components mostly use inline `style`.
 - `js/`: **classic scripts, not modules.** They share one global scope and run in the order `index.html` lists them. Any top-level `function` or `const` in one file can be used from any other file inside a function or component body.
 - `sw.js`: offline cache. It reads the list of `js/` and `css/` files from `index.html` when it installs, so a new file needs no edit there.
+- `lib/`: the picture (Tesseract) and PDF (pdf.js) readers, shipped with the app so payslips and PDFs are read with no internet. Large minified files: never read them. See `lib/README.md`.
 - `tests/run.js`: Playwright tests (`npm test`), run in parallel workers (`ETP_WORKERS`, default up to 4). Where the CDNs are blocked, set `ETP_LIBS_DIR` (see the file header).
 - `mcp/`: MCP server (Node, no dependencies) so Claude can answer questions about the user's data. It loads every `js/` file except `splash.js` and `boot.js` into a Node `vm` and reads a backup `.json`; see `mcp/README.md`. `tests/mcp.js` tests it (part of `npm test`).
 
@@ -35,6 +36,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/setup.js | React globals, `t`/`o` element helpers, inline SVG icons |
 | js/core/theme.js | Themes (`c` colours, dark/light/Studio…), layout tokens, `computeAW` |
 | js/data/lessons.js | `LESSONS` daily-lesson library (data only) |
+| js/data/pay-matrix.js | 7th CPC `PAY_MATRIX` (`pmCell`, `pmNext`, `pmPromote`), D.A. rates `PM_DA`/`pmDaAt` |
 | js/core/categories.js | Default categories `CE`/`CI`, custom categories, Needs-vs-Wants, frequencies, currencies |
 | js/core/utils.js | `uid`, money and date formatting, time of day, AI date parsing, SMS/receipt date and time (`txnWhen`), recurring-expense helpers |
 | js/core/upi-receipt.js | Parsing UPI receipts from the clipboard |
@@ -113,6 +115,8 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/calculators-screen.js | `CALCULATORS` tile registry, `CalculatorsScreen` (budget hero + tool grid), `EmiCalcSheet` |
 | js/features/advanced-stats-screen.js | `AdvancedStats` screen |
 | js/features/salary-tracker.js | `SalaryTracker` |
+| js/features/payslip-data.js | Payslips: fields `PS_FIELDS`, offline reading (`psReadFile`, `psParseLines`, `psRepair`), how amounts are worked out (`psWhy`), pay log events, projections (`psProject`, `psPromo`) |
+| js/features/payslips.js | `Payslips` screen: slips, check screen, slip page, pay log, matrix, future pay |
 | js/features/ai-chat-bill-scan.js | `Chat`, `BillScan` |
 | js/features/voice-log.js | Voice parsing, `VoiceAdd` |
 | js/features/tips.js | `Tips` (financial health) |
