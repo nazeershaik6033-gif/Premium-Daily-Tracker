@@ -36,7 +36,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/setup.js | React globals, `t`/`o` element helpers, inline SVG icons |
 | js/core/theme.js | Themes (`c` colours, dark/light/Studio…), layout tokens, `computeAW` |
 | js/data/lessons.js | `LESSONS` daily-lesson library (data only) |
-| js/data/pay-matrix.js | 7th CPC `PAY_MATRIX` (`pmCell`, `pmNext`, `pmPromote`), D.A. rates `PM_DA`/`pmDaAt` |
+| js/data/pay-matrix.js | 7th CPC `PAY_MATRIX` (`pmCell`, `pmNext`, `pmPromote`), D.A. rates `PM_DA`/`pmDaAt`, each rise with its announcement date (`PM_DA_ANN`, `pmDaNews`; a new rise goes in both `PM_DA` and `PM_DA_ANN`) |
 | js/core/categories.js | Default categories `CE`/`CI`, custom categories, Needs-vs-Wants, frequencies, currencies |
 | js/core/utils.js | `uid`, money and date formatting, time of day, AI date parsing, SMS/receipt date and time (`txnWhen`), recurring-expense helpers |
 | js/core/upi-receipt.js | Parsing UPI receipts from the clipboard |
@@ -115,8 +115,8 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/calculators-screen.js | `CALCULATORS` tile registry, `CalculatorsScreen` (budget hero + tool grid), `EmiCalcSheet` |
 | js/features/advanced-stats-screen.js | `AdvancedStats` screen |
 | js/features/salary-tracker.js | `SalaryTracker` |
-| js/features/payslip-data.js | Payslips: fields `PS_FIELDS`, offline reading (`psReadFile`, `psParseLines`, `psRepair`), how amounts are worked out (`psWhy`), pay log events, projections (`psProject`, `psPromo`), months copied from another (`psCopy`, `psFill`; always save them with `psPut`, which never touches a scanned or typed month) |
-| js/features/payslips.js | `Payslips` screen: slips, check screen, slip page, repeat a month (`PsRepeat`, `PsAsk`), check a copied month against its real slip (`PsCompare`), pay log, matrix, future pay |
+| js/features/payslip-data.js | Payslips: fields `PS_FIELDS`, offline reading (`psReadFile`, `psParseLines`, `psRepair`), how amounts are worked out (`psWhy`), pay log events and D.A. rises (`psTimeline`), calendar or financial years (`psYears`), projections (`psProject`, `psPromo`), months copied from another (`psCopy`, `psFill`; always save them with `psPut`, which never touches a scanned or typed month) |
+| js/features/payslips.js | `Payslips` screen: slips by year (`PsYearHead`, `PsMonths`), check screen, slip page, repeat a month (`PsRepeat`, `PsAsk`), check a copied month against its real slip (`PsCompare`), pay log timeline (`PsLogRow`, `PsDaSheet`), matrix, future pay |
 | js/features/ai-chat-bill-scan.js | `Chat`, `BillScan` |
 | js/features/voice-log.js | Voice parsing, `VoiceAdd` |
 | js/features/tips.js | `Tips` (financial health) |

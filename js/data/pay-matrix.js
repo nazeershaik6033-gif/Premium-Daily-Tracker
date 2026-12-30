@@ -24,5 +24,19 @@ const PM_DA=[["2016-01",0],["2016-07",2],["2017-01",4],["2017-07",5],["2018-01",
   ["2023-01",42],["2023-07",46],["2024-01",50],["2024-07",53],["2025-01",55],["2025-07",58],["2026-01",60],["2026-07",63]];
 const pmDaList=extra=>{const m=Object.fromEntries(PM_DA);for(const[k,v]of Object.entries(extra||{}))m[k]=v;return Object.entries(m).sort((a,b)=>a[0]<b[0]?-1:1)};
 const pmDaAt=(ym,extra)=>{let r=0;for(const[k,v]of pmDaList(extra))if(k<=ym)r=v;return r};
+// The day the Union Cabinet approved each rise (from 2021).
+const PM_DA_ANN={"2021-07":"2021-10-21","2022-01":"2022-03-30","2022-07":"2022-09-28","2023-01":"2023-03-24","2023-07":"2023-10-18",
+  "2024-01":"2024-03-07","2024-07":"2024-10-16","2025-01":"2025-03-28","2025-07":"2025-10-01","2026-01":"2026-04-18","2026-07":"2026-10-28"};
+// Every D.A. rise, oldest first: [{ym, from, to, ann}]. July 2021 came in two steps: 28% in July, then 31% in October.
+// extra: your own rates {ym: %}; dates: their announcement dates {ym: "yyyy-mm-dd"}.
+function pmDaNews(extra,dates){
+  const L=pmDaList(extra),std=Object.fromEntries(PM_DA),out=[];
+  for(let i=1;i<L.length;i++){const[ym,to]=L[i],from=L[i-1][1],ann=(dates||{})[ym]||(std[ym]===to&&PM_DA_ANN[ym])||"";
+    if(ym==="2021-07"&&to===31)out.push({ym,from,to:28,ann:"2021-07-14"},{ym,from:28,to,ann});
+    else out.push({ym,from,to,ann})}
+  return out;
+}
+// Rates a slip of that month can show: the new one, and the old one until the rise was announced.
+const pmDaShown=ym=>{const S=new Set([pmDaAt(ym)]);for(const n of pmDaNews())if(n.ym<=ym&&n.ann.slice(0,7)>=ym){S.add(n.from);S.add(n.to)}return[...S]};
 // H.R.A. for X/Y/Z cities goes up when D.A. crosses 25% and 50%.
 const pmHraAt=(da,city="X")=>({X:[24,27,30],Y:[16,18,20],Z:[8,9,10]}[city]||[24,27,30])[da>=50?2:da>=25?1:0];
