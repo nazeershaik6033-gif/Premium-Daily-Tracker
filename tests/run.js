@@ -1805,9 +1805,12 @@ test('payslip: read a picture and a PDF on the device, check, save, log, copy to
   });
   await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(400);
   await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300);
-  const log = await p.locator('[data-pslog="inc"]').innerText();
-  assert.match(log, /July 2026/); assert.match(log, /₹46,200 \(Level 7, cell 2\) to ₹47,600 \(Level 7, cell 3\): ₹1,400, or 3%/);
-  assert.match(await p.locator('[data-pslog="da"]').innerText(), /60% to 63%, due from July 2026/);
+  assert.match(await p.locator('[data-pslog="inc"]').innerText(), /Annual increment\s+\+₹1,400\s+Basic ₹46,200 → ₹47,600 · July 2026/);
+  assert.match(await p.locator('[data-pslog="da"]').innerText(), /D\.A\. 60% → 63%[\s\S]*Counts from 1 Jul 2026[\s\S]*Announced 28 Oct 2026/);
+  await p.locator('[data-pslog="inc"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-ps="preview"]').innerText(), /₹46,200 \(Level 7, cell 2\) to ₹47,600 \(Level 7, cell 3\): ₹1,400, or 3%/);
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300);
   // Add a promotion by hand: pay is fixed for you, and the entry and note are saved.
   await p.getByText('＋ Add increment, promotion or revision').click(); await p.waitForTimeout(400);
   await p.locator('[data-ps="logsheet"] button', { hasText: 'Promotion' }).click();
@@ -1866,9 +1869,13 @@ test('payslip repeat: fill many months in one go, months to come are not counted
   assert.match(await p.locator('[data-ps="runs"]').innerText(), /Dec 2026 to Jun 2027\s+7 months · same as November 2026\s+₹80,183\s+Total for 7 months\s+₹5,61,281/);
   await p.getByRole('button', { name: 'Fill 7 months' }).click(); await p.waitForTimeout(500);
   assert.deepEqual(await yms(), ['2026-11', '2026-12=', '2027-01=', '2027-02=', '2027-03=', '2027-04=', '2027-05=', '2027-06=']);
-  assert.match(await p.locator('[data-hero="payslips"]').innerText(), /December 2026/);
+  assert.match(await p.locator('[data-hero="payslips"]').innerText(), /2026\s+2 of 12 months\s+₹1,60,366/, 'months to come are not in the total');
+  assert.match(await p.locator('[data-ps-year="2027"]').innerText(), /6 months expected/);
+  await p.locator('[data-ps-year="2027"]').click(); await p.waitForTimeout(200);
   assert.match(await p.locator('[data-slip-group]').innerText(), /January to June\s+6 months · Same as Nov 2026\s+₹80,183\s+each, expected/);
+  await p.getByText('Jan to Dec ⇄').click(); await p.waitForTimeout(300); await p.locator('[data-ps-year="2026-27"]').click(); await p.waitForTimeout(200);
   const fy = await p.locator('[data-ps-fy="2026-27"]').innerText(); assert.match(fy, /1 slip \+ 1 copied/); assert.match(fy, /Take-home\s+₹1,60,366/);
+  await p.getByText('Apr to Mar ⇄').click(); await p.waitForTimeout(300); await p.locator('[data-ps-year="2027"]').click(); await p.waitForTimeout(200);
   // Change one amount in one month: it becomes your own entry, the others stay.
   await p.locator('[data-slip-group]').click(); await p.waitForTimeout(200); await p.locator('[data-slip="2027-02"]').click(); await p.waitForTimeout(300);
   await p.getByText('Change amounts').click(); await p.waitForTimeout(300);
@@ -1940,6 +1947,50 @@ test('payslip check: a real slip is compared with its copied month before saving
   assert.match(await p.locator('body').innerText(), /Replace December 2026\?/); assert.equal((await saved()).find(x => x.ym === '2026-12').f.society, 3600, 'not replaced yet');
   await p.getByRole('button', { name: 'Replace', exact: true }).click(); await p.locator('[data-ps="slip"]').waitFor(); await p.waitForTimeout(500);
   assert.match(await p.locator('[data-ps="checked"]').innerText(), /✓ Matches the copied December\s+Every amount is the same\. Net ₹80,183/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('payslip years: one list of years, calendar or financial, with empty months to add', async () => {
+  const f = { basic: 25500, da: 4335, hra: 6120, pension: 2984 }, mk = (id, ym, o = {}) => ({ id, ym, level: '4', cell: 1, f: { ...f, ...o }, inst: {}, extra: [], tot: {}, photo: null });
+  const p = await newPage({ seed: { payslips: { log: [], set: {}, slips: [mk('a', '2025-02'), mk('b', '2025-03'), mk('c', '2025-04', { basic: 26300 }), mk('d', '2026-11', { basic: 27900 }), mk('e', '2026-12', { basic: 27900 })] } } });
+  await psNow30Dec(p); const yrs = () => p.locator('[data-ps-year]').evaluateAll(L => L.map(x => x.dataset.psYear + (x.getAttribute('aria-expanded') === 'true' ? '*' : '')));
+  assert.deepEqual(await yrs(), ['2026*', '2025']); assert.equal(await p.locator('[data-ps-empty]').count(), 10);
+  assert.match(await p.locator('[data-ps-year="2026"]').innerText(), /2 of 12 months\s+₹70,742\s+▲ 6\.4%/);
+  await p.locator('[data-ps-year="2025"]').click(); await p.waitForTimeout(200); assert.deepEqual(await yrs(), ['2026', '2025*']);
+  assert.match(await p.locator('[data-ps-fy="2025"]').innerText(), /Totals for 2025[\s\S]*Take-home\s+₹99,713/);
+  // The financial year moves February and March 2025 into 2024-25. The choice is kept.
+  await p.getByText('Jan to Dec ⇄').click(); await p.waitForTimeout(300); assert.deepEqual(await yrs(), ['2026-27', '2025-26*', '2024-25']);
+  assert.match(await p.locator('[data-slip="2025-04"]').innerText(), /April 2025\s+Typed in · basic ₹26,300/);
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(400);
+  assert.deepEqual(await yrs(), ['2026-27*', '2025-26', '2024-25']); assert.equal((await stored(p)).payslips.set.fy, true);
+  // October 2026 is empty: copy the last month before it, without touching the others.
+  const before = (await stored(p)).payslips.slips;
+  await p.locator('[data-ps-empty="2026-10"]').click(); await p.waitForTimeout(400); await p.getByText(/^Same as April 2025/).click(); await p.waitForTimeout(500);
+  const s = (await stored(p)).payslips.slips; assert.deepEqual(s.find(x => x.ym === '2026-10').copy, '2025-04'); assert.deepEqual(s.filter(x => !x.copy), before);
+  await p.locator('[data-ps-empty="2026-09"]').click(); await p.waitForTimeout(400); await p.locator('[data-ps="addmonth"]').getByText('Type it in').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-ps="check"]').innerText(), /./); assert.equal(await p.locator('[data-ps="check"] input[type="month"]').first().inputValue(), '2026-09');
+  assert.deepEqual(p.errors, []);
+});
+
+test('pay log: every D.A. rise since the first month, with its announcement date, H.R.A. and what it adds', async () => {
+  const f = { basic: 25500, da: 4335, tpa: 2106, hra: 6120, pension: 2984 }, mk = (id, ym, da, hra, o = {}) => ({ id, ym, level: '4', cell: 1, f: { ...f, da: 255 * da, hra: 255 * hra, ...o }, inst: {}, extra: [], tot: {}, photo: null });
+  // Slips of 2021 as printed then: 17% in April, 28% in August, 31% with three months of arrears in October.
+  const p = await newPage({ seed: { payslips: { log: [], set: {}, slips: [mk('a', '2021-04', 17, 24), mk('b', '2021-08', 28, 27), mk('c', '2021-10', 31, 27, { daArr: 2295 })] } } }); await psNow30Dec(p);
+  await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300);
+  const L = await p.evaluate(async () => { const P = psOf(JSON.parse((await window.storage.get('etp-data-u_t')).value)); return { t: psTimeline(P).map(e => [e.ym, e.daFrom, e.daTo, e.ann, e.hraTo]), arr: psWhy(P.slips[2], 'daArr').txt,
+    shown: [pmDaShown('2021-07'), pmDaShown('2021-09'), pmDaShown('2021-11'), pmDaShown('2026-08')] } });
+  assert.deepEqual(L.t, [['2026-07', 60, 63, '2026-10-28', 30], ['2026-01', 58, 60, '2026-04-18', 30], ['2025-07', 55, 58, '2025-10-01', 30], ['2025-01', 53, 55, '2025-03-28', 30], ['2024-07', 50, 53, '2024-10-16', 30], ['2024-01', 46, 50, '2024-03-07', 30],
+    ['2023-07', 42, 46, '2023-10-18', 27], ['2023-01', 38, 42, '2023-03-24', 27], ['2022-07', 34, 38, '2022-09-28', 27], ['2022-01', 31, 34, '2022-03-30', 27], ['2021-07', 28, 31, '2021-10-21', 27], ['2021-07', 17, 28, '2021-07-14', 27]]);
+  assert.equal(L.arr, '3% more D.A. for 3 months'); assert.deepEqual(L.shown.map(x => x.sort()), [[17, 28, 31], [28, 31], [31], [60, 63]]);
+  const y21 = p.locator('[data-ps-logyear="2021"] [data-pslog="da"]'); assert.match(await y21.nth(1).innerText(), /D\.A\. 17% → 28%\s+\+₹2,805[\s\S]*Announced 14 Jul 2021[\s\S]*H\.R\.A\. 24% → 27%/);
+  assert.match(await p.locator('[data-ps-logyear="2026"] [data-pslog="da"]').first().innerText(), /60% → 63%\s+\+3%/, 'no rupees without a slip near that month');
+  await y21.nth(0).click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-ps="dasheet"]').innerText(), /Announced\s+21 Oct 2021\s+Counts from\s+1 Jul 2021[\s\S]*\+₹765 a month[\s\S]*Due for July to September\s+3 months before the announcement\s+₹2,295/);
+  // A new rate with its date, typed in when it is announced.
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.clock.setFixedTime(new Date(2027, 3, 5, 12)); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300); await p.getByText('＋ Add or correct').click(); await p.waitForTimeout(400);
+  await p.locator('input[aria-label="D.A. percent"]').fill('65'); await p.locator('input[aria-label="D.A. percent"]').blur(); await p.locator('input[aria-label="Announced on"]').fill('2027-03-24'); await p.getByText('Save rate').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-ps-logyear="2027"]').innerText(), /63% → 65%[\s\S]*Announced 24 Mar 2027/);
   assert.deepEqual(p.errors, []);
 });
 

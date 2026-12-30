@@ -111,7 +111,7 @@ function psRepair(s){
     if(un.length===1&&off>0)fix.push([un[0],off]);
     for(const k of keys){const v=f[k]||0;if(!v)continue;for(const w of[v/100,v*100])if(near(w-v,off))fix.push([k,w])}
     // D.A. and H.R.A. are known shares of basic: if the gap brings one to its proper rate, that was the misread.
-    if(!fix.length&&kind==="e"&&f.basic)for(const k of["da","hra"]){const w=(f[k]||0)+off,ok=k==="da"?[pmDaAt(s.ym||psYm(Date.now()))]:[8,9,10,16,18,20,24,27,30];
+    if(!fix.length&&kind==="e"&&f.basic)for(const k of["da","hra"]){const w=(f[k]||0)+off,ok=k==="da"?pmDaShown(s.ym||psYm(Date.now())):[8,9,10,16,18,20,24,27,30];
       if(w>0&&ok.some(p=>p&&near(w,f.basic*p/100)))fix.push([k,w])}
     if(fix.length===1){f[fix[0][0]]=_r2(fix[0][1]);flags[fix[0][0]]="fixed"}
   }
@@ -223,9 +223,8 @@ function psWhy(s,k){
 // D.A. arrears usually pay the new rate for the months since it began. Names the months when the sum fits.
 function psDaArrFit(s){
   const v=s.f.daArr||0,b=s.f.basic||0;if(!v||!b)return null;
-  const L=pmDaList(),i=L.map(x=>x[0]<=s.ym).lastIndexOf(true);if(i<1)return null;
-  const up=L[i][1]-L[i-1][1],R=psRates(s);
-  for(let m=1;m<=8;m++)for(const base of[b,b+(R.tpaBase||0)]){
+  const N=pmDaNews().filter(x=>x.ym<=s.ym).reverse(),R=psRates(s);
+  for(const{from,to}of N.filter(x=>x.ym===N[0].ym))for(let m=1;m<=8;m++)for(const base of[b,b+(R.tpaBase||0)]){const up=to-from;
     if(Math.abs(base*up/100*m-v)<=m+1)return{txt:`${up}% more D.A. for ${m} month${m===1?"":"s"}`,calc:`${base.toLocaleString("en-IN")} × ${up}% × ${m}`}}
   return null;
 }
@@ -311,6 +310,36 @@ function psEvents(P){
   const hand=P.log.map(e=>({...e,auto:false}));
   return[...hand,...out.filter(e=>!hand.some(h=>h.ym===e.ym&&(h.type==="da")===(e.type==="da")))].sort((x,y)=>x.ym<y.ym?1:x.ym>y.ym?-1:0);
 }
+const psDay=iso=>{const[y,m,d]=iso.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+// City class for H.R.A.: what you set, else what the newest slip's rate says, else X.
+function psCity(P){
+  if(P.set.city)return P.set.city;
+  const s=psLive(P).find(x=>x.f.hra),h=s&&Math.round(psRates(s).hra.p);
+  return["X","Y","Z"].find(z=>[0,25,50].some(da=>pmHraAt(da,z)===h))||"X";
+}
+// Basic pay in a month, from your slips and log; 0 when nothing within the year before it is known.
+function psBasicAt(P,ym){
+  const L=[...P.log.filter(e=>e.type!=="da"&&e.basic).map(e=>({ym:e.ym,b:e.basic})),...P.slips.filter(s=>s.f.basic).map(s=>({ym:s.ym,b:s.f.basic}))];
+  const x=L.filter(e=>e.ym<=ym&&psYmGap(e.ym,ym)<12).sort((a,b)=>a.ym<b.ym?1:-1)[0];return x?x.b:0;
+}
+// The pay log as shown: your events, plus every announced D.A. rise since your first month, newest first.
+// A D.A. change read off a slip is dropped when it is one of those rises.
+function psTimeline(P){
+  const E=psEvents(P),first=[...P.slips,...P.log].map(x=>x.ym).sort()[0],now=psYm(Date.now()),city=psCity(P);if(!first)return E;
+  const all=pmDaNews(P.set.da,P.set.daAnn),N=all.filter(n=>n.ym>first&&n.ym<=now),same=(e,n)=>Math.abs(e.daTo-n.to)<.5&&n.ym<=e.ym;
+  const hra=x=>({hraFrom:pmHraAt(x.daFrom,city),hraTo:pmHraAt(x.daTo,city)}),hand=E.filter(e=>e.type==="da"&&!e.auto);
+  const mine=E.filter(e=>e.type!=="da"||!e.auto||!N.some(n=>same(e,n))).map(e=>{if(e.type!=="da"||e.daTo==null)return e;const n=all.find(x=>same(e,x)&&psYmGap(x.ym,e.ym)<12);return{...e,...hra(e),ann:n?n.ann:""}});
+  const news=N.filter(n=>!hand.some(e=>e.daTo!=null&&e.ym===n.ym&&Math.abs(e.daTo-n.to)<.5))
+    .map(n=>{const e={id:`da_${n.ym}_${n.to}`,auto:true,type:"da",ym:n.ym,daFrom:n.from,daTo:n.to,ann:n.ann,basic:psBasicAt(P,n.ym)};return{...e,...hra(e)}});
+  const k=e=>e.ym+(e.type==="da"?"0"+(e.ann||""):"1");
+  return[...mine,...news].sort((a,b)=>k(a)<k(b)?1:k(a)>k(b)?-1:0);
+}
+// What a D.A. rise adds each month, and what was owed for the full months before it was announced (basic pay only).
+function psDaGain(P,e){
+  const up=e.daTo-e.daFrom,hu=(e.hraTo||0)-(e.hraFrom||0),of=b=>({da:Math.round(b*up/100),hra:Math.round(b*hu/100)}),n=e.ann?Math.max(0,psYmGap(e.ym,e.ann.slice(0,7))):0;
+  const due=Array.from({length:n},(_,i)=>psYmAdd(e.ym,i)).map(m=>{const g=of(psBasicAt(P,m));return{ym:m,v:g.da+g.hra}});
+  return{...of(e.basic||0),due,owed:due.every(x=>x.v)?due.reduce((a,x)=>a+x.v,0):0};
+}
 // A written note for one event, with the rates that applied that month.
 function psEventNote(e,P){
   const cellTxt=(l,b)=>{const n=pmCell(l,b);return n?`Level ${l}, cell ${n}`:l?`Level ${l}`:""};
@@ -389,8 +418,19 @@ function psCompare(old,slip){
 // The figures an uploaded slip was checked against stay on it as `chk`.
 const psChecked=s=>s.chk?psCompare({f:s.chk.f,extra:s.chk.extra},s):null;
 const psFy=ym=>{const[y,m]=ym.split("-").map(Number),s=m>=4?y:y-1;return s+"-"+String(s+1).slice(2)};
-// Months with no slip between the first and the last.
-const psGaps=P=>{const m=P.slips.map(s=>s.ym).sort(),out=[];if(m.length<2)return out;for(let y=psYmAdd(m[0],1);y<m[m.length-1]&&out.length<24;y=psYmAdd(y,1))if(!m.includes(y))out.push(y);return out};
+// --- years on the Slips tab: calendar (2026) or financial (2026-27) ---
+const psYearOf=(ym,fy)=>fy?psFy(ym):ym.slice(0,4);
+const psYearMonths=(y,fy)=>Array.from({length:12},(_,i)=>psYmAdd(y.slice(0,4)+(fy?"-04":"-01"),i));
+// Newest first. live: months received; due: filled ahead; empty: begun with no entry; of: months to fill (from joining, when that is logged).
+function psYears(P,fy){
+  const S=psSlips(P),now=psYm(Date.now()),out=[];if(!S.length)return out;
+  const join=P.log.filter(e=>e.type==="join").map(e=>e.ym).sort()[0]||"",lo=S[S.length-1].ym,hi=S[0].ym>now?S[0].ym:now,net=L=>L.reduce((a,s)=>a+psTotals(s).net,0);
+  for(let n=+psYearOf(lo,fy).slice(0,4);n<=+psYearOf(hi,fy).slice(0,4);n++){
+    const y=fy?psFy(n+"-04"):String(n),M=psYearMonths(y,fy),L=S.filter(s=>psYearOf(s.ym,fy)===y),live=L.filter(s=>!psDue(s)),due=L.filter(psDue),has=new Set(L.map(s=>s.ym));
+    const mine=m=>!(join&&join<=lo&&m<join),avg=live.length?net(live)/live.length:0,p=out[out.length-1];
+    out.push({y,list:L,live,due,empty:M.filter(m=>m<=now&&mine(m)&&!has.has(m)),of:M.filter(mine).length,net:net(live.length?live:due),avg,grow:p&&p.avg&&avg?(avg/p.avg-1)*100:null})}
+  return out.reverse();
+}
 function psCsv(P){
   const S=psSlips(P).reverse(),rows=[["Field",...S.map(s=>psMon(s.ym))]];
   if(S.some(s=>s.copy))rows.push(["Copied from",...S.map(s=>s.copy?psMon(s.copy):"")]);
