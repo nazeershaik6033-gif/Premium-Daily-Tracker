@@ -199,7 +199,7 @@ function homeScSubs(data,upiDot,cDue){
   out.summary={s:`${fs(spent,cur)} in ${d.toLocaleDateString("en-GB",{month:"short"})}`};
   const gs=data.goals||[],gDone=gs.filter(g=>(g.currentBalance||0)>=(g.target||1)).length,gLate=gs.filter(g=>g.deadline&&g.deadline<now&&(g.currentBalance||0)<(g.target||1)).length;
   out.goals=!gs.length?{s:"Set a goal"}:gLate?{s:`${gLate} overdue`,warn:true}:{s:`${gDone} of ${gs.length} done`};
-  const slip=psSlips(psOf(data))[0];out.salary={s:slip?`${fs(psTotals(slip).net,cur)} · ${psMon(slip.ym).slice(0,3)}`:"Add payslip"};
+  const slip=psLive(psOf(data))[0];out.salary={s:slip?`${fs(psTotals(slip).net,cur)} · ${psMon(slip.ym).slice(0,3)}`:"Add payslip"};
   out.budget={s:"This month"};out.debtPlan={s:"Payoff plan"};out.wealth={s:"Portfolio"};out.bills={s:"Due dates"};out.savings={s:"Pots · moves"};
   out.las={s:"Pledged shares"};out.loanFlow={s:"Loan money"};out.cashback={s:"Card rewards"};out.netWorth={s:"Assets − debts"};
   out.goalInvest={s:"SIP for goals"};out.catBud={s:"Per category"};out.groceries={s:"Trips · items"};out.subAudit={s:"Cut waste"};out.tips={s:"Health check"};

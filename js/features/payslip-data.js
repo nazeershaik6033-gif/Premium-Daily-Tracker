@@ -233,6 +233,65 @@ function psDaArrFit(s){
 // --- history: what changed from slip to slip, and the pay log ---
 const PS_LOG={inc:["Annual increment","📈"],promo:["Promotion","🏅"],macp:["MACP upgrade","🎖️"],fix:["Pay fixation","🧾"],rev:["Pay commission revision","📜"],join:["Joined service","🚩"],da:["D.A. change","🌾"],other:["Other change","📝"]};
 const psSlips=P=>[...P.slips].sort((a,b)=>a.ym<b.ym?1:-1); // newest first
+
+// --- months copied from another one ("same as November") ---
+// A copied month is a slip with `copy` (the month its pay came from) and no image; `up` counts increments added on the way.
+// Editing it or adding its real slip drops the mark. Copies only ever fill empty months or replace other copies: see psPut.
+const psDue=s=>!s.photo&&!s.file&&s.ym>psYm(Date.now()); // filled ahead, month still to come
+const psLive=P=>psSlips(P).filter(s=>!psDue(s));
+const PS_ONCE=["bArr","daArr","hraArr"];
+const psOnce=s=>PS_ONCE.reduce((a,k)=>a+(s.f[k]||0),0);
+const psYmGap=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+ +b.slice(5)-+a.slice(5);
+const psIncMonth=P=>P.set.incMonth||psGuessInc(P)||7;
+// One month's copy of `s`. incMonth: also add the yearly increment each time that month passes. arrears: keep one-time arrears.
+function psCopy(s,ym,{incMonth=0,arrears=false}={}){
+  const f={...s.f},inst={...s.inst},b=f.basic||0,R=psRates(s),n=psYmGap(s.ym,ym),rate=(p,v,old,to)=>p.exact?Math.round(to*p.p/100):old?Math.round(v*to/old):v;
+  if(!arrears&&psOnce(s)){
+    // Pension is also taken on arrears: bring it back to the monthly amount.
+    const reg=Math.round((b+(f.da||0))*.1);if(!R.pen.exact&&Math.abs((b+(f.da||0)+(f.bArr||0)+(f.daArr||0))*.1-(f.pension||0))<=1.01)f.pension=reg;
+    for(const k of PS_ONCE)f[k]=0}
+  // Instalments (3/10) move on by one a month and stop after the last.
+  for(const k in inst){const[a,z]=inst[k].split("/").map(Number);if(a+n>z){f[k]=0;delete inst[k]}else inst[k]=a+n+"/"+z}
+  let up=0,to=b;
+  if(incMonth&&pmCell(s.level,b))for(let i=1;i<=n;i++)if(+psYmAdd(s.ym,i).slice(5)===incMonth){const x=pmNext(s.level,to);if(x!==to){to=x;up++}}
+  if(up){const da0=f.da||0;f.basic=to;f.da=rate(R.da,da0,b,to);f.hra=rate(R.hra,f.hra||0,b,to);f.pension=rate(R.pen,f.pension||0,b+da0,to+f.da);if(f.payInBand===b)f.payInBand=to}
+  up+=s.up||0;
+  return{id:"ps_"+uid(),ym,copy:s.copy||s.ym,...(up?{up}:{}),org:s.org,payBand:s.payBand,gradePay:s.gradePay,level:s.level,cell:pmCell(s.level,f.basic),f,inst,
+    extra:(s.extra||[]).map(x=>({...x})),tot:{},photo:null,file:null,note:"",createdAt:Date.now()};
+}
+// Copies of `s` for the next `n` empty months. refresh: also redo the copied months after it, up to the next month with its own entry.
+function psFill(P,s,n,{refresh,...opt}={}){
+  const have=Object.fromEntries(P.slips.map(x=>[x.ym,x])),last=psSlips(P)[0].ym,add=[],kept=[];let left=n,own=false;
+  for(let m=psYmAdd(s.ym,1);left>0||m<=last;m=psYmAdd(m,1)){const h=have[m];
+    if(h&&!h.copy){own=true;kept.push(m)}else if(h){if(refresh&&!own)add.push(psCopy(s,m,opt))}else if(left>0){add.push(psCopy(s,m,opt));left--}}
+  const end=add.length?add[add.length-1].ym:"";
+  return{add,kept:kept.filter(m=>m<end)};
+}
+// The only way copies are saved: a month with its own entry (scanned or typed) is never touched.
+function psPut(P,add){
+  const own=new Set(P.slips.filter(s=>!s.copy).map(s=>s.ym)),A=add.filter(a=>!own.has(a.ym)),ms=new Set(A.map(a=>a.ym));
+  return[...P.slips.filter(s=>!s.copy||!ms.has(s.ym)),...A];
+}
+const psEmptyTill=(P,s,end)=>{let n=0;for(let m=psYmAdd(s.ym,1);m<=end;m=psYmAdd(m,1))if(!P.slips.some(x=>x.ym===m))n++;return n};
+// Runs of months in a row with the same net pay, oldest first.
+function psRuns(L){
+  const out=[];for(const s of L){const net=psTotals(s).net,g=out[out.length-1];
+    if(g&&g.net===net&&(g.up||0)===(s.up||0)&&g.copy===s.copy&&psYmAdd(g.to,1)===s.ym){g.to=s.ym;g.n++;g.list.push(s)}else out.push({from:s.ym,to:s.ym,n:1,net,up:s.up,copy:s.copy,basic:s.f.basic||0,list:[s]})}
+  return out;
+}
+// The month after the newest one, when it has begun and has no entry yet.
+function psAskMonth(P){const s=psLive(P)[0],now=psYm(Date.now());return s&&s.ym<now?{s,ym:psYmAdd(s.ym,1)}:null}
+// Months to fill when "every month by itself" is on. It stops at the increment month, so that one is asked.
+function psAuto(P){
+  const a=psAskMonth(P),out=[],stop=psIncMonth(P),now=psYm(Date.now());if(!a)return out;
+  for(let m=a.ym,s=a.s;m<=now&&+m.slice(5)!==stop;m=psYmAdd(m,1))out.push(s=psCopy(s,m));
+  return out;
+}
+// Copied months after a slip that no longer match it (its pay changed since they were copied).
+function psStale(P,s){
+  const L=psSlips(P).reverse().filter(x=>x.ym>s.ym),i=L.findIndex(x=>!x.copy),net=x=>psTotals(x).net,inc=psIncMonth(P);
+  return(i<0?L:L.slice(0,i)).filter(x=>![0,inc].some(k=>Math.abs(net(psCopy(s,x.ym,{incMonth:k}))-net(x))<1));
+}
 // Monthly effect of moving from one basic to another at given rates.
 function psImpact(from,to,da,hra,pen=10){
   const d=to-from,dDa=Math.round(to*da/100)-Math.round(from*da/100),dH=Math.round(to*hra/100)-Math.round(from*hra/100),gross=d+dDa+dH;
@@ -241,12 +300,13 @@ function psImpact(from,to,da,hra,pen=10){
 }
 // Events read off the slips. A saved log entry for the same month and type replaces the automatic one.
 function psEvents(P){
-  const S=psSlips(P).reverse(),out=[];
+  // Copied months say nothing new, except an increment you added while copying.
+  const S=psLive(P).filter(s=>!s.copy||s.up).reverse(),out=[];
   for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i],A=a.f.basic||0,B=b.f.basic||0,Ra=psRates(a),Rb=psRates(b);
     if(A&&B&&A!==B){const type=a.level!==b.level?"promo":pmNext(a.level,A)===B?"inc":B>A?"fix":"other";
       // With slips missing in between, an increment is dated to the one January or July it can be.
       const gap=[];for(let m=psYmAdd(a.ym,1);m<=b.ym;m=psYmAdd(m,1))if(/-(01|07)$/.test(m))gap.push(m);
-      out.push({id:"auto_"+b.id+"_b",auto:true,ym:type==="inc"&&gap.length===1?gap[0]:b.ym,type,level:b.level,basic:B,prevLevel:a.level,prevBasic:A})}
+      out.push({id:"auto_"+b.id+"_b",auto:true,ym:type==="inc"&&gap.length===1?gap[0]:b.ym,type,level:b.level,basic:B,prevLevel:a.level,prevBasic:A,est:!!b.copy})}
     if(Ra.da.p&&Rb.da.p&&Math.abs(Ra.da.p-Rb.da.p)>=.5)out.push({id:"auto_"+b.id+"_d",auto:true,ym:b.ym,type:"da",daFrom:Ra.da.p,daTo:Rb.da.p,basic:B,level:b.level})}
   const hand=P.log.map(e=>({...e,auto:false}));
   return[...hand,...out.filter(e=>!hand.some(h=>h.ym===e.ym&&(h.type==="da")===(e.type==="da")))].sort((x,y)=>x.ym<y.ym?1:x.ym>y.ym?-1:0);
@@ -266,7 +326,7 @@ function psEventNote(e,P){
 }
 // Sensible starting values for a new log entry, from what is already known around that month.
 function psGuessEntry(P,type,ym,skip){
-  const all=[...P.log.filter(e=>e.basic&&e.type!=="da"&&e.id!==skip),...P.slips.map(s=>({ym:s.ym,level:s.level,basic:s.f.basic||0}))].filter(e=>e.basic&&pmCell(e.level,e.basic)).sort((a,b)=>a.ym<b.ym?-1:1);
+  const all=[...P.log.filter(e=>e.basic&&e.type!=="da"&&e.id!==skip),...P.slips.filter(s=>!s.copy).map(s=>({ym:s.ym,level:s.level,basic:s.f.basic||0}))].filter(e=>e.basic&&pmCell(e.level,e.basic)).sort((a,b)=>a.ym<b.ym?-1:1);
   const after=all.find(e=>e.ym>=ym),before=all.filter(e=>e.ym<ym).pop(),up=type==="promo"||type==="macp";
   if(type==="da"){const L=pmDaList(P.set.da),i=Math.max(1,L.map(x=>x[0]<=ym).lastIndexOf(true));return{daFrom:L[i-1][1],daTo:L[i][1],basic:(before||after||{}).basic||0}}
   if(after){
@@ -285,7 +345,7 @@ function psRatesAt(P,ym){
 }
 // Where you stand now: the newest of the latest slip and the pay log.
 function psNow(P){
-  const nowYm=psYm(Date.now()),s=psSlips(P)[0],l=P.log.filter(e=>e.basic&&e.type!=="da"&&e.ym<=nowYm).sort((a,b)=>a.ym<b.ym?1:-1)[0];
+  const nowYm=psYm(Date.now()),s=psLive(P)[0],l=P.log.filter(e=>e.basic&&e.type!=="da"&&e.ym<=nowYm).sort((a,b)=>a.ym<b.ym?1:-1)[0];
   const useLog=l&&(!s||l.ym>s.ym),lvl=useLog?l.level:s&&s.level,basic=useLog?l.basic:s?s.f.basic||0:0;
   if(!basic||!lvl)return s?{slip:s,level:lvl||"",basic,cell:0,ym:s.ym}:null;
   return{slip:s||null,level:lvl,basic,cell:pmCell(lvl,basic),ym:useLog?l.ym:s.ym};
@@ -325,6 +385,7 @@ const psFy=ym=>{const[y,m]=ym.split("-").map(Number),s=m>=4?y:y-1;return s+"-"+S
 const psGaps=P=>{const m=P.slips.map(s=>s.ym).sort(),out=[];if(m.length<2)return out;for(let y=psYmAdd(m[0],1);y<m[m.length-1]&&out.length<24;y=psYmAdd(y,1))if(!m.includes(y))out.push(y);return out};
 function psCsv(P){
   const S=psSlips(P).reverse(),rows=[["Field",...S.map(s=>psMon(s.ym))]];
+  if(S.some(s=>s.copy))rows.push(["Copied from",...S.map(s=>s.copy?psMon(s.copy):"")]);
   rows.push(["Level",...S.map(s=>s.level||"")],["Cell",...S.map(s=>s.cell||"")]);
   for(const[k,l]of PS_FIELDS)rows.push([l,...S.map(s=>s.f[k]||0)]);
   rows.push(["Total payment",...S.map(s=>psTotals(s).pay)],["Total deduction",...S.map(s=>psTotals(s).ded)],["Net salary",...S.map(s=>psTotals(s).net)]);

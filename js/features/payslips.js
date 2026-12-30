@@ -31,6 +31,11 @@ function Payslips({data,persist,onClose}){
   const P=useMemo(()=>psOf(data),[data.payslips]),S=useMemo(()=>psSlips(P),[P]);
   const[tab,sTab]=useState("slips"),[open,sOpen]=useState(null),[draft,sDraft]=useState(null),top=useRef(null);
   const save=patch=>persist({payslips:{...P,...patch}});
+  const[rep,sRep]=useState(null); // {ym, refresh}: the "same salary for more months" sheet
+  // "Every month by itself": months that began since the last visit are filled when this screen opens.
+  useEffect(()=>{if(P.set.auto){const a=psAuto(P);if(a.length)save({slips:psPut(P,a)})}},[]);
+  const setAuto=on=>{const Q={...P,set:{...P.set,auto:on}};save({set:Q.set,...(on?{slips:psPut(Q,psAuto(Q))}:{})})};
+  const addCopy=s=>{const Q={...P,slips:psPut(P,[s])};save({slips:P.set.auto?psPut(Q,psAuto(Q)):Q.slips})};
   // Each screen inside Payslips starts at its top.
   React.useLayoutEffect(()=>{const el=top.current&&top.current.parentElement;if(el)el.scrollTop=0},[tab,open,!!draft]);
   const slip=open&&S.find(s=>s.id===open);
@@ -39,29 +44,29 @@ function Payslips({data,persist,onClose}){
     const d2=draft,id=d2.id||"ps_"+uid(),{photoUrl,pdf,...rest}=d2;let photo=d2.photo||null,file=d2.file||null;
     if(photoUrl){const pid="psl_"+uid();photo={id:pid,name:`payslip-${d2.ym}.jpg`,type:"image/jpeg"};try{await idbPutFile(pid,_dataUrlToBlob(photoUrl))}catch(e){photo.data=photoUrl}}
     if(pdf){const fid="psf_"+uid();try{await idbPutFile(fid,pdf);file={id:fid,name:pdf.name||"payslip.pdf",type:"application/pdf"}}catch(e){}}
-    const clean={...rest,id,photo,file,cell:pmCell(rest.level,rest.f.basic),createdAt:d2.createdAt||Date.now()};delete clean.flags;
+    const clean={...rest,id,photo,file,cell:pmCell(rest.level,rest.f.basic),createdAt:d2.createdAt||Date.now()};for(const k of["flags","copy","up","ttl"])delete clean[k];
     for(const s of P.slips)if(s.id!==id&&s.ym===clean.ym)dropFiles(s);
     // One slip a month: saving a month again replaces it.
     save({slips:[...P.slips.filter(s=>s.id!==id&&s.ym!==clean.ym),clean]});sDraft(null);sOpen(id);
   };
-  const del=s=>{dropFiles(s);save({slips:P.slips.filter(x=>x.id!==s.id)});sOpen(null)};
-  const wrap=(title,back,kids)=>o("div",{ref:top,"data-ps":draft?"check":slip?"slip":tab,className:"st",style:{padding:`8px ${GUT}px 40px`},children:[t("div",{style:{margin:`0 -${GUT}px`},children:t(SH,{title,onBack:back})}),...kids]});
-  if(draft)return wrap(draft.id?"Edit payslip":"Check the slip",()=>sDraft(null),[t(PsCheck,{key:"c",draft,sDraft,P,onSave:saveDraft})]);
-  if(slip)return wrap(psMon(slip.ym,true),()=>sOpen(null),[t(PsSlip,{key:slip.id,s:slip,P,S,data,persist,onEdit:()=>sDraft({...slip}),onDelete:()=>del(slip),onNote:note=>save({slips:P.slips.map(x=>x.id===slip.id?{...x,note}:x)})})]);
+  // Removing a month also stops the monthly filling, or it would come straight back.
+  const drop=L=>{L.forEach(dropFiles);save({slips:P.slips.filter(x=>!L.some(y=>y.id===x.id)),...(P.set.auto?{set:{...P.set,auto:false}}:{})});sOpen(null)};
+  const sheet=rep&&t(PsRepeat,{key:"rep",P,from:rep.ym,refresh0:rep.refresh,onClose:()=>sRep(null),onSave:add=>{save({slips:psPut(P,add)});sRep(null)}});
+  const wrap=(title,back,kids)=>o("div",{ref:top,"data-ps":draft?"check":slip?"slip":tab,className:"st",style:{padding:`8px ${GUT}px 40px`},children:[t("div",{style:{margin:`0 -${GUT}px`},children:t(SH,{title,onBack:back})}),...kids,sheet]});
+  if(draft)return wrap(draft.ttl||(draft.id?"Edit payslip":"Check the slip"),()=>sDraft(null),[t(PsCheck,{key:"c",draft,sDraft,P,onSave:saveDraft})]);
+  if(slip)return wrap(psMon(slip.ym,true),()=>sOpen(null),[t(PsSlip,{key:slip.id,s:slip,P,S,data,persist,onEdit:()=>sDraft({...slip}),onDelete:()=>drop([slip]),onDropCopies:()=>drop(P.slips.filter(x=>x.copy)),onRepeat:refresh=>sRep({ym:slip.ym,refresh}),onDraft:sDraft,onNote:note=>save({slips:P.slips.map(x=>x.id===slip.id?{...x,note}:x)})})]);
   return wrap("Payslips",onClose,[
     t("div",{key:"tabs",style:{marginBottom:12},children:psSeg([["slips","Slips"],["log","Pay log"],["matrix","Matrix"],["future","Future"]],tab,sTab,"Payslip sections")}),
-    tab==="slips"&&t(PsSlips,{key:"s",P,S,onOpen:sOpen,onDraft:sDraft}),
+    tab==="slips"&&t(PsSlips,{key:"s",P,S,onOpen:sOpen,onDraft:sDraft,onRepeat:()=>sRep({}),onCopy:addCopy,onAuto:setAuto}),
     tab==="log"&&t(PsLogTab,{key:"l",P,save}),
     tab==="matrix"&&t(PsMatrix,{key:"m",P}),
     tab==="future"&&t(PsFuture,{key:"f",P,save})]);
 }
 
-// --- Slips tab ---
-function PsSlips({P,S,onOpen,onDraft}){
-  const ref=useRef(null),[busy,sBusy]=useState(null),[err,sErr]=useState(null),[lock,sLock]=useState(null),[pw,sPw]=useState(""),[ready,sReady]=useState(false);
-  useEffect(()=>{let on=true;psWarm().then(r=>on&&sReady(r));return()=>{on=false}},[]);
-  const src=usePhotoSrc(useMemo(()=>S.map(s=>s.photo).filter(Boolean),[S]));
-  const blank=x=>({ym:psYm(Date.now()),f:{},inst:{},extra:[],tot:{},flags:{},level:P.set.level||"",...x});
+const psBlank=(P,x)=>({ym:psYm(Date.now()),f:{},inst:{},extra:[],tot:{},flags:{},level:P.set.level||"",...x});
+// Picks a picture or PDF, reads it and hands over a draft. `ui` holds the file input and any message.
+function usePsReader(P,onDraft,ym){
+  const ref=useRef(null),[busy,sBusy]=useState(null),[err,sErr]=useState(null),[lock,sLock]=useState(null),[pw,sPw]=useState(""),blank=x=>psBlank(P,{...(ym?{ym}:{}),...x});
   const read=async(file,password)=>{
     if(!file)return;sErr(null);sBusy("Opening the file…");
     try{
@@ -70,38 +75,99 @@ function PsSlips({P,S,onOpen,onDraft}){
     }catch(e){if(e.code==="password"){sLock(file);sErr(password?e.message:null)}else sErr({msg:e.message||"Couldn't read this file.",photo:e.photo})}
     sBusy(null);
   };
-  const L=S[0],T=L&&psTotals(L),gaps=psGaps(P),years=[...new Set(S.map(s=>s.ym.slice(0,4)))],fy=L&&psFy(L.ym),inFy=S.filter(s=>psFy(s.ym)===fy),sum=f=>inFy.reduce((a,s)=>a+f(s),0);
-  return o(Fragment,{children:[
-    L&&psHero("Net salary · "+psMon(L.ym,true),psR(T.net),`Gross ${psR(T.pay)} − deductions ${psR(T.ded)}`),
-    t("input",{ref,type:"file",accept:"image/*,application/pdf,.pdf","aria-label":"Payslip file",style:{display:"none"},onChange:e=>{const f=e.target.files&&e.target.files[0];e.target.value="";read(f)}}),
-    !L&&o("div",{style:psCard({textAlign:"center",padding:"24px 18px"}),children:[t("div",{style:{fontSize:17,fontWeight:600,color:c.tx},children:"Add your first payslip"}),
-      t("div",{style:{fontSize:13,color:c.td,marginTop:6,lineHeight:1.45},children:"Pick a picture or PDF. Every field is read on this phone, and each amount shows how it was worked out."})]}),
-    t("div",{style:{marginBottom:8},children:psBtn(busy||"＋ Add payslip (image or PDF)",()=>ref.current&&ref.current.click(),{main:true,dis:!!busy,width:"100%",minHeight:52})}),
-    o("div",{className:"f ia jb",style:{marginBottom:12,gap:8,padding:"0 4px"},children:[t("span",{style:{fontSize:12,color:c.tm},children:ready?"✓ Reader saved on this phone · works offline":"Read on this phone, never uploaded"}),
-      t("button",{onClick:()=>onDraft(blank()),className:"act95 trt",style:{background:"transparent",border:"none",color:c.ac,fontSize:13,fontWeight:600,padding:"6px 0"},children:"Type it in"})]}),
+  const input=t("input",{key:"in",ref,type:"file",accept:"image/*,application/pdf,.pdf","aria-label":"Payslip file",style:{display:"none"},onChange:e=>{const f=e.target.files&&e.target.files[0];e.target.value="";read(f)}});
+  const msg=o(Fragment,{children:[
     lock&&o("div",{style:psCard(),children:[t(FI,{label:"This PDF is locked. Enter its password",type:"password",value:pw,onChange:sPw}),typeof err==="string"&&t("div",{style:{fontSize:13,color:c.ro,marginTop:6},children:err}),
       t("div",{style:{marginTop:10},children:psBtn("Open PDF",()=>read(lock,pw),{main:true,dis:!pw||!!busy,width:"100%"})})]}),
     err&&err.msg&&o("div",{role:"alert",style:psCard({background:c.co+"14",boxShadow:"none"}),children:[t("div",{style:{fontSize:13,color:c.co,lineHeight:1.45},children:err.msg}),
-      err.photo&&t("div",{style:{marginTop:10},children:psBtn("Keep the image and type it in",()=>{onDraft(blank({photoUrl:err.photo}));sErr(null)})})]}),
-    ...years.map(y=>o("div",{key:y,style:psCard(),children:[psHead(y),...S.filter(s=>s.ym.startsWith(y)).map((s,i)=>{
-      const prev=S[S.indexOf(s)+1],n=psTotals(s).net,d=prev?n-psTotals(prev).net:0,img=s.photo&&src(s.photo);
-      return o("button",{key:s.id,"data-slip":s.ym,onClick:()=>onOpen(s.id),className:"w100 f ia act98 trt",style:{gap:12,padding:"10px 0",background:"transparent",border:"none",borderTop:i?`1px solid ${c.brs}`:"none",color:"inherit",textAlign:"left"},children:[
-        img?t("img",{src:img,alt:"",style:{width:44,height:44,borderRadius:10,objectFit:"cover",flexShrink:0}}):t("span",{className:"f ia jc",style:{width:44,height:44,borderRadius:10,background:c.sf2,color:c.tm,flexShrink:0},children:t(IcFile,{size:20})}),
-        o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:psMon(s.ym,true).split(" ")[0]}),
-          t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:s.level?`Level ${s.level}${s.cell?", cell "+s.cell:""} · basic ${psR(s.f.basic)}`:"Basic "+psR(s.f.basic)})]}),
+      err.photo&&t("div",{style:{marginTop:10},children:psBtn("Keep the image and type it in",()=>{onDraft(blank({photoUrl:err.photo}));sErr(null)})})]})]});
+  return{busy,pick:()=>ref.current&&ref.current.click(),input,msg};
+}
+
+// --- Slips tab ---
+function PsSlips({P,S,onOpen,onDraft,onRepeat,onCopy,onAuto}){
+  const R=usePsReader(P,onDraft),busy=R.busy,[ready,sReady]=useState(false),[exp,sExp]=useState([]);
+  useEffect(()=>{let on=true;psWarm().then(r=>on&&sReady(r));return()=>{on=false}},[]);
+  const src=usePhotoSrc(useMemo(()=>S.map(s=>s.photo).filter(Boolean),[S])),live=S.filter(s=>!psDue(s));
+  const L=live[0]||S[0],T=L&&psTotals(L),gaps=psGaps(P),years=[...new Set(S.map(s=>s.ym.slice(0,4)))],fy=L&&psFy(L.ym),inFy=live.filter(s=>psFy(s.ym)===fy),sum=f=>inFy.reduce((a,s)=>a+f(s),0),nCopy=inFy.filter(s=>s.copy).length,ahead=S.length>live.length;
+  return o(Fragment,{children:[
+    L&&psHero("Net salary · "+psMon(L.ym,true),psR(T.net),`Gross ${psR(T.pay)} − deductions ${psR(T.ded)}`),
+    R.input,
+    !L&&o("div",{style:psCard({textAlign:"center",padding:"24px 18px"}),children:[t("div",{style:{fontSize:17,fontWeight:600,color:c.tx},children:"Add your first payslip"}),
+      t("div",{style:{fontSize:13,color:c.td,marginTop:6,lineHeight:1.45},children:"Pick a picture or PDF. Every field is read on this phone, and each amount shows how it was worked out."})]}),
+    L&&t(PsAsk,{P,onCopy,onDraft,onAuto}),
+    o("div",{className:"f",style:{gap:8,marginBottom:8},children:[psBtn(busy||(L?"＋ Add payslip":"＋ Add payslip (image or PDF)"),R.pick,{main:true,dis:!!busy,flex:"1 1 auto",minHeight:52}),L&&psBtn("= Repeat",onRepeat,{minHeight:52})]}),
+    o("div",{className:"f ia jb",style:{marginBottom:12,gap:8,padding:"0 4px"},children:[t("span",{style:{fontSize:12,color:c.tm},children:ready?"✓ Reader saved on this phone · works offline":"Read on this phone, never uploaded"}),
+      t("button",{onClick:()=>onDraft(psBlank(P)),className:"act95 trt",style:{background:"transparent",border:"none",color:c.ac,fontSize:13,fontWeight:600,padding:"6px 0"},children:"Type it in"})]}),
+    R.msg,
+    ...years.map(y=>o("div",{key:y,style:psCard(),children:[psHead(y),...psListRows(S.filter(s=>s.ym.startsWith(y)),exp).map((r,i)=>{
+      const g=r.group,s=r.s,prev=!g&&S[S.indexOf(s)+1],n=psTotals(s).net,d=prev?n-psTotals(prev).net:0,img=s.photo&&src(s.photo),mon=x=>psMon(x,true).split(" ")[0];
+      return o("button",{key:s.id+(g?"g":""),...(g?{"data-slip-group":g.from+"/"+g.to}:{"data-slip":s.ym}),onClick:()=>g?sExp(x=>[...x,g.from]):onOpen(s.id),className:"w100 f ia act98 trt",
+        style:{gap:12,padding:"10px 0",background:"transparent",border:"none",borderTop:i?`1px solid ${c.brs}`:"none",color:"inherit",textAlign:"left"},children:[
+        s.copy?psSame():img?t("img",{src:img,alt:"",style:{width:44,height:44,borderRadius:10,objectFit:"cover",flexShrink:0}}):t("span",{className:"f ia jc",style:{width:44,height:44,borderRadius:10,background:c.sf2,color:c.tm,flexShrink:0},children:t(IcFile,{size:20})}),
+        o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:g?`${mon(g.from)} to ${mon(g.to)}`:mon(s.ym)}),
+          t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:2},children:s.copy?(g?g.n+" months · ":"")+psSameTxt(s):s.level?`Level ${s.level}${s.cell?", cell "+s.cell:""} · basic ${psR(s.f.basic)}`:"Basic "+psR(s.f.basic)})]}),
         o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:"var(--nf)",fontSize:15,fontWeight:600,color:c.tx},children:psR(n)}),
-          Math.abs(d)>=1&&t("div",{style:{fontSize:12,color:d>0?c.mt:c.co,marginTop:2},children:(d>0?"▲ ":"▼ ")+psR(Math.abs(d))})]})]})})]})),
+          psDue(s)?t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:g?"each, expected":"expected"}):Math.abs(d)>=1&&t("div",{style:{fontSize:12,color:d>0?c.mt:c.co,marginTop:2},children:(d>0?"▲ ":"▼ ")+psR(Math.abs(d))})]})]})})]})),
     gaps.length>0&&o("div",{style:psCard(),children:[psHead("Months with no slip"),t("div",{style:{fontSize:13,color:c.td,lineHeight:1.5},children:gaps.map(g=>psMon(g)).join(" · ")})]}),
-    inFy.length>0&&o("div",{style:psCard(),"data-ps-fy":fy,children:[psHead(`Financial year ${fy}`,t("span",{style:{fontSize:12,color:c.tm},children:`${inFy.length} slip${inFy.length===1?"":"s"}`})),
+    inFy.length>0&&o("div",{style:psCard(),"data-ps-fy":fy,children:[psHead(`Financial year ${fy}`,t("span",{style:{fontSize:12,color:c.tm},children:`${inFy.length-nCopy} slip${inFy.length-nCopy===1?"":"s"}${nCopy?` + ${nCopy} copied`:""}`})),
       psRow("Gross pay",null,psR(sum(s=>psTotals(s).pay)),{first:true}),psRow("Pension paid",null,psR(sum(s=>s.f.pension||0))),psRow("Income tax",null,psR(sum(s=>s.f.itax||0))),
-      psRow("Professional tax",null,psR(sum(s=>s.f.ptax||0))),psRow("All deductions",null,psR(sum(s=>psTotals(s).ded)),{col:c.co}),psRow("Take-home",null,psR(sum(s=>psTotals(s).net)),{col:c.mt})]}),
+      psRow("Professional tax",null,psR(sum(s=>s.f.ptax||0))),psRow("All deductions",null,psR(sum(s=>psTotals(s).ded)),{col:c.co}),psRow("Take-home",null,psR(sum(s=>psTotals(s).net)),{col:c.mt}),ahead&&psTip("Months still to come are counted once they arrive.")]}),
     S.length>0&&t("div",{style:{textAlign:"center"},children:psBtn("Download all slips (CSV)",()=>dlCSV("payslips.csv",psCsv(P)))})]});
+}
+
+// Copied months: the dashed "=" mark and its wording.
+const psSame=()=>t("span",{className:"f ia jc","aria-hidden":true,style:{width:44,height:44,borderRadius:10,border:"1.5px dashed "+c.ac,color:c.ac,flexShrink:0,fontSize:17,fontWeight:700,boxSizing:"border-box"},children:"="});
+const psSameTxt=(s,long)=>`${s.up?"":"Same as "}${long||s.copy.slice(0,4)!==s.ym.slice(0,4)?psMon(s.copy,long):psMon(s.copy,true).split(" ")[0]}${s.up?s.up===1?" + increment":` + ${s.up} increments`:""}`;
+// List rows, newest first: months copied ahead with the same pay are one row until it is tapped.
+function psListRows(L,open){
+  const due=L.filter(psDue),runs=psRuns([...due].reverse()).reverse().flatMap(g=>g.copy&&g.n>1&&!open.includes(g.from)?[{group:g,s:g.list[g.n-1]}]:[...g.list].reverse().map(s=>({s})));
+  return[...runs,...L.filter(s=>!psDue(s)).map(s=>({s}))].sort((a,b)=>a.s.ym<b.s.ym?1:-1);
+}
+// "December: same as November?" for the month that has begun with no entry, and the switch to fill every month by itself.
+function PsAsk({P,onCopy,onDraft,onAuto}){
+  const A=psAskMonth(P),auto=!!P.set.auto,im=psIncMonth(P),mon=y=>psMon(y,true).split(" ")[0],imN=mon("2026-"+String(im).padStart(2,"0"));if(!A&&!auto)return null;
+  const s=A&&psCopy(A.s,A.ym),up=A&&+A.ym.slice(5)===im?psCopy(A.s,A.ym,{incMonth:im}):null,inc=up&&up.f.basic!==A.s.f.basic?up:null,once=A?psOnce(A.s):0;
+  return o("div",{"data-ps":"ask",style:psCard({border:"1.5px solid "+(A?c.ac:"transparent")}),children:[
+    A&&o(Fragment,{children:[t("div",{style:{fontSize:17,fontWeight:600,color:c.tx},children:`${mon(A.ym)}: same as ${mon(A.s.ym)}?`}),
+      t("div",{style:{fontSize:13,color:c.td,marginTop:4,lineHeight:1.45},children:inc?`Your yearly increment is due: basic ${psR(A.s.f.basic)} → ${psR(inc.f.basic)}, take-home about ${psR(psTotals(inc).net)}.`
+        :`Net ${psR(psTotals(s).net)}. One tap saves the whole month.${once?` One-time arrears of ${psR(once)} are left out.`:""}`}),
+      o("div",{className:"f",style:{gap:8,margin:"12px 0",flexWrap:"wrap"},children:[inc&&psBtn("Add my increment",()=>onCopy(inc),{main:true,flex:"1 1 100%"}),
+        psBtn(inc?"No, same":"Yes, same",()=>onCopy(s),{main:!inc,flex:"1 1 auto"}),psBtn("Something changed",()=>onDraft({...(inc||s),id:"",copy:"",up:0,ttl:psMon(A.ym,true)}),{padding:"0 14px",flex:"1 1 auto"})]})]}),
+    t(TR,{label:"Do this every month by itself",subtitle:auto?`On. Filled when you open Payslips. In ${imN}, your increment month, it asks first`:"Until you turn it off. A real slip always comes first",active:auto,onToggle:()=>onAuto(!auto)})]});
+}
+// Copy one month to as many later months as you like.
+function PsRepeat({P,from,refresh0,onSave,onClose}){
+  const S=psSlips(P),[ym,sYm]=useState(from||(psLive(P)[0]||S[0]).ym),s=S.find(x=>x.ym===ym)||S[0],im=psIncMonth(P);
+  const[n,sN]=useState(refresh0?0:6),[chip,sChip]=useState("6"),[inc,sInc]=useState(false),[arr,sArr]=useState(false),[ref,sRef]=useState(!!refresh0);
+  const opt={incMonth:inc?im:0,arrears:arr},stale=psStale(P,s),F=psFill(P,s,n,{refresh:ref,...opt}),runs=psRuns(F.add),had=new Set(P.slips.map(x=>x.ym)),nUp=F.add.filter(a=>had.has(a.ym)).length,nNew=F.add.length-nUp;
+  // "Till March" and "till the month before the increment", counted from the first empty month.
+  const till=mo=>{let m=psYmAdd(s.ym,1);while(had.has(m))m=psYmAdd(m,1);while(+m.slice(5)!==mo)m=psYmAdd(m,1);return[m,psEmptyTill(P,s,m)]};
+  const chips=[["3","3",3],["6","6",6],["12","12",12],...[3,im===7?6:12].map(mo=>{const[m,k]=till(mo);return["t"+mo,"Till "+psMon(m,true).split(" ")[0],k]})];
+  const set=(v,k="")=>{sN(Math.min(120,Math.max(ref?0:1,v)));sChip(k)},pl=k=>`${k} month${k===1?"":"s"}`,once=psOnce(s),base=psTotals(psCopy({...s,inst:{}},psYmAdd(s.ym,1),opt)).net;
+  const nxt=pmCell(s.level,s.f.basic)?pmNext(s.level,s.f.basic):0,big=(l,d,a)=>t("button",{onClick:()=>set(n+d),"aria-label":a,className:"act90 trt",style:{width:54,height:54,borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:22,fontWeight:600},children:l});
+  return t(Sht,{onClose,children:o("div",{"data-ps":"repeat",children:[
+    t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx,marginBottom:14},children:"Same salary for more months"}),
+    psSel("Copy from",ym,S.map(x=>[x.ym,`${psMon(x.ym,true)} · ${psR(psTotals(x).net)}${x.copy?" (copied)":""}`]),v=>{sYm(v);sRef(false);if(!n)set(6,"6")}),
+    t("div",{style:{fontSize:13,fontWeight:500,color:c.td,margin:"16px 0 8px"},children:"How many empty months to fill?"}),
+    o("div",{className:"f ia jc",style:{gap:22,marginBottom:12},children:[big("−",-1,"One month less"),t("div",{"data-ps-n":n,style:{fontFamily:"var(--nf)",fontSize:34,fontWeight:700,color:c.tx,minWidth:62,textAlign:"center"},children:n}),big("+",1,"One month more")]}),
+    t("div",{className:"f jc",style:{gap:6,flexWrap:"wrap",marginBottom:14},children:chips.map(([k,l,v])=>t("button",{key:k,onClick:()=>set(v,k),"aria-pressed":chip===k,className:"act95 trt",
+      style:{minHeight:38,padding:"0 13px",borderRadius:999,border:"none",fontSize:13,fontWeight:chip===k?700:500,background:chip===k?c.ac:c.sf2,color:chip===k?(c.onAc||"#0a0a0a"):c.td},children:l}))}),
+    o("div",{style:{display:"grid",gap:8,marginBottom:12},children:[
+      nxt>s.f.basic&&t(TR,{label:"Add my yearly increment",subtitle:`Every ${im===7?"July":"January"} · next basic ${psR(nxt)}${P.set.incMonth?"":". The month is a guess; set it in Future"}`,active:inc,onToggle:()=>sInc(x=>!x)}),
+      once>0&&t(TR,{label:"Copy the arrears too",subtitle:`${psR(once)} in ${psMon(s.ym,true)}, usually paid once`,active:arr,onToggle:()=>sArr(x=>!x)}),
+      (stale.length>0||ref)&&t(TR,{label:"Update copied months too",subtitle:"Already copied months after this one get this pay",active:ref,onToggle:()=>{sRef(x=>!x);if(ref&&!n)set(6,"6")}})]}),
+    o("div",{"data-ps":"runs",style:{background:c.sf2,borderRadius:14,padding:"4px 14px"},children:[
+      ...runs.map((g,i)=>psRow(g.n>1?`${psMon(g.from)} to ${psMon(g.to)}`:psMon(g.from,true),`${pl(g.n)} · ${g.up?`basic ${psR(g.basic)}, D.A., H.R.A. and pension worked out`:Math.abs(g.net-base)<1?psSameTxt(g.list[0],true).replace(/^S/,"s"):"an instalment is finished"}`,psR(g.net),{first:!i,key:g.from,col:g.up?c.mt:undefined})),
+      psRow(`Total for ${pl(F.add.length)}`,null,psR(runs.reduce((a,g)=>a+g.net*g.n,0)),{first:!runs.length})]}),
+    psTip((F.kept.length?`${F.kept.map(m=>psMon(m)).join(", ")} ${F.kept.length===1?"has its own entry and is":"have their own entries and are"} left as is. `:"")+"Months you scanned or typed in are never changed."),
+    psBtn(nNew&&nUp?`Fill ${nNew} and update ${nUp}`:nUp?`Update ${pl(nUp)}`:`Fill ${pl(nNew)}`,()=>onSave(F.add),{main:true,dis:!F.add.length,width:"100%",minHeight:52,marginTop:14})]})});
 }
 
 // --- check / edit screen ---
 function PsCheck({draft,sDraft,P,onSave}){
   const D=draft,set=p=>sDraft(x=>({...x,...p})),setF=(k,v)=>sDraft(x=>{const fl={...x.flags};delete fl[k];return{...x,f:{...x.f,[k]:v},flags:fl}});
-  const[zero,sZero]=useState(!D.photoUrl&&!D.id),[view,sView]=useState(false),[saving,sSaving]=useState(false);
+  const[zero,sZero]=useState(!D.photoUrl&&!D.id&&!D.ttl),[view,sView]=useState(false),[saving,sSaving]=useState(false);
   // Rows keep their place while you type: which fields count as "zero" is fixed when the screen opens.
   const[shown]=useState(()=>PS_FIELDS.filter(([k])=>D.f[k]||(D.flags||{})[k]).map(([k])=>k));
   const kept=usePhotoSrc(useMemo(()=>D.photo?[D.photo]:[],[D.photo])),img=D.photoUrl||(D.photo&&kept(D.photo));
@@ -124,7 +190,7 @@ function PsCheck({draft,sDraft,P,onSave}){
     o("div",{style:psCard(),children:[o("div",{className:"f",style:{gap:10},children:[psMonthIn("Month",D.ym,v=>v&&set({ym:v})),psSel("Pay level",D.level||"",[["","Choose"],...PM_LEVELS.map(l=>[l,"Level "+l])],v=>set({level:v}))]}),
       t("div",{"data-ps-cell":cell,style:{fontSize:13,color:cell||!D.f.basic?c.td:c.gd,marginTop:10,lineHeight:1.4},children:cell?`Basic ${psR(D.f.basic)} is Level ${D.level}, cell ${cell} of the 7th CPC matrix`
         :!D.f.basic?"Enter basic pay to find its cell":!D.level?"Choose your level to find the matrix cell":`${psR(D.f.basic)} is not a cell of Level ${D.level}. Check the level and basic pay.`}),
-      dup&&t("div",{style:{fontSize:13,color:c.gd,marginTop:6},children:`You already have ${psMon(D.ym,true)}. Saving replaces it.`})]}),
+      dup&&t("div",{style:{fontSize:13,color:dup.copy?c.td:c.gd,marginTop:6},children:dup.copy?`Takes the place of the copied ${psMon(D.ym,true)}.`:`You already have ${psMon(D.ym,true)}. Saving replaces it.`})]}),
     list("Earnings · tap an amount to correct it","e",true),list("Deductions","d",true),
     t("button",{onClick:()=>sZero(z=>!z),"aria-expanded":zero,className:"w100 act98 trt",style:psCard({border:"none",color:c.td,fontSize:13,textAlign:"center"}),children:`${nZero} fields at zero ${zero?"▴":"▾"}`}),
     zero&&list("Earnings at zero","e",false),zero&&list("Deductions at zero","d",false),
@@ -146,7 +212,7 @@ function PsImage({src,onClose}){
 }
 
 // --- one slip (layout like the paper) ---
-function PsSlip({s,P,S,data,persist,onEdit,onDelete,onNote}){
+function PsSlip({s,P,S,data,persist,onEdit,onDelete,onDropCopies,onRepeat,onDraft,onNote}){
   const T=psTotals(s),[zero,sZero]=useState(false),[steps,sSteps]=useState(false),[view,sView]=useState(false),[ask,sAsk]=useState(null),[note,sNote]=useState(s.note||""),[done,sDone]=useState(false);
   const src=usePhotoSrc(useMemo(()=>[s.photo].filter(Boolean),[s.photo])),img=s.photo&&src(s.photo),prev=S[S.indexOf(s)+1],diff=prev?psDiff(prev,s):[];
   const rows=(kd,z)=>PS_FIELDS.filter(([k,,x])=>x===kd&&(z?!s.f[k]:!!s.f[k])),ex=(s.extra||[]).filter(x=>+x.amount);
@@ -154,10 +220,17 @@ function PsSlip({s,P,S,data,persist,onEdit,onDelete,onNote}){
     ...rows(kd).map(([k,l],i)=>psRow(l,psWhy(s,k).txt+(s.inst&&s.inst[k]?` · instalment ${s.inst[k]}`:""),(kd==="d"?"−":"")+psR(s.f[k]),{first:!i,key:k,col:kd==="d"?c.co:undefined})),
     ...ex.filter(x=>x.kind===kd).map(x=>psRow(x.label||"Other","Added by you",(kd==="d"?"−":"")+psR(x.amount),{key:x.id,col:kd==="d"?c.co:undefined}))]});
   const IT=data.incomeTracker||{},copy=()=>{persist({incomeTracker:psToTracker(IT,s)});sAsk(null);sDone(true)};
+  const R=usePsReader(P,onDraft,s.ym),stale=s.copy?[]:psStale(P,s),nCopies=P.slips.filter(x=>x.copy).length,off=P.set.auto?" Filling every month by itself is turned off.":"";
   const zs=[...rows("e",true),...rows("d",true),...PS_FIELDS.filter(([,,x])=>x==="i")];
   return o(Fragment,{children:[
     psHero("Net salary",psR(T.net),`Gross ${psR(T.pay)} − deductions ${psR(T.ded)}`),
-    o("div",{className:"f",style:{gap:8,marginBottom:12},children:[psBtn("How it's worked out",()=>sSteps(true),{main:true,flex:"1 1 auto",padding:"0 12px"}),img&&psBtn("Image",()=>sView(true)),psBtn("Edit",onEdit)]}),
+    o("div",{className:"f",style:{gap:8,marginBottom:12},children:[psBtn("How it's worked out",()=>sSteps(true),{main:true,flex:"1 1 auto",padding:"0 12px"}),img&&psBtn("Image",()=>sView(true)),!s.copy&&psBtn("Edit",onEdit)]}),
+    s.copy&&o("div",{"data-ps":"copied",style:psCard({border:"1.5px dashed "+c.ac}),children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:"= "+psSameTxt(s,true)}),
+      t("div",{style:{fontSize:13,color:c.td,marginTop:4,lineHeight:1.45},children:"Copied, not read from a slip. Change an amount or add the real slip any time; other months stay as they are."}),
+      o("div",{className:"f",style:{gap:8,marginTop:12},children:[psBtn(R.busy||"Add real slip",R.pick,{main:true,dis:!!R.busy,flex:"1 1 auto",padding:"0 12px"}),psBtn("Change amounts",()=>onDraft({...s,ttl:psMon(s.ym,true)}),{padding:"0 14px"})]})]}),
+    s.copy&&R.input,s.copy&&R.msg,
+    stale.length>0&&o("div",{"data-ps":"stale",style:psCard({border:"1.5px solid "+c.ac}),children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:`${stale.length} later month${stale.length===1?"":"s"} copied from older pay`}),
+      t("div",{style:{marginTop:12},children:psBtn("Update to match this slip",()=>onRepeat(true),{main:true,width:"100%"})})]}),
     box("Earnings","e",T.pay),box("Deductions","d",T.ded),
     t("button",{onClick:()=>sZero(z=>!z),"aria-expanded":zero,className:"w100 act98 trt",style:psCard({border:"none",color:c.td,fontSize:13,textAlign:"center"}),children:`${zs.length} other fields on the slip ${zero?"▴":"▾"}`}),
     zero&&t("div",{style:psCard(),children:zs.map(([k,l,kd],i)=>psRow(l,kd==="i"?(s.f[k]?"Already inside basic pay":null):null,psR(s.f[k]||0),{first:!i,key:k,col:c.td}))}),
@@ -167,9 +240,11 @@ function PsSlip({s,P,S,data,persist,onEdit,onDelete,onNote}){
       s.payBand&&psRow("Old pay band",null,s.payBand),(s.gradePay||PM_GP[s.level])&&psRow("Old grade pay",s.gradePay?null:"For this level",psR(s.gradePay||PM_GP[s.level])),
       s.bill&&psRow("Bill no.",null,s.bill),s.org&&psRow("Office",s.org,""),s.file&&psRow("Original PDF","Tap to open","›",{onClick:()=>idbOpenFile(s.file.id)})]}),
     o("div",{style:psCard(),children:[psArea("Note",note,sNote,"Anything to remember about this month"),note!==(s.note||"")&&psBtn("Save note",()=>onNote(note),{main:true,marginTop:8,width:"100%"})]}),
-    o("div",{className:"f",style:{gap:8},children:[psBtn(done?"✓ Copied":"Copy to Salary tracker",()=>IT.cells&&IT.cells[s.ym]?sAsk("copy"):copy(),{flex:"1 1 auto",padding:"0 12px",dis:done}),psBtn("Delete",()=>sAsk("del"),{danger:true})]}),
+    t("div",{style:{marginBottom:8},children:psBtn("= Repeat for more months",()=>onRepeat(false),{width:"100%"})}),
+    o("div",{className:"f",style:{gap:8,flexWrap:"wrap"},children:[psBtn(done?"✓ Copied":"Copy to Salary tracker",()=>IT.cells&&IT.cells[s.ym]?sAsk("copy"):copy(),{flex:"1 1 auto",padding:"0 12px",dis:done}),psBtn(s.copy?"Remove":"Delete",()=>sAsk("del"),{danger:true}),s.copy&&nCopies>1&&psBtn(`Remove all ${nCopies} copied months`,()=>sAsk("all"),{danger:true,flex:"1 1 100%"})]}),
     steps&&t(PsSteps,{s,onClose:()=>sSteps(false)}),view&&t(PsImage,{src:img,onClose:()=>sView(false)}),
-    ask==="del"&&t(CSht,{title:"Delete "+psMon(s.ym,true)+"?",subtitle:"The slip and its image are removed from this phone.",confirmLabel:"Delete",onConfirm:onDelete,onClose:()=>sAsk(null)}),
+    ask==="del"&&t(CSht,{title:(s.copy?"Remove ":"Delete ")+psMon(s.ym,true)+"?",subtitle:(s.copy?"Only this copied month is removed.":"The slip and its image are removed from this phone.")+off,confirmLabel:s.copy?"Remove":"Delete",onConfirm:onDelete,onClose:()=>sAsk(null)}),
+    ask==="all"&&t(CSht,{title:`Remove ${nCopies} copied months?`,subtitle:"Months you scanned or typed in stay."+off,confirmLabel:"Remove",onConfirm:onDropCopies,onClose:()=>sAsk(null)}),
     ask==="copy"&&t(CSht,{title:"Replace "+psMon(s.ym,true)+"?",subtitle:"The Salary tracker already has values for this month. They will be replaced with this slip.",confirmLabel:"Replace",danger:false,onConfirm:copy,onClose:()=>sAsk(null)})]});
 }
 // The whole sum with a running total, basic to net.
@@ -204,7 +279,7 @@ function PsLogTab({P,save}){
     ...E.map(e=>{const[l,ic]=PS_LOG[e.type]||PS_LOG.other,d=e.type==="da"?e.daTo-e.daFrom:e.prevBasic?e.basic-e.prevBasic:0;
       return o("button",{key:e.id,"data-pslog":e.type,onClick:()=>sEd({...e}),className:"w100 act98 trt",style:psCard({border:"none",textAlign:"left",color:"inherit",display:"block"}),children:[
         o("div",{className:"f ia",style:{gap:12},children:[t("span",{className:"f ia jc",style:{width:40,height:40,borderRadius:999,background:c.sf2,fontSize:17,flexShrink:0},children:ic}),
-          o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:l}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:psMon(e.ym,true)+(e.auto?" · read from your slips":"")+(e.order?" · order "+e.order:"")})]}),
+          o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:l}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:psMon(e.ym,true)+(e.auto?e.est?" · added while copying":" · read from your slips":"")+(e.order?" · order "+e.order:"")})]}),
           d!==0&&t("div",{style:{fontFamily:"var(--nf)",fontSize:15,fontWeight:700,color:d>0?c.mt:c.co,flexShrink:0},children:e.type==="da"?(d>0?"+":"−")+psPct(Math.abs(d)):(d>0?"+":"−")+psR(Math.abs(d))})]}),
         t("div",{style:{fontSize:13,color:c.td,lineHeight:1.5,marginTop:10},children:psEventNote(e,P)}),
         e.note&&t("div",{style:{fontSize:13,color:c.tx,lineHeight:1.5,marginTop:8,padding:"8px 10px",background:c.sf2,borderRadius:10,whiteSpace:"pre-wrap"},children:e.note})]})}),
