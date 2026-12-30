@@ -1906,6 +1906,43 @@ test('payslip each month: one tap copies last month; by itself it fills months, 
   assert.deepEqual(p.errors, []);
 });
 
+test('payslip check: a real slip is compared with its copied month before saving; a scanned month is replaced only after asking', async () => {
+  const p = await newPage({ seed: psSeed([{ id: 'dec', ym: '2026-12', copy: '2026-11', level: '7', cell: 3, f: { basic: 47600, da: 29988, tpa: 2934, hra: 9520, fma: 1000, pension: 7759, society: 3100 }, inst: {}, extra: [], tot: {}, photo: null }]) });
+  await psNow30Dec(p);
+  // The reader itself is tested above; here it returns what the slip says.
+  const slip = (ym, more = {}) => p.evaluate(([ym, more]) => { psReadFile = async () => ({ slip: psFinish({ ym, level: '7', tot: {}, inst: {}, unread: [], f: { basic: 47600, da: 29988, tpa: 2934, hra: 9520, fma: 1000, pension: 7759, society: 3100, ...more } }),
+    photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }); }, [ym, more]);
+  const put = async () => { await p.locator('input[aria-label="Payslip file"]').setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: Buffer.from('x') }); await p.locator('[data-ps="check"]').waitFor(); await p.waitForTimeout(200); };
+  const cmp = p.locator('[data-ps="compare"]'), saved = async () => (await stored(p)).payslips.slips, openDec = async () => { await p.locator('[data-slip="2026-12"]').click(); await p.locator('[data-ps="slip"]').waitFor(); };
+  assert.match(await p.locator('[data-slip="2026-12"]').innerText(), /Same as November · not checked/);
+  const before = JSON.stringify(await saved());
+  // The wrong month's slip is pointed out.
+  await openDec(); await slip('2026-11'); await put();
+  assert.match(await p.locator('[data-ps="badmonth"]').innerText(), /This slip says November 2026, but you are checking December 2026/); assert.equal(await cmp.count(), 0);
+  // Going back changes nothing.
+  await p.getByRole('button', { name: 'Go back', exact: true }).click(); await p.waitForTimeout(300); assert.equal(JSON.stringify(await saved()), before);
+  // Differences are listed; keeping the copy changes nothing.
+  await slip('2026-12', { society: 3600, itax: 700, fma: 1500 }); await put();
+  let txt = await cmp.innerText();
+  assert.match(txt, /3 differences from the copied December\s+Take-home is ₹700 less: ₹80,183 → ₹79,483\./); assert.match(txt, /Society\s+Copied ₹3,100 → slip ₹3,600\s+\+₹500/); assert.match(txt, /Income tax\s+Copied ₹0 → slip ₹700\s+\+₹700/);
+  await p.getByRole('button', { name: 'Keep the copy' }).click(); await p.waitForTimeout(300); assert.equal(JSON.stringify(await saved()), before);
+  // Correcting a misread amount updates the check at once; then save.
+  await put(); await p.locator('[data-psf="fma"] input').fill('1000'); await p.locator('[data-psf="fma"] input').blur(); await p.waitForTimeout(200);
+  assert.match(await cmp.innerText(), /2 differences from the copied December\s+Take-home is ₹1,200 less/);
+  await p.getByRole('button', { name: 'Save this slip' }).click(); await p.locator('[data-ps="slip"]').waitFor(); await p.waitForTimeout(500);
+  assert.match(await p.locator('[data-ps="checked"]').innerText(), /2 differences from the copied December/);
+  let s = await saved(), dec = s.find(x => x.ym === '2026-12'); assert.equal(s.length, 2); assert.deepEqual([dec.copy, dec.f.society, dec.chk.f.society, dec.forYm, !!dec.photo], [undefined, 3600, 3100, undefined, true]);
+  assert.equal(JSON.stringify(s.find(x => x.id === 'nov')), JSON.stringify(JSON.parse(before).find(x => x.id === 'nov')));
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-slip="2026-12"]').innerText(), /Slip checked · ₹1,200 less/);
+  // A month that has its own slip is replaced only after a yes. Here the new slip is the same as the copy was.
+  await slip('2026-12'); await put(); assert.equal(await cmp.count(), 0); await p.getByText('Save payslip', { exact: true }).click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('body').innerText(), /Replace December 2026\?/); assert.equal((await saved()).find(x => x.ym === '2026-12').f.society, 3600, 'not replaced yet');
+  await p.getByRole('button', { name: 'Replace', exact: true }).click(); await p.locator('[data-ps="slip"]').waitFor(); await p.waitForTimeout(500);
+  assert.match(await p.locator('[data-ps="checked"]').innerText(), /✓ Matches the copied December\s+Every amount is the same\. Net ₹80,183/);
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- main ----------
 // Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
 // browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.
