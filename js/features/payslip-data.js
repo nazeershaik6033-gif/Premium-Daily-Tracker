@@ -380,6 +380,14 @@ function psDiff(a,b){
   const ks=PS_FIELDS.filter(([,,k])=>k!=="i").map(([k])=>k);
   return ks.map(k=>({k,l:PS_F[k].l,kind:PS_F[k].kind,from:a.f[k]||0,to:b.f[k]||0})).filter(x=>Math.abs(x.to-x.from)>=1).sort((x,y)=>Math.abs(y.to-y.from)-Math.abs(x.to-x.from));
 }
+// A month's earlier figures (copied or typed) against its real slip: every amount that differs, added fields included, and the net.
+function psCompare(old,slip){
+  const ex=(a,b)=>[...new Set([...(a.extra||[]),...(b.extra||[])].map(x=>x.kind+"|"+(x.label||"Other")))].map(id=>{const[kind,l]=[id[0],id.slice(2)],
+    sum=q=>(q.extra||[]).filter(x=>x.kind===kind&&(x.label||"Other")===l).reduce((n,x)=>n+(+x.amount||0),0);return{k:"x_"+id,l,kind,from:sum(a),to:sum(b)}}).filter(x=>Math.abs(x.to-x.from)>=1);
+  return{diff:[...psDiff(old,slip),...ex(old,slip)],from:psTotals(old).net,to:psTotals(slip).net};
+}
+// The figures an uploaded slip was checked against stay on it as `chk`.
+const psChecked=s=>s.chk?psCompare({f:s.chk.f,extra:s.chk.extra},s):null;
 const psFy=ym=>{const[y,m]=ym.split("-").map(Number),s=m>=4?y:y-1;return s+"-"+String(s+1).slice(2)};
 // Months with no slip between the first and the last.
 const psGaps=P=>{const m=P.slips.map(s=>s.ym).sort(),out=[];if(m.length<2)return out;for(let y=psYmAdd(m[0],1);y<m[m.length-1]&&out.length<24;y=psYmAdd(y,1))if(!m.includes(y))out.push(y);return out};
