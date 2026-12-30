@@ -115,8 +115,8 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/calculators-screen.js | `CALCULATORS` tile registry, `CalculatorsScreen` (budget hero + tool grid), `EmiCalcSheet` |
 | js/features/advanced-stats-screen.js | `AdvancedStats` screen |
 | js/features/salary-tracker.js | `SalaryTracker` |
-| js/features/payslip-data.js | Payslips: fields `PS_FIELDS`, offline reading (`psReadFile`, `psParseLines`, `psRepair`), how amounts are worked out (`psWhy`), pay log events, projections (`psProject`, `psPromo`) |
-| js/features/payslips.js | `Payslips` screen: slips, check screen, slip page, pay log, matrix, future pay |
+| js/features/payslip-data.js | Payslips: fields `PS_FIELDS`, offline reading (`psReadFile`, `psParseLines`, `psRepair`), how amounts are worked out (`psWhy`), pay log events, projections (`psProject`, `psPromo`), months copied from another (`psCopy`, `psFill`; always save them with `psPut`, which never touches a scanned or typed month) |
+| js/features/payslips.js | `Payslips` screen: slips, check screen, slip page, repeat a month (`PsRepeat`, `PsAsk`), pay log, matrix, future pay |
 | js/features/ai-chat-bill-scan.js | `Chat`, `BillScan` |
 | js/features/voice-log.js | Voice parsing, `VoiceAdd` |
 | js/features/tips.js | `Tips` (financial health) |

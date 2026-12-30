@@ -1232,7 +1232,7 @@ test('structure: every js/ and css/ file is loaded by index.html, and each one e
 });
 
 test('Summary tab: deck cards, needs attention, privacy, period, customise and dismiss are saved', async () => {
-  const day = new Date().getDate(), due = Math.min(28, day + 3);
+  const due = new Date(Date.now() + 3 * 864e5).getDate(); // three days ahead, also across a month end
   const p = await newPage({ seed: {
     cards: [{ id: 'cardA', name: 'HDFC Regalia', type: 'credit', last4: '1234', limit: 200000, statementDay: 1, dueDay: due }],
     bills: [{ id: 'b1', name: 'Rent', amount: 10000, dueDay: due, accountId: 'acc_bank', category: 'bills' }],
@@ -1826,6 +1826,83 @@ test('payslip: read a picture and a PDF on the device, check, save, log, copy to
     await idbDelFile(id); await restoreStmtFiles(j.payslipFiles); const b = await idbGetFile(id); return { n: j.payslips.slips.length, size: b && b.size, late: BK_LATE_KEYS.includes('payslips') };
   });
   assert.equal(bk.n, 2); assert.ok(bk.size > 5000); assert.equal(bk.late, true);
+  assert.deepEqual(p.errors, []);
+});
+
+// Months repeated from another one. Fixed date: 30 Dec 2026; the made-up slip is for November 2026.
+const psSeed = (more = [], set = { incMonth: 7 }) => ({ payslips: { log: [], set, slips: [
+  { id: 'nov', ym: '2026-11', level: '7', cell: 3, f: { basic: 47600, da: 29988, tpa: 2934, hra: 9520, fma: 1000, pension: 7759, society: 3100 }, inst: {}, extra: [], tot: {}, photo: null }, ...more] } });
+const psNow30Dec = async (p, view = 'payslips') => { await p.clock.setFixedTime(new Date(2026, 11, 30, 12)); await p.reload(); await mounted(p); await p.evaluate(v => window.__etpGo(v), view); await p.waitForTimeout(400); };
+
+test('payslip copies: scanned and typed months are never touched; increments, arrears and instalments are handled', async () => {
+  const p = await newPage();
+  const r = await p.evaluate(seed => {
+    const P = psOf(seed), nov = P.slips[0], net = s => psTotals(s).net, jan = { ...nov, id: 'jan', ym: '2027-01', f: { ...nov.f, society: 5000 } };
+    const Q = { ...P, slips: [nov, jan] }, before = JSON.stringify(Q.slips), F = psFill(Q, nov, 3), put = psPut(Q, F.add);
+    const forced = psPut(Q, [psCopy(nov, '2027-01'), psCopy(nov, '2026-11')]); // even if asked to, copies can't replace own months
+    const W = psFill(P, nov, 9, { incMonth: 7 }).add, inc = W.find(s => s.ym === '2027-07');
+    const arr = { ...nov, f: { ...nov.f, daArr: 3000, pension: 8059 } }, a1 = psCopy(arr, '2026-12'), a2 = psCopy(arr, '2026-12', { arrears: true });
+    const ins = { ...nov, f: { ...nov.f, festAdv: 1000 }, inst: { festAdv: '9/10' } }, i1 = psCopy(ins, '2026-12'), i2 = psCopy(ins, '2027-01');
+    // A newer real slip: only the copies after it are redone, up to the next month with its own entry.
+    const R = { ...P, slips: put.concat() }, st = psStale(R, jan).map(s => s.ym), up = psFill(R, jan, 0, { refresh: true }).add;
+    return { add: F.add.map(s => s.ym), kept: F.kept, same: JSON.stringify(put.slice(0, 2)) === before, forced: JSON.stringify(forced) === before, f: JSON.stringify(F.add[0].f) === JSON.stringify(nov.f) || F.add[0].f,
+      inc: [inc.f.basic, inc.f.da, inc.f.hra, inc.f.pension, inc.f.tpa, inc.cell, inc.up], runs: psRuns(W).map(g => [g.from, g.to, g.n, g.net]),
+      a: [a1.f.daArr, a1.f.pension, a2.f.daArr, a2.f.pension], i: [i1.inst.festAdv, i1.f.festAdv, i2.inst.festAdv, i2.f.festAdv], st, up: up.map(s => [s.ym, net(s) === net(jan), s.copy]) };
+  }, psSeed());
+  assert.deepEqual(r.add, ['2026-12', '2027-02', '2027-03']); assert.deepEqual(r.kept, ['2027-01']);
+  assert.equal(r.same, true); assert.equal(r.forced, true); assert.equal(r.f, true, 'every amount is copied as it is');
+  assert.deepEqual(r.inc, [49000, 30870, 9800, 7987, 2934, 4, 1]);
+  assert.deepEqual(r.runs, [['2026-12', '2027-06', 7, 80183], ['2027-07', '2027-08', 2, 82517]]);
+  assert.deepEqual(r.a, [0, 7759, 3000, 8059]); assert.deepEqual(r.i, ['10/10', 1000, undefined, 0]);
+  assert.deepEqual(r.st, ['2027-02', '2027-03']); assert.deepEqual(r.up, [['2027-02', true, '2027-01'], ['2027-03', true, '2027-01']]);
+  assert.deepEqual(p.errors, []);
+});
+
+test('payslip repeat: fill many months in one go, months to come are not counted, change one, remove all', async () => {
+  const p = await newPage({ seed: psSeed() }); await psNow30Dec(p);
+  const nov0 = JSON.stringify((await stored(p)).payslips.slips[0]), yms = async () => (await stored(p)).payslips.slips.map(s => s.ym + (s.copy ? '=' : '')).sort();
+  await p.getByRole('button', { name: '= Repeat', exact: true }).click(); await p.waitForTimeout(400);
+  await p.getByRole('button', { name: 'Till June', exact: true }).click(); await p.waitForTimeout(150);
+  assert.match(await p.locator('[data-ps="runs"]').innerText(), /Dec 2026 to Jun 2027\s+7 months · same as November 2026\s+₹80,183\s+Total for 7 months\s+₹5,61,281/);
+  await p.getByRole('button', { name: 'Fill 7 months' }).click(); await p.waitForTimeout(500);
+  assert.deepEqual(await yms(), ['2026-11', '2026-12=', '2027-01=', '2027-02=', '2027-03=', '2027-04=', '2027-05=', '2027-06=']);
+  assert.match(await p.locator('[data-hero="payslips"]').innerText(), /December 2026/);
+  assert.match(await p.locator('[data-slip-group]').innerText(), /January to June\s+6 months · Same as Nov 2026\s+₹80,183\s+each, expected/);
+  const fy = await p.locator('[data-ps-fy="2026-27"]').innerText(); assert.match(fy, /1 slip \+ 1 copied/); assert.match(fy, /Take-home\s+₹1,60,366/);
+  // Change one amount in one month: it becomes your own entry, the others stay.
+  await p.locator('[data-slip-group]').click(); await p.waitForTimeout(200); await p.locator('[data-slip="2027-02"]').click(); await p.waitForTimeout(300);
+  await p.getByText('Change amounts').click(); await p.waitForTimeout(300);
+  await p.locator('[data-psf="society"] input').fill('4100'); await p.locator('[data-psf="society"] input').blur(); await p.getByText('Save payslip', { exact: true }).click(); await p.waitForTimeout(500);
+  assert.deepEqual(await yms(), ['2026-11', '2026-12=', '2027-01=', '2027-02', '2027-03=', '2027-04=', '2027-05=', '2027-06=']);
+  // The months after it still have the old pay, so it offers to update them.
+  assert.match(await p.locator('[data-ps="stale"]').innerText(), /4 later months copied from older pay/);
+  await p.getByText('Update to match this slip').click(); await p.waitForTimeout(400); await p.getByRole('button', { name: 'Update 4 months' }).click(); await p.waitForTimeout(400);
+  let s = (await stored(p)).payslips.slips; assert.deepEqual(s.filter(x => x.ym > '2027-02').map(x => x.f.society), [4100, 4100, 4100, 4100]); assert.equal(s.find(x => x.ym === '2027-01').f.society, 3100);
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); assert.match(await p.locator('[data-sub="salary"]').innerText(), /Dec/);
+  await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(300); await p.locator('[data-slip="2026-12"]').click(); await p.waitForTimeout(300);
+  await p.getByText('Remove all 6 copied months').click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Remove', exact: true }).last().click(); await p.waitForTimeout(500);
+  assert.deepEqual(await yms(), ['2026-11', '2027-02']);
+  s = (await stored(p)).payslips.slips; assert.equal(JSON.stringify(s.find(x => x.id === 'nov')), nov0, 'the first slip never changed');
+  assert.deepEqual(p.errors, []);
+});
+
+test('payslip each month: one tap copies last month; by itself it fills months, stops at the increment month and skips real slips', async () => {
+  const p = await newPage({ seed: psSeed() }); await psNow30Dec(p);
+  const ask = p.locator('[data-ps="ask"]'), yms = async () => (await stored(p)).payslips.slips.map(s => s.ym + (s.copy ? '=' : '')).sort();
+  assert.match(await ask.innerText(), /December: same as November\?/);
+  await p.getByRole('button', { name: 'Yes, same' }).click(); await p.waitForTimeout(400);
+  assert.deepEqual(await yms(), ['2026-11', '2026-12=']); assert.equal(await ask.count(), 0, 'nothing more to ask this month');
+  await p.locator('[data-slip="2026-12"]').click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Remove', exact: true }).click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: 'Remove', exact: true }).last().click(); await p.waitForTimeout(400);
+  await ask.getByText('Do this every month by itself').click(); await p.waitForTimeout(400);
+  assert.deepEqual(await yms(), ['2026-11', '2026-12=']);
+  // Next visit is in August 2027: filled up to June, then July (the increment month) is asked.
+  await p.clock.setFixedTime(new Date(2027, 7, 5, 12)); await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('payslips')); await p.waitForTimeout(500);
+  assert.equal((await yms()).slice(-1)[0], '2027-06='); assert.match(await ask.innerText(), /July: same as June\?\s+Your yearly increment is due: basic ₹47,600 → ₹49,000, take-home about ₹82,517/);
+  await p.getByRole('button', { name: 'Add my increment' }).click(); await p.waitForTimeout(400);
+  const s = (await stored(p)).payslips.slips; assert.deepEqual(s.filter(x => x.ym > '2027-06').map(x => [x.ym, x.f.basic, x.up]), [['2027-07', 49000, 1], ['2027-08', 49000, 1]]);
+  await p.getByRole('button', { name: 'Pay log', exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-pslog="inc"]').innerText(), /July 2027 · added while copying/);
   assert.deepEqual(p.errors, []);
 });
 
