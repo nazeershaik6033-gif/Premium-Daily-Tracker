@@ -28,7 +28,9 @@ self.addEventListener('install', e => {
     // One failed file must not stop the others (or the install).
     const code = await appCodeFiles();
     await Promise.all([...SHELL, ...code].map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
-    await Promise.all(LIBS.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {})));
+    // A CDN that doesn't answer must not hold up the install: after 6 s carry on. What is missing is cached on first use.
+    const libs = Promise.all(LIBS.map(u => c.add(new Request(u, { mode: 'cors' })).catch(() => {})));
+    await Promise.race([libs, new Promise(r => setTimeout(r, 6000))]);
     await self.skipWaiting();
   })());
 });
