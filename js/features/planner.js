@@ -44,7 +44,7 @@ function plRecMonth(data,from,to,cut){
     let nx=r.nextDate,g=0;const stopEnd=r.stopped?(r.stopDate||0)+86399999:null;
     while(nx&&nx<to&&g<800){
       if(stopEnd!==null&&nx>stopEnd)break;
-      if(nx>=from){const id=`rec_${r.id}_${nx}`;if(!have.has(id))rows.push({id,ts:nx,r,amount:r.amount,state:sk[id]?"skipped":"due",auto:nx<cut})}
+      if(nx>=from){const id=`rec_${r.id}_${nx}`;if(!have.has(id))rows.push({id,ts:nx,r,amount:recAmt(r,nx),state:sk[id]?"skipped":"due",auto:nx<cut})}
       nx=nrd(nx,r.frequency);g++;if(nx==null)break;
     }
   }
@@ -53,7 +53,7 @@ function plRecMonth(data,from,to,cut){
     if(rows.some(x=>x.id===id))continue;
     const m=id.match(/^rec_(.+)_(\d+)$/);if(!m)continue;
     const ts=+m[2],r=byId.get(m[1]);
-    if(r&&ts>=from&&ts<to)rows.push({id,ts,r,amount:r.amount,state:"skipped",auto:ts<cut});
+    if(r&&ts>=from&&ts<to)rows.push({id,ts,r,amount:recAmt(r,ts),state:"skipped",auto:ts<cut});
   }
   return rows.sort((a,b)=>a.ts-b.ts);
 }
@@ -546,7 +546,7 @@ function BudgetCalculator({data,persist,cur,spendFlt,onView,mode="card",onClose}
   const monthNav=o("div",{className:"f ia jb",style:{marginTop:12,marginBottom:10,gap:8},children:[
       t(IB,{onClick:()=>sMonOff(v=>v-1),size:32,children:t(CL,{size:16,color:c.tx})}),
       o("div",{className:"tc f1 minw0",children:[
-        o("div",{className:"f ia jc",style:{flexDirection:"column",gap:6},children:[t("span",{style:{fontFamily:c.hf,fontSize:15,color:c.tx},children:monthLabel}),o("div",{className:"f ia jc",style:{gap:8},children:[t("button",{onClick:()=>sShowSummary(true),className:"act95 trt",style:{background:c.ac+"1f",border:`1px solid ${c.ac}66`,borderRadius:999,padding:"3px 10px",color:c.ac,fontSize:12,fontFamily:'var(--nf)'},children:"≣ Summary"}),t("button",{onClick:()=>sShowPlanner(true),"aria-label":"Open the planner",className:"act95 trt",style:{background:c.ac+"1f",border:`1px solid ${c.ac}66`,borderRadius:999,padding:"3px 10px",color:c.ac,fontSize:12,fontFamily:'var(--nf)'},children:["🗓 PLANNER",planWarn&&t("span",{key:"w",style:{color:c.co},children:" ●"})]})]})]}),
+        o("div",{className:"f ia jc",style:{flexDirection:"column",gap:6},children:[t("span",{style:{fontFamily:c.hf,fontSize:15,color:c.tx},children:monthLabel}),o("div",{className:"f ia jc",style:{gap:8},children:[t("button",{onClick:()=>sShowSummary(true),className:"act95 trt",style:{background:c.ac+"1f",border:`1px solid ${c.ac}66`,borderRadius:999,padding:"3px 10px",color:c.ac,fontSize:12,fontFamily:'var(--nf)'},children:"≣ Summary"}),t("button",{onClick:()=>onView?onView("planner"):sShowPlanner(true),"aria-label":"Open the planner",className:"act95 trt",style:{background:c.ac+"1f",border:`1px solid ${c.ac}66`,borderRadius:999,padding:"3px 10px",color:c.ac,fontSize:12,fontFamily:'var(--nf)'},children:["🗓 PLANNER",planWarn&&t("span",{key:"w",style:{color:c.co},children:" ●"})]})]})]}),
         synced&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac,marginTop:1},children:"🔒 Synced · filter spending by date"}),
         t("button",{onClick:()=>sJustRefreshed(true),className:"act95 trt",style:{marginTop:4,background:"transparent",border:"none",color:justRefreshed?c.mt:c.ac,fontSize:12,fontFamily:'var(--nf)',padding:0,display:"inline-flex",alignItems:"center",gap:4},children:justRefreshed?"✓ Updated":"🔄 Refresh AUTO values"})
       ]}),

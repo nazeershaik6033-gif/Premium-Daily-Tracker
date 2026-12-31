@@ -288,6 +288,33 @@ function lnMakeExpense(data,L,amount,payWith,dateTs,note){
   return{id:uid(),type:"expense",amount,accountId:k==="acc"?id:null,cardId:k==="card"?id:null,payMode:k==="card"?"card":"account",category:"bills",subcategory:"EMI",merchant:L.lender||"Loan EMI",note,date:dateTs,hasTime:false,currency:data.currency,source:"loan_emi",loanId:L.id,createdAt:Date.now()};
 }
 
+// persist() patches for one EMI, used by the loan page and the Planner.
+// p = {n,date,amount}; payWith = "acc:<id>" | "card:<id>" | null; an amount above the EMI becomes a part payment.
+function lnPayPatch(data,L,p,payWith,fund){
+  const st=loanState(L),r0=st.rows.find(x=>x.n===p.n),extra=r0&&p.amount>r0.emi+0.005?lnR2(p.amount-r0.emi):0;
+  const pay=extra?{...p,amount:r0.emi}:p,ppId="pp_"+uid();
+  const exp=lnMakeExpense(data,L,p.amount,payWith,p.date,`EMI ${p.n}/${st.rows.length} · ${L.purpose||LOAN_KINDS[L.kind].l}`);
+  const emiPart=lnR2(p.amount-extra),sc=r0&&r0.emi>0?Math.min(1,emiPart/r0.emi):0;
+  const parts={int:r0?lnR2(r0.interest*sc):0,prin:r0?lnR2(emiPart-r0.interest*sc):emiPart};
+  const ff=fund?ffFromPay(data,L,fund,p.amount,p.date,parts,{k:"pay",lid:L.id,n:p.n},extra?{amt:extra,ref:{k:"pre",lid:L.id,id:ppId}}:null):null;
+  const nx={payments:[...(L.payments||[]),{...pay,expenseId:exp?exp.id:null}],
+    ...(extra?{prepayments:[...(L.prepayments||[]),{id:ppId,date:p.date,amount:extra,mode:"tenure"}]}:{})};
+  return{loanTracker:(data.loanTracker||[]).map(x=>x.id===L.id?{...x,...nx}:x),
+    ...(exp?{expenses:[exp,...(data.expenses||[])].sort((a,b)=>b.date-a.date)}:{}),...(ff||{})};
+}
+function lnUndoPatch(data,L,n){
+  const p=(L.payments||[]).find(x=>x.n===n);if(!p)return null;
+  const nx={payments:L.payments.filter(x=>x.n!==n),closedAt:null,foreclosure:null};
+  return{loanTracker:(data.loanTracker||[]).map(x=>x.id===L.id?{...x,...nx}:x),
+    ...(p.expenseId?{expenses:(data.expenses||[]).filter(e=>e.id!==p.expenseId)}:{}),
+    ...ffDropRefs(data,r=>r.k==="pay"&&r.lid===L.id&&r.n===n)};
+}
+function lnDeletePatch(data,L){
+  const inv=data.investments||[];
+  return{loanTracker:(data.loanTracker||[]).filter(x=>x.id!==L.id),
+    ...(inv.some(x=>x.loanId===L.id)?{investments:inv.map(x=>x.loanId===L.id?{...x,loanId:null}:x)}:{}),...ffOnLoanDelete(data,L)};
+}
+
 // --- Fees and lender rules form (add wizard and edit sheet) ---
 const lnFeeForm=L=>({fee:L&&L.fee?String(L.fee):"",feeGst:!(L&&L.feeGst===false),insurance:L&&L.insurance?String(L.insurance):"",
   lockIn:L&&L.lockIn?String(L.lockIn):"",forePct:L&&L.forePct?String(L.forePct):"",partPct:L&&L.partPct?String(L.partPct):"",partCap:L&&L.partCap?String(L.partCap):""});

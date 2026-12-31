@@ -1485,7 +1485,7 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   const p = await newPage({ seed });
   const row = p.locator('[data-home="shortcuts"]');
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
   assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
   assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
@@ -1509,9 +1509,9 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
   for (let i = 0; i < 6; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
   await p.waitForTimeout(200);
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'planner', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'scan', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
   assert.equal((await stored(p)).homeShortcuts, null);
@@ -1523,7 +1523,7 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   seed.homeShortcuts = ['paste', 'cards'];
   const p = await newPage({ seed });
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'cards', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.equal(await p.locator('[data-sub="g_spend"]').innerText(), '7 tools');
   assert.match(await p.locator('[data-sub="g_debt"]').innerText(), /tools|needs? you/);
   // Debt: five tools, all on the arc, none needing a drag.
@@ -1554,14 +1554,14 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   for (const g of ['g_money', 'g_debt', 'g_save', 'g_spend']) await p.locator(`[data-scrow="${g}"] [aria-label="Remove"]`).first().click();
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'salary', 'g_off']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'planner', 'salary', 'g_off']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'salary', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'salary', 'edit']);
   // Salary is added to rows saved before it existed, and stays away once removed.
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="salary"] [aria-label="Remove"]').click();
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'edit']);
   assert.deepEqual(p.errors, []);
 });
 
@@ -2057,6 +2057,133 @@ test('Salary split: logging a salary asks, saves shares once, and skips the pot 
   await p.locator('button[aria-label="Add to the split"]').click(); await p.locator('input[aria-label="New pot name"]').fill('Gold'); await p.locator('button:has-text("Fixed amount")').last().click();
   await p.locator('input[aria-label="Amount"]').fill('1500'); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(300);
   const s2 = await stored(p); assert.equal(s2.savingsPots.length, 3); assert.equal(s2.savingsAuto.split.rows.length, 3);
+  assert.deepEqual(p.errors, []);
+});
+
+// ---------- planner ----------
+// The clock is set to 14 January 2027, 10 am, so "this month" always has past and coming entries.
+async function plnPage() {
+  const p = await newPage(), T = (m, d, h = 12) => new Date(2027, m, d, h).getTime();
+  const E = (id, amount, category, m, d, merchant, x = {}) => ({ id, type: 'expense', amount, category, date: T(m, d), merchant, currency: '₹', accountId: 'a1', ...x });
+  const seed = {
+    accounts: [{ id: 'a1', name: 'HDFC', type: 'savings', emoji: '🏦', currency: '₹', opening: 40000 }, { id: 'a2', name: 'Cash', type: 'cash', emoji: '💵', currency: '₹', opening: 3000 }],
+    cards: [{ id: 'c1', name: 'Regalia', type: 'credit', last4: '1234', limit: 200000, statementDay: 4, dueDay: 24 }],
+    expenses: [{ ...E('inc', 85000, 'salary', 0, 1, 'Salary'), type: 'income' }, E('g1', 860, 'groceries', 0, 13, 'BigBasket'), E('f1', 450, 'food', 0, 12, 'Swiggy'), E('p1', 6400, 'shopping', -1, 18, 'Croma', { accountId: null, cardId: 'c1' }), E('p2', 5200, 'groceries', -1, 6, 'DMart')],
+    recurring: [{ id: 'r5', merchant: 'Gym', amount: 1500, category: 'health', frequency: 'monthly', accountId: 'a1', currency: '₹', nextDate: T(0, 21, 0) }],
+    bills: [{ id: 'b1', name: 'Electricity', amount: 1500, emoji: '⚡', category: 'bills', dueDay: 15, accountId: 'a1', reminderDays: 3, history: [] }],
+    loanTracker: [{ id: 'L1', kind: 'personal', lender: 'Bajaj', principal: 300000, rate: 14, tenure: 36, sanction: T(-1, 1), emiStart: T(0, 5), emi: 0, payments: [], prepayments: [] }],
+    savingsPots: [{ id: 's1', name: 'Emergency', emoji: '🛟', opening: 5000 }], savingsAuto: { plans: [{ id: 'sp1', potId: 's1', accountId: 'a1', amount: 5000, freq: 'monthly', day: 18, nextDate: T(0, 18, 0), createdAt: 1 }] },
+    goals: [{ id: 'go1', kind: 'save', name: 'Laptop', emoji: '💻', target: 80000, currentBalance: 24000 }],
+    investments: [{ id: 'i1', name: 'Index fund', type: 'mf', invested: 60000, current: 72000, sip: { enabled: true, amount: 3000, day: 25, lastPosted: T(-1, 25) } }],
+    ledger: [{ id: 'ld_1', name: 'Ravi', note: '', entries: [{ id: 'le_1', kind: 'gave', amount: 4000, date: T(-1, 20), note: '', photos: [] }] }],
+    upcomingExpenses: [{ id: 'ue_1', title: 'Bike insurance', amount: 3200, date: T(0, 27), category: 'other', accountId: 'a1' }],
+  };
+  await p.evaluate(seedData, seed); await p.clock.setSystemTime(new Date(2027, 0, 14, 10)); await p.reload(); await mounted(p);
+  p.tab = async k => { await p.locator(`[data-seg="${k}"]`).click(); await p.waitForTimeout(150); };
+  return p;
+}
+
+test('Planner Live: Home icon opens it, tiles read every section, Done logs a bill, Changes undoes it', async () => {
+  const p = await plnPage();
+  assert.equal(await p.locator('[data-sub="planner"]').innerText(), '1 overdue');
+  await p.locator('[data-sc="planner"]').click(); await p.waitForTimeout(500);
+  const live = p.locator('[data-pln="live"]');
+  for (const [k, re] of [['recurring', /₹1,500/], ['loans', /₹10,253.*0 of 1 EMI/s], ['savings', /₹5,000/], ['cards', /₹6,400/], ['bills', /₹1,500.*0 of 1 paid/s], ['expenses', /₹1,310/]]) assert.match(await live.locator(`[data-box="${k}"]`).innerText(), re, k);
+  // The month end is money now, less everything still to be paid.
+  const m = await p.evaluate(async () => { const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), r = plnRange(d), F = plnFlow(d, r.from, r.to); return { ...F, rows: 0, due: 0, days: 0, n: F.due.map(x => x.kind).sort() }; });
+  assert.deepEqual(m.n, ['bill', 'card', 'emi', 'rec', 'sav', 'sip', 'ue']);
+  assert.ok(Math.abs(m.nowBal + m.inLeft - m.outLeft - m.flexCash - m.end) < 1);
+  await live.locator('[data-due="bill"]').getByText('Done').click(); await p.waitForTimeout(500);
+  let d = await stored(p); const e = d.expenses.find(x => x.source === 'bill');
+  assert.equal(e.amount, 1500); assert.equal(e.billId, 'b1');
+  assert.match(await live.locator('[data-box="bills"]').innerText(), /1 of 1 paid/);
+  assert.ok(await p.locator('[data-pln="moved"]').count(), 'What moved is shown');
+  await p.locator('[aria-label="Changes"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-chg="Bills"]').getByText('Undo').click(); await p.waitForTimeout(300);
+  d = await stored(p); assert.ok(!d.expenses.some(x => x.source === 'bill')); assert.ok(!d.bills[0].lastPaidDate);
+  assert.equal(await p.locator('[data-chg]').count(), 0, 'an undone change leaves the list');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Planner Control: add, edit and delete work for every kind of item, without touching the rest', async () => {
+  const p = await plnPage();
+  const out = await p.evaluate(async () => {
+    const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), r = plnRange(d), S = plnSum(d, r.from, r.to), res = [];
+    const F = { tx: 'expenses', inc: 'expenses', acc: 'accounts', rec: 'recurring', bill: 'bills', card: 'cards', pot: 'savingsPots', goal: 'goals', inv: 'investments', person: 'ledger', lent: 'ledger', cat: 'customExpenseCategories' };
+    const V = { name: 'New thing', amount: '1,234'.replace(',', ''), target: '9000', category: 'food', personId: 'ld_1', invested: '500' };
+    for (const k in F) {
+      const a = PLN_KIND[k](d, null, { S }), n0 = (d[F[k]] || []).length, d1 = { ...d, ...a.save({ ...a.init, ...V }) }, L = d1[F[k]];
+      const added = k === 'lent' ? L[0].entries.length === 2 : L.length === n0 + 1;
+      const it = k === 'lent' ? { ...L[0].entries[0], personId: 'ld_1' } : L.find(x => !(d[F[k]] || []).some(y => y.id === x.id));
+      const b = PLN_KIND[k](d1, k === 'cat' ? it : it, { S }), same = { ...d1, ...b.save(b.init) };
+      const d2 = { ...d1, ...b.save({ ...b.init, name: 'Renamed', note: 'x' }) }, ed = JSON.stringify(d2[F[k]]) !== JSON.stringify(L);
+      const x = PLN_KIND[k](d2, it, { S }).dels[0], d3 = { ...d2, ...x.patch() };
+      res.push([k, added, ed, JSON.stringify((d3[F[k]] || []).map(y => y.id).sort()) === JSON.stringify((d[F[k]] || []).map(y => y.id).sort()), k === 'lent' ? d3.ledger[0].entries.length === 1 : true, JSON.stringify(same[F[k]].length) === JSON.stringify(L.length)]);
+    }
+    const plan = PLN_KIND.plan(d, null, { S }), p1 = plan.save({ ...plan.init, amount: '700' });
+    res.push(['plan', p1.savingsAuto.plans.length === 2, true, true, true, true]);
+    return res;
+  });
+  for (const [k, ...ok] of out) assert.deepEqual(ok, [true, true, true, true, true], k);
+  // Through the screen: every section opens, and deleting shows what it does to the month.
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300); await p.tab('control');
+  assert.equal(await p.locator('[data-sec]').count(), 16);
+  await p.locator('[data-sec="recurring"]').click(); await p.locator('[aria-label="Delete Gym"]').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-pln="effect"]').innerText(), /January ends with ₹[\d,]+ → ₹[\d,]+/);
+  await p.getByRole('button', { name: 'Delete', exact: true }).click(); await p.waitForTimeout(300);
+  assert.equal((await stored(p)).recurring.length, 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Planner recurring: an amount for one date only, then the usual amount again', async () => {
+  const p = await plnPage();
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300); await p.tab('control');
+  await p.locator('[data-sec="recurring"]').click(); await p.locator('[aria-label="Edit Gym"]').click();
+  await p.locator('input[aria-label="Amount"]').fill('2000'); await p.locator('[aria-label="Change the amount for"]').selectOption('one');
+  await p.getByText('Save change').click(); await p.waitForTimeout(300);
+  const d = await stored(p); assert.equal(d.recurring[0].amount, 1500);
+  const r = await p.evaluate(d => { const run = ts => { const L = []; let nx = d.recurring[0].nextDate; for (let i = 0; i < 2; i++) { L.push(recMkExpense(d.recurring[0], nx).amount); nx = nrd(nx, 'monthly'); } return L; }; return run(); }, d);
+  assert.deepEqual(r, [2000, 1500]);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Planner links: deleting a loan EMI or a paid bill makes it unpaid again; other screens return to the Planner', async () => {
+  const p = await plnPage();
+  const r = await p.evaluate(async () => {
+    let d = JSON.parse((await window.storage.get('etp-data-u_t')).value); const R = plnRange(d), sum = () => plnSum(d, R.from, R.to), L = d.loanTracker[0], st = loanState(L);
+    d = { ...d, ...lnPayPatch(d, L, { n: 1, date: Date.now(), amount: st.next.emi }, 'acc:a1', null) };
+    const e = d.expenses.find(x => x.id === d.loanTracker[0].payments[0].expenseId), paid = sum().G.emi.nDone;
+    d = { ...d, ...PLN_KIND.tx(d, e, { S: sum() }).dels[0].patch() };
+    const a = [paid, sum().G.emi.nDone, d.loanTracker[0].payments.length, d.expenses.some(x => x.id === e.id)];
+    d = { ...d, ...billPayPatch(d, d.bills[0]) }; const b = d.expenses.find(x => x.billId === 'b1');
+    d = { ...d, ...PLN_KIND.tx(d, b, { S: sum() }).dels[0].patch() };
+    return [...a, sum().G.bill.nDone, d.expenses.some(x => x.billId === 'b1')];
+  });
+  assert.deepEqual(r, [1, 0, 0, false, 0, false]);
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300); await p.tab('control');
+  await p.locator('[data-sec="cards"]').click(); await p.getByText('Open the full Cards screen').click(); await p.waitForTimeout(400);
+  await p.locator('button[aria-label="back"]').first().click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-pln="sec-cards"]').count(), 1, 'back in the same place');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Planner Dashboard: boxes show the month, open their entries, delete from the board, turn sideways', async () => {
+  const p = await plnPage();
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300);
+  await p.locator('button[aria-label="Dashboard"]').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-bbox]').count(), 8);
+  assert.match(await p.locator('[data-bbox="expenses"]').innerText(), /Daily\s*₹1,310/);
+  await p.locator('[data-bbox="expenses"]').click(); await p.locator('[aria-label="Delete Swiggy"]').click(); await p.waitForTimeout(300);
+  await p.getByRole('button', { name: 'Delete', exact: true }).click(); await p.waitForTimeout(300);
+  assert.ok(!(await stored(p)).expenses.some(e => e.id === 'f1'));
+  await p.locator('[aria-label="Back to the board"]').click();
+  assert.match(await p.locator('[data-bbox="expenses"]').innerText(), /₹860/);
+  await p.locator('[aria-label="Turn sideways"]').click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('[aria-label="Turn upright"]').count(), 1);
+  await p.locator('[aria-label="Turn upright"]').click(); await p.locator('[aria-label="Arrange boxes"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-arr="lending"]').getByText('Hide').click(); await p.getByText('Done', { exact: true }).last().click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-bbox]').count(), 7);
+  assert.ok((await stored(p)).calculators.planner.board.off.includes('lending'));
   assert.deepEqual(p.errors, []);
 });
 

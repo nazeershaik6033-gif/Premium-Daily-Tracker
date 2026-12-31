@@ -150,3 +150,20 @@ function ccPeriod(card,exp,closeTs){
   return{start:p0.getTime(),end:c2.getTime(),spend,pays,computed:Math.max(0,spend-pays)};
 }
 
+// persist() patch that removes one transaction and tidies what it was linked to:
+// the other half of a transfer, a reimbursement, a lending entry, Zerodha funds, an investment.
+function txDelPatch(d,id){
+  const X=d.expenses||[],e=X.find(x=>x.id===id);if(!e)return{expenses:X};
+  let L=X.filter(x=>x.id!==id);
+  if(e.transferId)L=X.filter(x=>x.transferId!==e.transferId);
+  else if(e.type==="reimbursement")L=L.map(x=>{if(x.id!==e.reimbFor)return x;
+    const cb=e.refund&&x.cashbackOrig!=null?{cashback:x.cashbackOrig,cashbackOrig:null}:{};
+    return{...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null,...(e.refund?{refunded:false,...cb}:{})}});
+  else if(e.reimbursedBy)L=L.filter(x=>x.id!==e.reimbursedBy);
+  const p={expenses:L};
+  if((e.lends||[]).length)p.ledger=applyExpenseLends(d.ledger,e,[]).ledger;
+  if(e.zfundId){const z=zjOf(d);p.zjournal={...z,funds:(z.funds||[]).filter(f=>f.id!==e.zfundId)}}
+  if(e.invId&&e.source==="investment")p.investments=(d.investments||[]).map(x=>
+    x.id===e.invId?{...x,invested:Math.max(0,_r2((Number(x.invested)||0)-(e.amount||0)))}:x);
+  return p;
+}

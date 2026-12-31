@@ -85,7 +85,7 @@ const dq=()=>{const dy=Math.floor((new Date()-new Date(new Date().getFullYear(),
 const ev=s=>{if(!s)return null;const k=String(s).replace(/×/g,"*").replace(/÷/g,"/").replace(/,/g,".").trim();if(!/^[\d.+\-*/() ]+$/.test(k))return null;if(!/[+\-*/]/.test(k)){const n=parseFloat(k);return isNaN(n)?null:n}try{let pos=0;const peek=()=>k[pos];const consume=()=>k[pos++];const skipWs=()=>{while(k[pos]===" ")pos++};const parseNum=()=>{skipWs();let neg=false;if(peek()==="-"){neg=true;pos++}skipWs();let num="";while(pos<k.length&&/[\d.]/.test(k[pos]))num+=consume();const val=parseFloat(num);return isNaN(val)?null:(neg?-val:val)};const parseExpr=()=>parsePlusMinus();const parsePlusMinus=()=>{let l=parseMulDiv();if(l==null)return null;skipWs();while(peek()==="+"||(peek()==="-"&&k[pos+1]&&/[\d.(]/.test(k[pos+1]))){const op=consume();const r=parseMulDiv();if(r==null)return null;l=op==="+"?l+r:l-r;skipWs()}return l};const parseMulDiv=()=>{let l=parsePrimary();if(l==null)return null;skipWs();while(peek()==="*"||peek()==="/"){const op=consume();const r=parsePrimary();if(r==null||( op==="/"&&r===0))return null;l=op==="*"?l*r:l/r;skipWs()}return l};const parsePrimary=()=>{skipWs();if(peek()==="("){pos++;const v=parseExpr();skipWs();if(peek()!==")")return null;pos++;return v}return parseNum()};const r=parseExpr();if(r==null||!isFinite(r)||pos<k.replace(/ /g,"").length)return null;return Math.round(r*100)/100}catch{}return null};
 const nrd=(d,f)=>{const x=new Date(d);switch(f){case"daily":x.setDate(x.getDate()+1);break;case"weekly":x.setDate(x.getDate()+7);break;case"biweekly":x.setDate(x.getDate()+14);break;case"monthly":x.setMonth(x.getMonth()+1);break;case"quarterly":x.setMonth(x.getMonth()+3);break;case"yearly":x.setFullYear(x.getFullYear()+1);break;default:return null}return x.getTime()};
 
-// === PLANNER: planning tools start this month. Recurring expenses add themselves on their due date again (Skip is in Monthly Budget → Planner) ===
+// === PLANNER: planning tools start this month. Recurring expenses add themselves on their due date again (Skip is in the Planner) ===
 // Earlier months are never touched. The month can be changed in calculators.planner.start ("YYYY-MM").
 const PLAN_START_DEFAULT="2026-11";
 let _recCut=Infinity;   // recurring items always add themselves on their due date
@@ -94,10 +94,12 @@ const planMonthTs=k=>{const m=String(k||"").match(/^(\d{4})-(\d{2})$/);return m?
 const planCut=d=>planMonthTs((((d||{}).calculators||{}).planner||{}).start||PLAN_START_DEFAULT)||Infinity;
 const plKey=ts=>{const x=new Date(ts);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")};
 // The expense a recurring item creates for one due date. The id is fixed per item+date, so it can never be added twice.
-function recMkExpense(r,nx){return{id:`rec_${r.id}_${nx}`,type:"expense",amount:r.amount,currency:r.currency,accountId:r.accountId,cardId:r.cardId||null,category:r.category,subcategory:r.subcategory,merchant:r.merchant||null,payee:r.payee||null,note:r.note||null,bank:r.bank||null,cardType:r.cardType||null,cardLast4:r.cardLast4||null,needWant:r.needWant||catNW(r.category),payMode:r.cardId?"card":"account",date:nx,source:"recurring",recurringId:r.id}}
+// A changed amount for one date only is kept in r.once = {<date>:amount}.
+const recAmt=(r,ts)=>r.once&&r.once[ts]!=null?r.once[ts]:r.amount;
+function recMkExpense(r,nx){return{id:`rec_${r.id}_${nx}`,type:"expense",amount:recAmt(r,nx),currency:r.currency,accountId:r.accountId,cardId:r.cardId||null,category:r.category,subcategory:r.subcategory,merchant:r.merchant||null,payee:r.payee||null,note:r.note||null,bank:r.bank||null,cardType:r.cardType||null,cardLast4:r.cardLast4||null,needWant:r.needWant||catNW(r.category),payMode:r.cardId?"card":"account",date:nx,source:"recurring",recurringId:r.id}}
 const recSkips=d=>(((d||{}).calculators||{}).planner||{}).skipped||{};
 // One-time catch-up when auto-adding came back: occurrences from the planner start up to Dec 2026 that were never logged are NOT back-filled.
-// They are marked skipped (undoable in Monthly Budget → Planner) so only December on gets added by itself.
+// They are marked skipped (undoable in the Planner) so only December on gets added by itself.
 const REC_AUTO_FROM=new Date(2026,11,1).getTime();
 function recMigrateAuto(d){
   if(!d||!Array.isArray(d.recurring))return d;
