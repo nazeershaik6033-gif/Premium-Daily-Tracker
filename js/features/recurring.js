@@ -69,7 +69,7 @@ function Recur({data,persist,onAdd,onDelete,onEdit,onStop,onResume,onClose}){
     addSav&&t(SavPlanSht,{data,persist,onClose:()=>sAddSav(false)}),
     !showStopped&&showExp&&act.length>0&&o(Fragment,{children:[
       savOn.length>0&&tab==="all"&&t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx,margin:"6px 2px 10px"},children:"Expenses"}),
-      t("div",{style:{fontSize:12,color:c.tm,lineHeight:1.45,margin:"-4px 2px 12px"},children:"Recurring expenses add themselves on their due date. To skip one month, use Monthly Budget → Planner."}),
+      t("div",{style:{fontSize:12,color:c.tm,lineHeight:1.45,margin:"-4px 2px 12px"},children:"Recurring expenses add themselves on their due date. To skip one month, use the Planner."}),
       groups.length>0&&t("div",{className:"f",style:{gap:8,overflowX:"auto",marginBottom:14,paddingBottom:2},children:chips.map(([k,l])=>t("button",{key:k,onClick:()=>sChip(k),className:"act95 trt",style:{flexShrink:0,padding:"8px 14px",borderRadius:10,fontSize:13,background:chip===k?c.ac+"26":"transparent",border:`1px solid ${chip===k?c.ac:c.brs}`,color:chip===k?c.tx:c.td,whiteSpace:"nowrap"},children:(chip===k?"✓ ":"")+l}))})
     ]}),
     showStopped&&stp.length+plans.length-savOn.length===0&&t(ES,{title:t("em",{children:"Nothing stopped"}),subtitle:"Recurring items you stop will appear here with their effective date"}),

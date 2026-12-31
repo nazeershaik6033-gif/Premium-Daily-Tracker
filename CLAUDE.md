@@ -102,6 +102,12 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/reinvest-trading.js | Trading profit from loan money, reinvestment sheets |
 | js/features/loans-screens.js | `LoanTracker`, `LnOverview` (loans hub), `LnDetail` (loan page with tabs), `LnCostCard`, `LnHomeCard`, `LoanTrackerCard` |
 | js/features/loan-advisor.js | `LnAdvisorSheet` payoff advisor: lump sum (which loan, prepay vs invest, debt-free date), refinance |
+| js/features/planner-icons.js | Planner icons `PLN_IC`, which icon an item shows (`plnIconOf`), the swap sheet `PlnIconSheet` |
+| js/features/planner-data.js | The month as a list of entries read from every section (`plnRows`), the cash forecast `plnFlow`, done/undo/skip (`plnDone`, `plnUndo`, `plnSkip`), `billPayPatch` |
+| js/features/planner-log.js | Change log of every save (`plnLogAdd`, stored under `etp-log-<user>`) with undo per change |
+| js/features/planner-sections.js | `PLN_SEC`: every section's tile, number and list; `PLN_KIND`: one add/edit/delete form spec per kind of item, as pure `persist()` patches; month totals `plnSum` |
+| js/features/planner-ui.js | `PlannerPage` (view `planner`): Live and Control tabs, `PlnForm`, `PlnChanges`, `PlnArrange` |
+| js/features/planner-board.js | `PlnBoard`: the Dashboard whiteboard, upright or sideways |
 | js/features/budget-page.js | `BudgetPage` |
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |

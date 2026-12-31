@@ -36,11 +36,11 @@ function buildForecast(data,days=30){
   for(const e of exps){if(e.type==="expense"&&!e.cardId&&e.date>=c30&&e.date<start&&!String(e.id||"").startsWith("rec_"))tot30+=netAmt(e)}
   const burn=tot30/30;
   const events=[];
-  for(const r of (data.recurring||[]).filter(x=>!x.stopped)){let nx=r.nextDate,g=0;while(nx&&nx<end&&g<120){if(nx>=start)events.push({ts:nx,amt:-(r.amount||0),label:r.merchant||r.note||(co(r.category)||{}).label||"Recurring",emoji:"🔁"});nx=stepFreq(nx,r.frequency);g++}}
+  for(const r of (data.recurring||[]).filter(x=>!x.stopped)){let nx=r.nextDate,g=0;while(nx&&nx<end&&g<120){if(nx>=start)events.push({ts:nx,amt:-(recAmt(r,nx)||0),label:r.merchant||r.note||(co(r.category)||{}).label||"Recurring",emoji:"🔁"});nx=stepFreq(nx,r.frequency);g++}}
   // Savings into a bank account that is already counted here stay in the balance, so only the rest go out.
   for(const x of savPlanEvents(data,end))if(x.ts>=start&&!liquid.some(a=>a.id===x.toAccount))events.push(x);
   try{for(const b of bdue(data.bills||[],exps,days)){if(b.nextDue>=start&&b.nextDue<end)events.push({ts:b.nextDue,amt:-(b.amount||0),label:b.name||"Bill",emoji:"🔔"})}}catch(e){}
-  for(const u of data.upcomingExpenses||[]){if(u.date>=start&&u.date<end)events.push({ts:u.date,amt:-(u.amount||0),label:u.name||u.note||"Planned expense",emoji:"📅"})}
+  for(const u of data.upcomingExpenses||[]){if(u.date>=start&&u.date<end)events.push({ts:u.date,amt:-(u.amount||0),label:u.title||u.name||u.note||"Planned expense",emoji:"📅"})}
   for(const iv of data.investments||[]){const s2=iv.sip;if(s2&&s2.enabled&&s2.amount&&s2.day){for(let m2=0;m2<2;m2++){const dim=new Date(today.getFullYear(),today.getMonth()+m2+1,0).getDate();const ts=new Date(today.getFullYear(),today.getMonth()+m2,Math.min(s2.day,dim)).getTime();if(ts>=start&&ts<end)events.push({ts,amt:-(Number(s2.amount)||0),label:(iv.name||"SIP")+" SIP",emoji:"💼"})}}}
   for(const cr of (data.cards||[]).filter(x=>x.type==="credit"&&!x.isExternal)){try{const cy=cc(cr,exps);if(cy.outstanding>0&&cy.dueDate>=start&&cy.dueDate<end)events.push({ts:cy.dueDate,amt:-cy.outstanding,label:(cr.name||"Card")+" bill due",emoji:"💳"})}catch(e){}}
   events.sort((a,b)=>a.ts-b.ts);

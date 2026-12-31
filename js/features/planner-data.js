@@ -51,7 +51,8 @@ function plnRows(d,from,to,C,now=Date.now()){
   C=C||plCalc(d,from,to,now);const exps=C.exps,bm=C.bm,off=C.mo.off||{},rows=[],liq=new Set((d.accounts||[]).filter(a=>RECONCILABLE_TYPES.has(a.type)).map(a=>a.id));
   const inM=e=>e.date>=from&&e.date<to&&!e.archived,out=(amt,cardId)=>cardId?0:-(+amt||0),st=id=>off[id]?"skipped":"due";
   for(const x of C.rec){const s=x.r||x.e,cid=(x.r&&x.r.category)||(x.e&&x.e.category),cat=co(cid),src=x.e||x.r;
-    rows.push({id:x.id,key:"rec:"+(x.r?x.r.id:x.id),kind:"rec",ts:x.ts,name:planRecLabel(x),sub:"Recurring",amount:+x.amount||0,cash:out(x.amount,src.cardId),state:x.state,auto:x.state==="due",line:plLineKey(bm,cid),em:s.emoji||(cat&&cat.emoji),def:"@rec",view:"recurring",e:x.e,src:x,card:src.cardId,acc:src.accountId})}
+    rows.push({id:x.id,key:"rec:"+(x.r?x.r.id:x.id),kind:"rec",ts:x.ts,name:planRecLabel(x),sub:"Recurring",amount:+x.amount||0,cash:out(x.amount,src.cardId),state:x.state,auto:x.state==="due",line:plLineKey(bm,cid),
+      em:s.emoji||(cat&&cat.emoji),def:"@rec",view:"recurring",e:x.e,src:x,card:src.cardId,acc:src.accountId})}
   for(const m of C.emi)rows.push({id:m.id,key:"loan:"+m.L.id,kind:"emi",ts:m.due,name:(m.L.lender||"Loan")+" EMI",sub:`EMI ${m.n} of ${m.total}`,amount:m.amount,cash:-m.amount,state:m.paid?"done":"due",line:C.emiLn(m),def:"@emi",view:"loanTracker",src:m});
   const bp=exps.filter(e=>e.source==="bill"&&!e.archived);
   for(const b of d.bills||[]){const bk="bill:"+b.id,mine=bp.filter(e=>e.billId?e.billId===b.id:e.merchant===b.name),line=plLineKey(bm,b.category||"bills"),B={key:bk,kind:"bill",name:b.name||"Bill",sub:"Bill",line,em:b.emoji,def:"@bill",view:"bills",src:b};
@@ -59,7 +60,8 @@ function plnRows(d,from,to,C,now=Date.now()){
       if(!e&&b.createdAt&&ts<plnDay0(b.createdAt))continue;
       rows.push({...B,id,ts,amount:e?e.amount:+b.amount||0,cash:out(e?e.amount:b.amount,(e||b).cardId),state:e?"done":st(id),e,card:(e||b).cardId,acc:(e||b).accountId})}}
   for(const u of d.upcomingExpenses||[]){if(u.date<from||u.date>=to)continue;const cat=u.category||"other";
-    rows.push({id:"ue_"+u.id,key:"ue:"+u.id,kind:"ue",ts:u.date,name:u.title||u.name||u.note||"Planned expense",sub:"Planned once",amount:+u.amount||0,cash:out(u.amount,u.cardId),state:"due",line:plLineKey(bm,cat),em:u.emoji||co(cat).emoji,def:"@exp",view:"upcomingExp",src:u,card:u.cardId,acc:u.accountId})}
+    rows.push({id:"ue_"+u.id,key:"ue:"+u.id,kind:"ue",ts:u.date,name:u.title||u.name||u.note||"Planned expense",sub:"Planned once",amount:+u.amount||0,cash:out(u.amount,u.cardId),state:"due",line:plLineKey(bm,cat),
+      em:u.emoji||co(cat).emoji,def:"@exp",view:"upcomingExp",src:u,card:u.cardId,acc:u.accountId})}
   for(const e of exps){const u=e.planUe;if(!u||e.archived||u.date<from||u.date>=to)continue;
     rows.push({id:"ue_"+u.id,key:"ue:"+u.id,kind:"ue",ts:u.date,name:u.title||"Planned expense",sub:"Planned once",amount:e.amount,cash:out(e.amount,e.cardId),state:"done",line:plLineKey(bm,e.category),em:u.emoji||co(e.category).emoji,def:"@exp",view:"upcomingExp",e,src:u})}
   // Savings: what each plan has already added, then what is still to come.
@@ -131,7 +133,8 @@ const plnMonthPatch=(d,mk,f)=>{const M=plData(d).months;return plnPL(d,{months:{
 // lastPaidDate stays before the due date so a late payment never hides next month's bill.
 function billPayPatch(d,b,o2={}){
   const now=Date.now(),date=o2.date||now,due=o2.due||null,amount=o2.amount!=null?o2.amount:b.amount,pick=o2.accountId!==undefined||o2.cardId!==undefined;
-  const e={id:uid(),type:"expense",amount,currency:d.currency,accountId:pick?o2.accountId||null:b.accountId,cardId:pick?o2.cardId||null:b.cardId||null,category:b.category||"bills",subcategory:b.subcategory||null,merchant:b.name,note:"Bill paid",date,source:"bill",billId:b.id,...(due?{billDue:due}:{})};
+  const e={id:uid(),type:"expense",amount,currency:d.currency,accountId:pick?o2.accountId||null:b.accountId,cardId:pick?o2.cardId||null:b.cardId||null,category:b.category||"bills",subcategory:b.subcategory||null,
+    merchant:b.name,note:"Bill paid",date,source:"bill",billId:b.id,...(due?{billDue:due}:{})};
   const lastPaidDate=Math.max(b.lastPaidDate||0,due?Math.min(date,due-1):date);
   return{expenses:plnSort([e,...(d.expenses||[])]),bills:(d.bills||[]).map(x=>x.id===b.id?{...x,lastPaidDate,history:[...(x.history||[]),{date,amount,expId:e.id,prev:b.lastPaidDate||0}]}:x)};
 }

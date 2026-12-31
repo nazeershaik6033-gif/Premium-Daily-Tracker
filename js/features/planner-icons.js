@@ -68,7 +68,15 @@ const PLN_ICS=[
   ["star","favourite star",_i(
     "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z")],
   ["cal","date plan",_i("M8 2v3","M16 2v3",{r:[3,3,18,18,2]},"M3 9h18","M8 13h.01","M12 13h.01","M16 13h.01","M8 17h.01","M12 17h.01","M16 17h.01")],
-  ["tag","other tag",_i("M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",{c:[7.5,7.5,.5]})]];
+  ["tag","other tag",_i("M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",{c:[7.5,7.5,.5]})],
+  ["handshake","lending friend",_i("m11 17 2 2a1 1 0 1 0 3-3","m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4","m21 3 1 11h-2",
+    "M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3","M3 4h8")],
+  ["sliders","control settings",_i("M10 5H3","M12 19H3","M14 3v4","M16 17v4","M21 12h-9","M21 19h-5","M21 5h-7","M8 10v4","M8 12H3")],
+  ["pulse","live health",_i("M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2")],
+  ["doc","payslip paper document",_i("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z","M14 2v5a1 1 0 0 0 1 1h5","M10 9H8","M16 13H8","M16 17H8")],
+  ["board","dashboard board",_i({r:[3,3,7,9,1]},{r:[14,3,7,5,1]},{r:[14,12,7,9,1]},{r:[3,16,7,5,1]})],
+  ["turn","turn refresh",_i("M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8","M21 3v5h-5")],
+  ["history","history changes undo",_i("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8","M3 3v5h5","M12 7v5l4 2")]];
 const PLN_IC=Object.fromEntries(PLN_ICS.map(([id,kw,I])=>[id,{kw,I}]));
 const PLN_COLS=["mt","ac","lv","cr","co","gd"];
 const PLN_COL_NM={mt:"Green",ac:"Blue",lv:"Purple",cr:"Pink",co:"Red",gd:"Amber"};
@@ -76,7 +84,7 @@ const PLN_COL_NM={mt:"Green",ac:"Blue",lv:"Purple",cr:"Pink",co:"Red",gd:"Amber"
 const PLN_DEF={rent:["home","ac"],propertytax:["building","lv"],utilities:["zap","gd"],groceries:["cart","mt"],transport:["fuel","ac"],medical:["heart","cr"],schoolfees:["school","lv"],insurance:["shield","mt"],
   maid:["brush","cr"],shopping:["bag","cr"],travel:["plane","ac"],dining:["food","co"],homeloan:["bank","lv"],carloan:["car","lv"],personalloan:["bank","lv"],otheremi:["bank","lv"],
   mf:["trend","mt"],stocks:["chart","mt"],fd:["coins","gd"],otherinvest:["coins","gd"],__other:["tag","ac"],
-  "@sav":["piggy","mt"],"@income":["cash","mt"],"@emi":["bank","lv"],"@card":["card","ac"],"@bill":["receipt","gd"],"@sip":["trend","mt"],"@exp":["tag","ac"],"@rec":["repeat","lv"]};
+  "@sav":["piggy","mt"],"@income":["cash","mt"],"@emi":["bank","lv"],"@card":["card","ac"],"@bill":["receipt","gd"],"@sip":["trend","mt"],"@exp":["tag","ac"],"@rec":["repeat","lv"],"@acc":["wallet","ac"],"@goal":["target","lv"],"@led":["handshake","gd"],"@slip":["doc","ac"]};
 const plnIcons=d=>(((d||{}).calculators||{}).planner||{}).icons||{};
 // {ic} for a line icon or {em} for an emoji, plus the colour key. def = budget line id or "@kind".
 function plnIconOf(d,key,em,def){
@@ -102,7 +110,10 @@ function plnIconTarget(d,key){
   if(k==="bill")return put("bills","Bills");
   if(k==="pot")return put("savingsPots","Savings");
   if(k==="ue")return put("upcomingExpenses","Upcoming expenses");
-  if(k==="line"){const cid=plnLineCat(d,id);if(!cid)return null;const name=`the ${co(cid).label} category`,cu=d.customExpenseCategories||[];
+  if(k==="acc")return put("accounts","Accounts");
+  if(k==="goal")return put("goals","Goals");
+  if(k==="inv")return put("investments","Investments");
+  if(k==="line"||k==="cat"){const cid=k==="cat"?id:plnLineCat(d,id);if(!cid)return null;const name=`the ${co(cid).label} category`,cu=d.customExpenseCategories||[];
     if(cu.some(x=>x.id===cid))return{cid,name,patch:em=>({customExpenseCategories:cu.map(x=>x.id===cid?{...x,emoji:em}:x)})};
     const ov=d.categoryOverrides||{};return{cid,name,patch:em=>({categoryOverrides:{...ov,[cid]:{...(ov[cid]||{}),emoji:em}}})}}
   return null;
@@ -123,7 +134,9 @@ function PlnIconSheet({title,value,target,onPick,onReset,onClose}){
   const cell=(k,on,f,ch,lab)=>t("button",{key:k,onClick:f,"aria-label":lab,"aria-pressed":on,className:"act90 tr",style:{height:44,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,
     background:on?c[col]+"30":c.sf2,border:`2px solid ${on?c[col]:"transparent"}`,color:on?c[col]:c.td},children:ch});
   return t(Sht,{onClose,children:o(Fragment,{children:[
-    o("div",{className:"f ia",style:{gap:12,marginBottom:14},children:[t(PlnIcon,{v:sel||value,size:52}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:13,color:c.tm},children:"Choose an icon"}),t("div",{className:"tru",style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:title})]})]}),
+    o("div",{className:"f ia",style:{gap:12,marginBottom:14},
+      children:[t(PlnIcon,{v:sel||value,size:52}),o("div",{className:"minw0",
+      children:[t("div",{style:{fontSize:13,color:c.tm},children:"Choose an icon"}),t("div",{className:"tru",style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:title})]})]}),
     t(PlnSeg,{v:tab,onPick:k=>{sTab(k);sQ("")},items:[["line","Line icons"],["emoji","Emoji"]]}),
     t("input",{value:q,onChange:e=>sQ(e.target.value),"aria-label":"Search icons",placeholder:tab==="line"?"Search: fuel, rent, gym…":"Search: food, travel, money…",style:{...savInp(),margin:"12px 0"}}),
     t("div",{className:"g",style:{gridTemplateColumns:"repeat(6,minmax(0,1fr))",gap:8,maxHeight:252,overflowY:"auto",paddingBottom:4},
