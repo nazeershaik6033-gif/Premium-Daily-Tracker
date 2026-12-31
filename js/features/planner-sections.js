@@ -187,10 +187,10 @@ const PLN_KIND={
       acts:raw?[{l:"Add money",main:1,run:u=>u.open({pay:"deposit",raw:p})},{l:"Take out",run:u=>u.open({pay:"withdraw",raw:p})}]:[],
       dels:raw?[{l:"Delete this pot",sub:plans?"Its automatic saving stops. Past transfers stay.":"Past transfers stay",patch:()=>({...plnCut(d,"savingsPots",p.id),...savAutoDropPot(d,p.id)})}]:[]}},
   plan:(d,raw)=>{const p=raw||{},P=savAutoOf(d).plans,pots=d.savingsPots||[];return{title:"Automatic saving",def:"@sav",fields:[F_("potId","Save to","sel",{req:1,opts:pots.map(x=>[x.id,(x.emoji||"🐖")+" "+x.name]),empty:"Add a savings pot first"}),F_("amount","Amount","money",{req:1}),
-        F_("date",raw?"Next date":"First date","date"),F_("freq","Repeats","sel",{opts:PLN_FREQ()}),F_("accountId","From","acc",{req:1})],
-      init:{potId:p.potId||(pots[0]||{}).id||"",amount:p.amount||"",date:tsToYMD(p.nextDate||Date.now()),freq:p.freq||"monthly",accountId:p.accountId||((d.accounts||[]).find(a=>!pots[0]||a.id!==pots[0].accountId)||{}).id||""},
+        F_("date",raw?"Next date":"First date","date"),F_("freq","Repeats","sel",{opts:PLN_FREQ()}),F_("accountId","From","acc",{req:1}),F_("note","Note","text",{ph:"Optional"})],
+      init:{note:p.note||"",potId:p.potId||(pots[0]||{}).id||"",amount:p.amount||"",date:tsToYMD(p.nextDate||Date.now()),freq:p.freq||"monthly",accountId:p.accountId||((d.accounts||[]).find(a=>!pots[0]||a.id!==pots[0].accountId)||{}).id||""},
       check:v=>savPlanIssue(d,{potId:v.potId,accountId:v.accountId}),
-      save:v=>{const nextDate=raw&&tsToYMD(p.nextDate)===v.date?p.nextDate:plnDay0(plnTs(v.date)),q={potId:v.potId,accountId:v.accountId,amount:plnNum(v.amount),freq:v.freq,nextDate,day:raw&&nextDate===p.nextDate?p.day:new Date(nextDate).getDate()};
+      save:v=>{const nextDate=raw&&tsToYMD(p.nextDate)===v.date?p.nextDate:plnDay0(plnTs(v.date)),q={potId:v.potId,accountId:v.accountId,amount:plnNum(v.amount),freq:v.freq,nextDate,note:(v.note||"").trim()||null,day:raw&&nextDate===p.nextDate?p.day:new Date(nextDate).getDate()};
         if(raw)return savPlansPatch(d,P.map(x=>x.id===p.id?{...x,...q}:x));const Q=savReminderOff(pots,v.potId);return{savingsPots:Q,...savPlansPatch({...d,savingsPots:Q},[{id:uid(),createdAt:Date.now(),...q},...P])}},
       year:v=>(plnNum(v.amount,0)*(MX[v.freq]||1)-(raw?p.amount*(MX[p.freq]||1):0))*12,yearL:"saved",
       acts:raw?[p.stopped?{l:"Start again",patch:()=>{let nx=p.nextDate,g=0;const t0=plnDay0(Date.now());while(nx&&nx<t0&&g++<2000)nx=savNext(nx,p.freq,p.day);return savPlansPatch(d,P.map(x=>x.id===p.id?{...x,stopped:false,nextDate:nx}:x))}}

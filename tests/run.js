@@ -2028,8 +2028,22 @@ test('Recurring savings: add, edit, stop, resume and delete on the Recurring scr
   const row = p.locator('[data-savplan]'); assert.match(await row.innerText(), /₹750 saved/);
   await row.getByText('Edit').click(); await p.locator('input[aria-label="Amount"]').fill('900'); await p.locator('button:has-text("Save changes")').click(); await p.waitForTimeout(300);
   assert.match(await p.locator('[data-hero="recurring"]').innerText(), /₹900/); assert.equal((await balances(p))['pot:Emergency'], 750, 'an edit changes only future deposits');
+  await row.getByText('Edit').click(); await p.getByLabel('Note', { exact: true }).fill('For Eid'); await p.locator('button:has-text("Save changes")').click(); await p.waitForTimeout(300);
+  assert.match(await row.innerText(), /For Eid/); assert.equal((await stored(p)).savingsAuto.plans[0].note, 'For Eid');
+  const run = await p.evaluate(async () => { const s = JSON.parse((await window.storage.get('etp-data-u_t')).value), x = savAutoRun(s, s.savingsAuto.plans[0].nextDate + 1); return x.expenses[0].note; }); assert.equal(run, 'For Eid', 'each deposit carries the note');
   await row.getByText('Stop').click(); await p.waitForTimeout(300); assert.equal((await stored(p)).savingsAuto.plans[0].stopped, true); assert.equal(await row.count(), 0);
   assert.deepEqual(p.errors, []);
+});
+test('Recurring savings: delete from the row or the edit sheet; edit or delete the pot from the form', async () => {
+  const mk = id => ({ id, potId: 'pot_e', accountId: 'acc_bank', amount: 500, freq: 'monthly', day: 1, nextDate: Date.now() + 9 * 864e5, createdAt: 1 }), p = await newPage({ seed: savSeed({ savingsAuto: { plans: ['p1', 'p2', 'p3'].map(mk) } }) });
+  await p.evaluate(() => window.__etpGo('recurring')); await p.waitForTimeout(300); const ids = async () => (await stored(p)).savingsAuto.plans.map(x => x.id).join();
+  const yes = async () => { await p.getByRole('button', { name: 'Delete', exact: true }).last().click(); await p.waitForTimeout(500); };
+  await p.locator('[data-savplan="p1"]').getByText('Delete').click(); await p.waitForTimeout(300); assert.equal(await ids(), 'p1,p2,p3', 'asks first'); await yes(); assert.equal(await ids(), 'p2,p3');
+  await p.locator('[data-savplan="p2"]').getByText('Edit').click(); await p.getByText('Delete recurring savings').click(); await p.waitForTimeout(300); await yes(); assert.equal(await ids(), 'p3');
+  await p.locator('[data-savplan="p3"]').getByText('Edit').click(); await p.getByRole('button', { name: 'Edit Emergency' }).click(); await p.waitForTimeout(300);
+  await p.locator('input').filter({ visible: true }).evaluateAll(L => L.find(i => i.value === 'Emergency').setAttribute('data-t', '1')); await p.locator('[data-t]').fill('Rainy day'); await p.getByRole('button', { name: /^Save/ }).last().click(); await p.waitForTimeout(400);
+  assert.equal((await stored(p)).savingsPots.find(x => x.id === 'pot_e').name, 'Rainy day'); await p.getByRole('button', { name: 'Delete Rainy day' }).click(); await p.waitForTimeout(300); await yes();
+  assert.ok(!(await stored(p)).savingsPots.some(x => x.id === 'pot_e')); assert.equal(await ids(), ''); assert.deepEqual(p.errors, []);
 });
 test('Salary split: logging a salary asks, saves shares once, and skips the pot that is the salary account', async () => {
   const p = await newPage({ seed: savSeed({ savingsAuto: { split: { on: true, rows: [{ id: 'r1', potId: 'pot_e', mode: 'pct', value: 10 }, { id: 'r2', potId: 'pot_l', mode: 'fixed', value: 2000 }] } } }) });
