@@ -1994,6 +1994,72 @@ test('pay log: every D.A. rise since the first month, with its announcement date
   assert.deepEqual(p.errors, []);
 });
 
+// ---------- recurring savings and salary split ----------
+const savSeed = (more = {}) => { const s = moneySeed(); return { ...s, savingsPots: [{ id: 'pot_e', name: 'Emergency', opening: 0, createdAt: 1 }, { id: 'pot_l', name: 'Linked FD', accountId: 'acc_cash', opening: 0, createdAt: 1 }], ...more }; };
+const dayAgo = n => { const x = new Date(); return new Date(x.getFullYear(), x.getMonth(), x.getDate() - n).getTime(); };
+test('Recurring savings: due deposits post once on load, as transfers, and never come back when deleted', async () => {
+  const plan = { id: 'p1', potId: 'pot_e', accountId: 'acc_bank', amount: 500, freq: 'weekly', day: 1, nextDate: dayAgo(8), createdAt: 1 };
+  const p = await newPage({ seed: savSeed({ savingsAuto: { plans: [plan, { ...plan, id: 'p2', stopped: true }, { ...plan, id: 'p3', potId: 'gone' }, { ...plan, id: 'p4', potId: 'pot_l', nextDate: dayAgo(0) }] } }) });
+  const b = await balances(p); assert.equal(b['pot:Emergency'], 1000, 'two weekly deposits'); assert.equal(b['pot:Linked FD'], 500);
+  let st = await stored(p);
+  assert.equal(st.expenses.filter(e => e.savPlanId === 'p1').every(e => e.type === 'transfer-out'), true);
+  assert.equal(st.expenses.filter(e => e.type === 'expense').length, 2, 'no deposit is an expense');
+  assert.ok(st.savingsAuto.plans[0].nextDate > Date.now()); assert.equal(st.savingsAuto.plans[2].nextDate, plan.nextDate, 'a plan without a pot waits');
+  await p.reload(); await mounted(p); assert.equal((await balances(p))['pot:Emergency'], 1000, 'no duplicates');
+  await p.evaluate(async () => { const s = JSON.parse((await window.storage.get('etp-data-u_t')).value); s.expenses = s.expenses.filter(e => e.savPlanId !== 'p1'); await window.storage.set('etp-data-u_t', JSON.stringify(s)); });
+  await p.reload(); await mounted(p); assert.equal((await balances(p))['pot:Emergency'], 0, 'deleted deposits stay deleted');
+  const r = await p.evaluate(() => {
+    const D = (y, m, d) => new Date(y, m, d).getTime(), a = savNext(D(2027, 0, 31), 'monthly', 31);
+    const d = { accounts: [{ id: 'a', type: 'checking' }, { id: 'b', type: 'savings' }], expenses: [], savingsPots: [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y', accountId: 'b' }], savingsAuto: { plans: ['x', 'y'].map(k => ({ id: k, potId: k, accountId: 'a', amount: 100, freq: 'monthly', day: 1, nextDate: ds() + 2 * 864e5 })) } };
+    const fc = buildForecast(d, 10);
+    return { feb: a === D(2027, 1, 28), mar: savNext(a, 'monthly', 31) === D(2027, 2, 31), up: sumUpcoming(d, 10).length, out: fc.startBal - fc.endBal, keep: buildBackupObj(d).savingsAuto.plans.length, drop: savAutoDropPot(d, 'x').savingsAuto.plans.length };
+  });
+  assert.deepEqual(r, { feb: true, mar: true, up: 2, out: 100, keep: 2, drop: 1 });
+  assert.deepEqual(p.errors, []);
+});
+test('Recurring savings: add, edit, stop, resume and delete on the Recurring screen', async () => {
+  const p = await newPage({ seed: savSeed() }); const b0 = await balances(p);
+  await p.evaluate(() => window.__etpGo('recurring')); await p.waitForTimeout(300);
+  await p.locator('button[aria-pressed]:text-is("Savings")').click(); await p.locator('button:has-text("＋ Add savings")').click();
+  await p.locator('input[aria-label="Amount"]').fill('750'); await p.locator('select[aria-label="Repeats"]').selectOption('monthly');
+  await p.getByText('One deposit of ₹750 is due already').waitFor();
+  await p.getByRole('button', { name: 'Add savings', exact: true }).click(); await p.waitForTimeout(400);
+  let b = await balances(p); assert.equal(b['pot:Emergency'], 750); assert.equal(b['HDFC Savings'], b0['HDFC Savings'] - 750);
+  const row = p.locator('[data-savplan]'); assert.match(await row.innerText(), /₹750 saved/);
+  await row.getByText('Edit').click(); await p.locator('input[aria-label="Amount"]').fill('900'); await p.locator('button:has-text("Save changes")').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-hero="recurring"]').innerText(), /₹900/); assert.equal((await balances(p))['pot:Emergency'], 750, 'an edit changes only future deposits');
+  await row.getByText('Stop').click(); await p.waitForTimeout(300); assert.equal((await stored(p)).savingsAuto.plans[0].stopped, true); assert.equal(await row.count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+test('Salary split: logging a salary asks, saves shares once, and skips the pot that is the salary account', async () => {
+  const p = await newPage({ seed: savSeed({ savingsAuto: { split: { on: true, rows: [{ id: 'r1', potId: 'pot_e', mode: 'pct', value: 10 }, { id: 'r2', potId: 'pot_l', mode: 'fixed', value: 2000 }] } } }) });
+  const inc0 = (await balances(p)).income;
+  await p.evaluate(() => { window.__pt = 'income'; window.__etpGo('add'); }); await p.waitForTimeout(400);
+  await p.locator('input[aria-label="Amount"]').first().fill('60000');
+  await p.locator('button:has-text("HDFC Savings")').first().click(); await p.locator('button[data-savebtn]').click();
+  await p.getByText('Salary received').waitFor();
+  const b0 = await balances(p); assert.equal(b0.income, inc0 + 60000, 'the salary is saved before the question');
+  assert.equal(await p.locator('input[aria-label="Amount for Emergency"]').inputValue(), '6000');
+  const asked = await p.locator('input[aria-label^="Amount for"]').count();
+  await p.locator('input[aria-label="Amount for Emergency"]').fill('70000'); await p.getByText('more than the salary').waitFor();
+  await p.locator('input[aria-label="Amount for Emergency"]').fill('5000');
+  await p.locator('button:has-text("Save ₹")').last().click(); await p.waitForTimeout(400);
+  const st = await stored(p), b = await balances(p), pay = st.expenses.find(e => e.amount === 60000);
+  assert.equal(b['pot:Emergency'], 5000); assert.equal(b.income, b0.income, 'saving changes no income');
+  assert.equal(asked, 2);
+  assert.deepEqual(await p.evaluate(d => savSplitRows(d, 60000, 'acc_cash').map(x => x.amt), st), [6000, 0], 'a pot that is the salary account gets nothing');
+  assert.equal(st.expenses.filter(e => e.type === 'expense').length, 2, 'and is no expense');
+  assert.ok(st.expenses.filter(e => e.savSalaryId).every(e => e.savSalaryId === pay.id && e.accountId));
+  const r = await p.evaluate(async id => { const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), s = d.expenses.find(e => e.id === id); return { again: savSplitPatch(d, s, [{ rowId: 'r1', potId: 'pot_e', amount: 1 }]), old: savNewPay({ expenses: [] }, { ...d, expenses: [{ ...s, date: Date.now() - 60 * 864e5 }] }), off: savNewPay({ expenses: [] }, { ...d, savingsAuto: { split: { ...d.savingsAuto.split, on: false } } }) }; }, pay.id);
+  assert.deepEqual(r, { again: null, old: null, off: null });
+  await p.evaluate(() => window.__etpGo('salarySplit')); await p.waitForTimeout(300);
+  assert.equal(await p.getByText('Last salary not split yet').count(), 0);
+  await p.locator('button[aria-label="Add to the split"]').click(); await p.locator('input[aria-label="New pot name"]').fill('Gold'); await p.locator('button:has-text("Fixed amount")').last().click();
+  await p.locator('input[aria-label="Amount"]').fill('1500'); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(300);
+  const s2 = await stored(p); assert.equal(s2.savingsPots.length, 3); assert.equal(s2.savingsAuto.split.rows.length, 3);
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- main ----------
 // Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
 // browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.

@@ -90,6 +90,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/settings-tools.js | Settings blocks: users, upcoming expenses, investment calculator, expense planner, currencies, threshold rules, row settings, month-end rule |
 | js/features/settings.js | `Settings`, `Backup` (backup/restore/import) |
 | js/features/recurring.js | Recurring expenses: `RecCatalog`, `Recur`, `NewRec` |
+| js/features/savings-plans.js | Recurring savings (`savingsAuto.plans`, posted by `savAutoRun`, listed on the Recurring screen by `SavPlanList`) and `SalarySplit` with the question after a salary is logged (`SavSplitAsk`) |
 | js/features/profiles.js | Quick-add profiles: `Profs`, `QuickPicker`, `NewProf`, `UseProf`, `LogAllSheet` |
 | js/features/move-money.js | `MoveMoney` (transfers, ATM, card bill, savings, Zerodha funds) |
 | js/ui/tx-sheets.js | `TxSht` transaction detail, reimburse sheets, `CardPayFix` |

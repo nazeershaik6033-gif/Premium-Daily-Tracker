@@ -29,12 +29,12 @@ const savMoves=(exp,potId)=>(exp||[]).filter(e=>savIsLeg(e)&&(!potId||e.potId===
 const savPotBal=(pot,exp)=>savMoves(exp,pot.id).reduce((s,e)=>s+savSigned(e),(pot.opening||0));
 // The rows one savings movement writes, built from an explicit pot list so a pot created in the
 // same step can be used straight away. Linked pots write both legs; standalone pots one.
-function savBuildRows(d,pots,{potId,accountId,amount,date,note,kind,hasTime}){
+function savBuildRows(d,pots,{potId,accountId,amount,date,note,kind,hasTime,key,extra}){
   const pot=(pots||[]).find(x=>x.id===potId);if(!pot||!(amount>0))return null;
   const linked=pot.accountId&&(d.accounts||[]).some(a=>a.id===pot.accountId)?pot.accountId:null;
   const cur=((d.accounts||[]).find(a=>a.id===accountId)||{}).currency||d.currency||"₹";
-  const id=uid(),tid=linked?"sv_"+id:null;
-  const base={amount,currency:cur,category:"other",date,note:note||null,source:"savings",potId,savingsKind:kind,...(hasTime?{hasTime:true}:{}),...(linked?{}:{potLabel:pot.name}),...(tid?{transferId:tid}:{})};
+  const id=key||uid(),tid=linked?"sv_"+id:null;
+  const base={...extra,amount,currency:cur,category:"other",date,note:note||null,source:"savings",potId,savingsKind:kind,...(hasTime?{hasTime:true}:{}),...(linked?{}:{potLabel:pot.name}),...(tid?{transferId:tid}:{})};
   const mer=(kind==="deposit"?"Savings · ":"Withdraw · ")+pot.name;const rows=[];
   if(kind==="deposit"){if(accountId)rows.push({...base,id:"svo_"+id,type:"transfer-out",accountId,merchant:mer});if(linked)rows.push({...base,id:"svi_"+id,type:"transfer-in",accountId:linked,merchant:mer});if(!accountId&&!linked)rows.push({...base,id:"svo_"+id,type:"transfer-out",accountId:null,merchant:mer})}
   else{if(linked)rows.push({...base,id:"svo_"+id,type:"transfer-out",accountId:linked,merchant:mer});rows.push({...base,id:"svi_"+id,type:"transfer-in",accountId,merchant:mer})}
@@ -128,7 +128,7 @@ function SavConvertSht({data,onClose,onConvert}){
       r.on&&o("div",{className:"f ia",style:{gap:6,marginTop:8,paddingLeft:30},children:[t("select",{value:r.fromId||"","aria-label":"From",onChange:ev=>set(e.id,{fromId:ev.target.value}),style:sel,children:accOpts}),t("span",{style:{color:c.tm,fontSize:12},children:"→"}),t("select",{value:r.potId,"aria-label":"Into",onChange:ev=>set(e.id,{potId:ev.target.value}),style:sel,children:potOpts})]})]})})}),
     o("div",{className:"f",style:{gap:10,marginTop:16},children:[lnBtn("Cancel",onClose),lnBtn(on.length?"Convert "+on.length:"Convert",()=>{if(on.length)onConvert(on,newName.trim()||"General savings")},on.length>0,on.length?null:{opacity:.5})]})]})});
 }
-function SavingsView({data,onClose,onMove,onAddPot,onUpdatePot,onDeletePot,onSetTarget,onTx,onMoveMoney,onConvertLegacy}){
+function SavingsView({data,onClose,onMove,onAddPot,onUpdatePot,onDeletePot,onSetTarget,onTx,onMoveMoney,onConvertLegacy,onView}){
   const[convOpen,sConvOpen]=useState(false);
   const{savingsPots:pots=[],savingsTarget=null,expenses=[],accounts=[],goals=[],currency,monthStartDay}=data;
   const msd=monthStartDay||1;
@@ -206,6 +206,11 @@ function SavingsView({data,onClose,onMove,onAddPot,onUpdatePot,onDeletePot,onSet
         savingsTarget.mode==="percent"&&monInc<=0&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8},children:"No income logged this month yet, so the % target has nothing to size against."}),
       ]}),
     ]}),
+
+    // --- by itself: recurring savings and the salary split ---
+    onView&&t("div",{style:cardSt({padding:"4px 16px",marginBottom:12}),children:savAutoLinks(data).map(([ic,l,sub,view],i)=>o("button",{key:view,onClick:()=>onView(view),className:"w100 f ia act98 trt tl",
+      style:{gap:12,padding:"12px 0",background:"transparent",border:"none",borderBottom:i?"none":`1px solid ${c.brs}`},children:[t("span",{style:{fontSize:20,width:28,textAlign:"center"},children:ic}),
+      o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,color:c.tx},children:l}),t("div",{style:{fontSize:13,color:c.tm,marginTop:2},children:sub})]}),t(CR,{size:16,color:c.tm})]}))}),
 
     // --- scheduled deposits due ---
     due.length>0&&o("div",{style:cardSt({padding:16,marginBottom:12}),children:[
@@ -440,7 +445,7 @@ function SavPotSht({data,editing,onClose,onSave}){
     t("div",{style:{fontSize:12,color:c.tm,marginTop:-8,marginBottom:16,lineHeight:1.5},children:"“Already saved” seeds the pot with money you set aside before today. It's a starting figure only — it moves nothing between accounts."}),
 
     o("div",{style:{marginBottom:4},children:[
-      t(TR,{label:"Recurring deposit",subtitle:"Remind me monthly and pre-fill the amount",active:sch,onToggle:()=>sSch(v=>!v)}),
+      t(TR,{label:"Monthly reminder",subtitle:"Remind me to deposit and pre-fill the amount",active:sch,onToggle:()=>sSch(v=>!v)}),
       sch&&o("div",{className:"f",style:{gap:10,marginTop:12},children:[
         o("div",{style:{width:110},children:[lab("Day"),
           t("input",{inputMode:"numeric",value:schD,onChange:e=>sSchD(e.target.value.replace(/[^\d]/g,"").slice(0,2)),placeholder:"1",style:inpS}),
@@ -449,7 +454,7 @@ function SavPotSht({data,editing,onClose,onSave}){
           t("input",{inputMode:"decimal",value:schA,onChange:e=>sSchA(e.target.value.replace(/[^\d.]/g,"")),placeholder:currency+"0",style:inpS}),
         ]}),
       ]}),
-      sch&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:"Nothing is logged automatically. The Savings screen shows it as due and you confirm with one tap — the same way Bills works."}),
+      sch&&t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:"Nothing is logged automatically. The Savings screen shows it as due and you confirm with one tap. To have deposits added by themselves, use Recurring → Savings."}),
     ]}),
   ]})})
 }

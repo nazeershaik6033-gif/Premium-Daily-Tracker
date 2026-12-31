@@ -349,6 +349,7 @@ const doRestore = async () => {
     thresholdRules: o2.thresholdRules || [],
     netWorthSnapshots: o2.netWorthSnapshots || [],
     savingsPots: o2.savingsPots || [],
+    savingsAuto: o2.savingsAuto || null,
     savingsTarget: o2.savingsTarget ?? null,
     myQuotes: o2.myQuotes || [],
     favLessons: o2.favLessons || [],

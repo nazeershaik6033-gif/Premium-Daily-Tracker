@@ -106,6 +106,7 @@ function buildBackupObj(dd) {
     thresholdRules: dd.thresholdRules || [],
     netWorthSnapshots: dd.netWorthSnapshots || [],
     savingsPots: dd.savingsPots || [],
+    savingsAuto: dd.savingsAuto || null,
     savingsTarget: dd.savingsTarget ?? null,
     openingBalances: dd.openingBalances || [],
     financeProfile: dd.financeProfile || null,

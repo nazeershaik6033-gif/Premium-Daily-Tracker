@@ -80,6 +80,7 @@ const LOAD_IN_VM = `(function(raw){
     const {newExpenses, updatedRecurring} = pr(i.recurring, i.expenses);
     if (newExpenses.length > 0) { i.expenses = [...newExpenses, ...i.expenses].sort((a,b) => b.date - a.date); i.recurring = updatedRecurring; }
   } catch (e) {} }
+  try { Object.assign(i, savAutoRun(i) || {}); } catch (e) {}
   if ((i.investments || []).length > 0) { try { const r = psip(i.investments); if (r.changed) i.investments = r.investments; } catch (e) {} }
   return _normMoney(i);
 })`;
