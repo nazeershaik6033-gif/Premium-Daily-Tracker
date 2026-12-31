@@ -1,7 +1,7 @@
 // === RECURRING SAVINGS + SALARY SPLIT ===
 // Kept apart from data.recurring on purpose: everything that reads that list counts it as spending.
 // data.savingsAuto = {
-//   plans: [{id,potId,accountId,amount,freq,day,nextDate,stopped,createdAt}],   // shown on the Recurring screen
+//   plans: [{id,potId,accountId,amount,freq,day,nextDate,note,stopped,createdAt}],   // shown on the Recurring screen
 //   split: {on, rows:[{id,potId,mode:"pct"|"fixed",value}]}                     // offered when salary is logged
 // }
 // Both write the same transfer rows as any other savings deposit (savBuildRows), with ids fixed per
@@ -35,7 +35,7 @@ function savAutoRun(d,now){
     const due=savDueDates(p.nextDate,p.freq,p.day,now);if(!due.length)return p;
     changed=true;
     for(const ts of due){const key=`sp_${p.id}_${tsToYMD(ts)}`;if(have.has("svo_"+key))continue;
-      const r=savBuildRows({...d,goals},d.savingsPots,{potId:p.potId,accountId:p.accountId,amount:p.amount,date:ts,note:null,kind:"deposit",key,extra:{savPlanId:p.id}});
+      const r=savBuildRows({...d,goals},d.savingsPots,{potId:p.potId,accountId:p.accountId,amount:p.amount,date:ts,note:p.note||null,kind:"deposit",key,extra:{savPlanId:p.id}});
       if(!r)continue;add.push(...r.rows);if(r.goals)goals=r.goals}
     return{...p,nextDate:savNext(due[due.length-1],p.freq,p.day)};
   });
@@ -102,6 +102,10 @@ function savAutoLinks(d){const cu=d.currency,n=savPlanActive(d).length,k=savAuto
   return[["🔁","Recurring savings",n?`${n} active · about ${fm(Math.round(savPlanMonthly(d)),cu)} a month`:"Move money into a pot by itself","recurring"],
     ["💼","Salary split",k?`${k} pot${k===1?"":"s"} get a share of each salary`:"Save a share each time salary arrives","salarySplit"]]}
 
+const savLk=(label,onClick,col)=>t("button",{key:label,onClick,className:"act95 trt tru",style:{minHeight:40,padding:"8px 14px",borderRadius:999,background:c.sf2,border:"none",color:col||c.td,fontSize:13,fontWeight:500},children:label});
+const SavPlanDel=({data,plan,persist,onClose,onDone})=>t(CSht,{title:"Delete this recurring savings?",subtitle:"Deposits it already added stay in the pot.",confirmLabel:"Delete",onClose,
+  onConfirm:()=>{persist(savPlansPatch(data,savAutoOf(data).plans.filter(p=>p.id!==plan.id)));onDone()}});
+
 // --- recurring savings: form ---
 function SavPlanSht({data,editing,onClose,persist}){
   const pots=data.savingsPots||[],accs=data.accounts||[],cur=data.currency,iE=!!editing;
@@ -114,31 +118,40 @@ function SavPlanSht({data,editing,onClose,persist}){
   const[am,sAm]=useState(iE?String(editing.amount):s0?String(s0.amount):"");
   const[fq,sFq]=useState(iE?editing.freq:"monthly");
   const[dt,sDt]=useState(iE?editing.nextDate:s0?nextOn(s0.day||1):savDay0(Date.now()));
-  const[tried,sTried]=useState(false);
+  const[nt,sNt]=useState(iE?editing.note||"":""),[tried,sTried]=useState(false),[sub,sSub]=useState(null);
   const pick=id=>{sPot(id);const link=(pots.find(p=>p.id===id)||{}).accountId;if(!acc||acc===link)sAcc(accFor(id));
     const s=!iE&&sched(id);if(s&&!am){sAm(String(s.amount));sDt(nextOn(s.day||1))}};
   const link=(pots.find(p=>p.id===pot)||{}).accountId||null;
+  const cp=pots.find(p=>p.id===pot),potN=savAutoOf(data).plans.filter(p=>p.potId===pot).length;
   const amt=_r2(parseFloat(am)||0),day=iE&&dt===editing.nextDate?editing.day:new Date(dt).getDate();
   const err=pot==="__new__"&&!nm.trim()?"Name the new pot":!pots.some(p=>p.id===pot)&&pot!=="__new__"?"Choose a pot":
     !accs.some(a=>a.id===acc)?"Choose where the money comes from":acc===link?"This pot is that same account. Choose another one.":!(amt>0)?"Enter the amount":null;
   const past=savDueDates(dt,fq,day).length;
   const save=()=>{sTried(true);if(err)return;
     let P=pots,potId=pot;if(pot==="__new__"){const np=savNewPot(nm);P=[...pots,np];potId=np.id}
-    const row={...(iE?editing:{id:uid(),createdAt:Date.now()}),potId,accountId:acc,amount:amt,freq:fq,day,nextDate:savDay0(dt)};
+    const row={...(iE?editing:{id:uid(),createdAt:Date.now()}),potId,accountId:acc,amount:amt,freq:fq,day,nextDate:savDay0(dt),note:nt.trim()||null};
     P=savReminderOff(P,potId);const d2={...data,savingsPots:P},old=savAutoOf(data).plans;
     persist({savingsPots:P,...savPlansPatch(d2,iE?old.map(x=>x.id===row.id?row:x):[row,...old])});onClose()};
   return t(Sht,{onClose,children:o(Fragment,{children:[
     lnSheetTitle(iE?"Edit recurring savings":"Add recurring savings","Added by itself on each date. It counts as savings, not as spending."),
     savLab("Into pot",{marginTop:0}),savPotPick(pots,pot,pick,nm,sNm),
+    cp&&o("div",{className:"f",style:{gap:8,marginTop:8},children:[savLk("Edit "+cp.name,()=>sSub("pot")),savLk("Delete "+cp.name,()=>sSub("delpot"),c.co)]}),
     savLab("From account"),t("div",{className:"f fw",style:{gap:8},children:accs.filter(a=>a.id!==link).map(a=>savChip(acc===a.id,`${a.emoji||"🏦"} ${a.name}`,()=>sAcc(a.id),a.id))}),
     accs.every(a=>a.id===link)&&t("div",{style:{fontSize:13,color:c.tm},children:"Add another account first. The money has to come from somewhere else."}),
     savLab("Amount"),t("input",{value:am,inputMode:"decimal","aria-label":"Amount",placeholder:cur+"0",onChange:e=>sAm(savNum(e.target.value)),style:savInp()}),
     o("div",{className:"f",style:{gap:10},children:[
       o("div",{className:"f1 minw0",children:[savLab("Repeats"),t("select",{value:fq,"aria-label":"Repeats",onChange:e=>sFq(e.target.value),style:savInp(),children:FQ.map(f=>t("option",{key:f.id,value:f.id,children:f.label}))})]}),
       o("div",{className:"f1 minw0",children:[savLab(iE?"Next date":"Starts"),t("input",{type:"date","aria-label":iE?"Next date":"Starts",value:tsToYMD(dt),onChange:e=>{const[y,m,d]=e.target.value.split("-").map(Number);if(y>1999)sDt(new Date(y,m-1,d).getTime())},style:savInp()})]})]}),
+    savLab("Note"),t("input",{value:nt,maxLength:200,"aria-label":"Note",placeholder:"Optional, e.g. For Eid shopping",onChange:e=>sNt(e.target.value),style:savInp()}),
     !err&&past>0&&t("div",{style:{fontSize:13,color:c.gd,marginTop:12,lineHeight:1.45},children:past===1?`One deposit of ${fm(amt,cur)} is due already and will be added now.`:`${past} deposits are due already and will be added now: ${fm(amt*past,cur)} in all.`}),
     tried&&err&&t("div",{role:"alert",style:{fontSize:13,color:c.ro,marginTop:12},children:err}),
-    o("div",{className:"f",style:{gap:10,marginTop:20},children:[lnBtn("Cancel",onClose),lnBtn(iE?"Save changes":"Add savings",save,true)]})]})});
+    o("div",{className:"f",style:{gap:10,marginTop:20},children:[lnBtn("Cancel",onClose),lnBtn(iE?"Save changes":"Add savings",save,true)]}),
+    iE&&t("button",{onClick:()=>sSub("del"),className:"w100 act95 trt",style:{minHeight:48,marginTop:10,background:"none",border:"none",color:c.co,fontSize:15,fontWeight:600},children:"Delete recurring savings"}),
+    sub==="pot"&&cp&&t(SavPotSht,{data,editing:cp,onClose:()=>sSub(null),onSave:p=>{persist({savingsPots:pots.map(x=>x.id===cp.id?{...x,...p}:x)});if(p.accountId&&p.accountId===acc)sAcc(null);sSub(null)}}),
+    sub==="delpot"&&cp&&t(CSht,{title:`Delete the pot ${cp.name}?`,subtitle:potN>0?"Its recurring savings stop too. Past transfers stay in your accounts.":"Past transfers stay in your accounts.",confirmLabel:"Delete",onClose:()=>sSub(null),onConfirm:()=>{
+      persist({savingsPots:pots.filter(x=>x.id!==cp.id),...savAutoDropPot(data,cp.id)});sSub(null);
+      if(iE&&editing.potId===cp.id)return onClose();const n=pots.find(x=>x.id!==cp.id);if(n)pick(n.id);else sPot("__new__")}}),
+    sub==="del"&&t(SavPlanDel,{data,plan:editing,persist,onClose:()=>sSub(null),onDone:onClose})]})});
 }
 
 // The savings choice above the expense templates.
@@ -153,7 +166,6 @@ function SavPlanList({data,persist,stopped,onAdd}){
   // Resuming starts from today on; the dates missed while stopped are not filled in.
   const resume=p=>{let x=p.nextDate,g=0;const t0=savDay0(Date.now());while(x&&x<t0&&g++<4000)x=savNext(x,p.freq,p.day);put(p.id,{stopped:false,nextDate:x})};
   const total=useMemo(()=>{const m={};for(const e of data.expenses||[])if(e.savPlanId&&savIsLeg(e))m[e.savPlanId]=(m[e.savPlanId]||0)+(e.amount||0);return m},[data.expenses]);
-  const lk=(label,onClick,col)=>t("button",{key:label,onClick,className:"act95 trt",style:{minHeight:36,padding:"6px 12px",borderRadius:999,background:c.sf2,border:"none",color:col||c.td,fontSize:13},children:label});
   return o("div",{style:{marginBottom:12},children:[
     !stopped&&o("div",{className:"f ia jb",style:{margin:"6px 2px 10px"},children:[t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.tx},children:"Savings"}),t("button",{onClick:onAdd,className:"act95",style:{background:"transparent",border:"none",color:c.ac,fontSize:13,fontWeight:600,padding:"6px 0"},children:"＋ Add savings"})]}),
     !stopped&&!list.length&&t("div",{style:cardSt({padding:16,fontSize:13,color:c.td,lineHeight:1.5}),children:"Nothing yet. Add an amount that moves into a savings pot by itself, every week or month."}),
@@ -163,11 +175,11 @@ function SavPlanList({data,persist,stopped,onAdd}){
           o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:15,fontWeight:500,color:c.tx},children:pot?pot.name:"Deleted pot"}),
             t("div",{style:{fontSize:13,color:bad?c.co:c.tm,marginTop:2},children:bad||`${(MFQ[p.freq]||{}).label||p.freq} · ${stopped?"stopped":"next "+savDateTxt(p.nextDate)}`})]}),
           o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontSize:17,fontWeight:600,color:c.tx},children:fm(p.amount,cur)}),t("div",{style:{marginTop:4},children:t(Pl,{col:c.mt,children:"Savings"})})]})]}),
-        o("div",{className:"f ia jb",style:{gap:8,marginTop:12},children:[
-          t("span",{className:"tru minw0",style:{fontSize:12,color:c.tm},children:(ac?"From "+ac.name:"")+(total[p.id]?` · ${fm(total[p.id],cur)} saved`:"")}),
-          t("div",{className:"f",style:{gap:6,flexShrink:0},children:stopped?[lk("Resume",()=>resume(p),c.ac),lk("Delete",()=>sDel(p),c.co)]:[lk("Edit",()=>sEd(p)),lk("Stop",()=>put(p.id,{stopped:true}))]})]})]})}),
+        p.note&&t("div",{style:{fontSize:13,color:c.td,marginTop:10,lineHeight:1.4,overflowWrap:"anywhere"},children:p.note}),
+        t("div",{style:{fontSize:12,color:c.tm,marginTop:10},children:(ac?"From "+ac.name:"")+(total[p.id]?` · ${fm(total[p.id],cur)} saved`:"")}),
+        o("div",{className:"f",style:{gap:8,marginTop:10},children:[savLk("Edit",()=>sEd(p)),stopped?savLk("Resume",()=>resume(p),c.ac):savLk("Stop",()=>put(p.id,{stopped:true})),savLk("Delete",()=>sDel(p),c.co)]})]})}),
     ed&&t(SavPlanSht,{data,editing:ed,persist,onClose:()=>sEd(null)}),
-    del&&t(CSht,{title:"Delete this recurring savings?",subtitle:"Deposits it already added stay in the pot.",confirmLabel:"Delete",onClose:()=>sDel(null),onConfirm:()=>{persist(savPlansPatch(data,A.plans.filter(p=>p.id!==del.id)));sDel(null)}})]});
+    del&&t(SavPlanDel,{data,plan:del,persist,onClose:()=>sDel(null),onDone:()=>sDel(null)})]});
 }
 
 // --- salary split: one row ---

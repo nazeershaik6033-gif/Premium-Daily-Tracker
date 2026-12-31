@@ -15,6 +15,9 @@ input,textarea,select{-webkit-user-select:text!important;user-select:text!import
 input:focus,textarea:focus,select:focus{outline:none}
 /* Text fields shrink with their row instead of pushing it off-screen (matters at large text sizes) */
 input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{min-width:0;max-width:100%}
+/* iPhone gives date boxes their own width and centres the text; this makes them fit like other boxes. */
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.3em;margin:0}
 .sx::-webkit-scrollbar,.sy::-webkit-scrollbar{display:none}
 .sx,.sy{scrollbar-width:none}
 .spl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0B0D1A;color:#A39B8C;font-family:'Instrument Serif','Times New Roman',serif;font-style:italic;font-size:28px;z-index:100;transition:opacity 300ms}
