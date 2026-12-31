@@ -48,7 +48,7 @@ function plnSum(d,from,to,now=Date.now()){
 }
 const plnLoans=d=>(d.loanTracker||[]).filter(L=>L.direction!=="lent").map(L=>{let st;try{st=loanState(L)}catch(e){return null}return{L,st}}).filter(Boolean);
 const plnOwe=d=>plnLoans(d).reduce((s,x)=>s+(x.st.closed?0:x.st.outstanding),0);
-const plnShort=(n,cu)=>{const a=Math.abs(n);return cu==="₹"&&a>=1e5?(n<0?"-":"")+cu+(a>=1e7?(a/1e7).toFixed(2)+"Cr":(a/1e5).toFixed(2)+"L"):fm(Math.round(n),cu)};
+const plnShort=(n,cu)=>{const a=Math.abs(n);return cu==="₹"&&a>=1e5?(n<0?"-":"")+cu+(a>=1e7?(a/1e7).toFixed(2)+"Cr":(a/1e5).toFixed(2)+"L"):(n<=-.5?"-":"")+fm(Math.round(a),cu)};
 
 // ---- sections: tile, number and list ----
 // row = {kind,id,name,sub,amount,em,key,def,raw,grp,tone,done}

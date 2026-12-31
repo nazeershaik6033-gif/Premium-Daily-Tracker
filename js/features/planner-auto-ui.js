@@ -94,7 +94,7 @@ function PlaRule({r,data,persist,U,go}){
   const man=(k,ic,col,a,b,f)=>plaLine({key:k,attr:{"data-man":k},v:{ic,col},a,b,onClick:f,last:k==="del",right:t("span",{style:{color:c.tm,fontSize:17},children:"›"})});
   const back=()=>go(own?null:{g:T.g}),ifs=own?(r.p.ifs||[]).map(i=>ownTxt(OWN_IF,data,i)):[];
   return o("div",{"data-pln":"auto-rule",children:[
-    plaHeader(plaName(r),T.w,back,t("button",{onClick:()=>sSh("icon"),"aria-label":"Change the icon",className:"act90 tr",style:{background:"none",border:"none",padding:0},children:t(PlnIcon,{v,size:44})})),
+    plaHeader(plaName(r),T.w===plaName(r)?null:T.w,back,t("button",{onClick:()=>sSh("icon"),"aria-label":"Change the icon",className:"act90 tr",style:{background:"none",border:"none",padding:0},children:t(PlnIcon,{v,size:44})})),
     plnCard([o("div",{key:"s",className:"f ia",style:{gap:12},
       children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,lineHeight:1.35},children:T.s}),
       ifs.length>0&&t("div",{style:{fontSize:13,color:c.td,marginTop:3},children:"Only if: "+ifs.join(", ").toLowerCase()}),

@@ -124,13 +124,13 @@ const ownProblem=(d,p)=>{const gone=(M,x)=>{const T=M[x.k];if(!T)return"choose a
   if(L&&v&&!L.some(y=>y.id===v))return"choose "+f[1].toLowerCase()+" again"}return ownBad(M,d,x)};
   return gone(OWN_WHEN,p.when)||(p.ifs||[]).map(i=>gone(OWN_IF,i)).find(Boolean)||(p.steps||[]).map(x=>gone(OWN_DO,x)).find(Boolean)||null};
 function OwnBox({M,p,set,data,onDel,onUp,n,skip}){
-  const T=M[p.k],F=T.f.filter(f=>!(skip&&skip(f)));
+  const T=M[p.k],F=T.f.filter(f=>!(skip&&skip(f))),wide=f=>["text","sel"].includes(f[2]);
   return o("div",{style:{background:c.sf2,borderRadius:16,padding:"6px 14px 14px",marginBottom:10},children:[
     o("div",{className:"f ia",style:{gap:6},children:[n&&t("span",{style:{fontSize:15,fontWeight:700,color:c.ac,width:18},children:n+"."}),
       t("select",{value:p.k,"aria-label":n?"Step "+n:"When",onChange:e=>set(ownOne(M,e.target.value,data)),style:{...savInp(),background:"transparent",border:"none",padding:"12px 0",fontWeight:600,flex:1,minWidth:0},
         children:Object.entries(M).filter(([k,x])=>k===p.k||ownHas(data,x)).map(([k,x])=>t("option",{key:k,value:k,children:x.l}))}),
       onUp&&plnIBtn("Move up",PLN_IC.up.I,onUp,c.td,{width:34}),onDel&&plnIBtn("Remove",Trash2,onDel,c.ro,{width:34})]}),
-    F.length>0&&t("div",{className:"g",style:{gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10},children:F.map((f,i)=>o("div",{key:f[0],className:"minw0",style:{gridColumn:["text","sel"].includes(f[2])||(F.length%2&&i===F.length-1)?"1/-1":undefined},children:[
+    F.length>0&&t("div",{className:"g",style:{gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10},children:F.map((f,i)=>o("div",{key:f[0],className:"minw0",style:{gridColumn:wide(f)||(F.filter(x=>!wide(x)).length%2&&i===F.length-1)?"1/-1":undefined},children:[
       t("div",{style:{fontSize:13,color:c.td,marginBottom:5},children:f[1]}),t(OwnField,{f,v:p[f[0]],set:v=>set({...p,[f[0]]:v}),data})]}))})]});
 }
 function OwnEdit({rule,data,persist,onClose,onDone}){
