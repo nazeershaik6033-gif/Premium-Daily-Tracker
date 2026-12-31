@@ -2407,6 +2407,17 @@ test('Planner Month, Sheet and board notes', async () => {
   await p.locator('[data-note]').click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Delete', exact: true }).last().click(); await p.waitForTimeout(400); assert.equal((await notes()).length, 0);
 });
 
+test('Planner Dashboard: zoom in, out and fit; the board never leaves the screen', async () => {
+  const p = await plnPage(); await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(400); await p.getByLabel('Dashboard').first().click(); await p.waitForTimeout(400); await p.setViewportSize({ width: 360, height: 520 }); await p.waitForTimeout(300);
+  const m = () => p.evaluate(() => { const e = document.querySelector('[data-pln="board-in"]'), r = e.getBoundingClientRect(); return { sw: e.scrollWidth - e.clientWidth, sh: e.scrollHeight - e.clientHeight, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, z: localStorage.getItem('etp-board-zoom') }; });
+  let a = await m(); assert.ok(a.inside && a.sw <= 1, JSON.stringify(a)); assert.ok(a.sh > 50);
+  await p.getByLabel('Fit the whole board').click(); await p.waitForTimeout(300); a = await m(); assert.ok(a.sh <= 1 && a.sw <= 1 && a.inside, JSON.stringify(a)); assert.ok(+a.z < 1);
+  await p.getByLabel('Back to 100%').click(); for (let i = 0; i < 5; i++) await p.getByLabel('Zoom in').click(); await p.waitForTimeout(200); a = await m(); assert.equal(a.z, '1.5'); assert.ok(a.sw > 100 && a.inside, 'zoomed in, it can be dragged sideways ' + JSON.stringify(a));
+  await p.getByLabel('Close the dashboard').click(); await p.waitForTimeout(300); await p.getByLabel('Dashboard').first().click(); await p.waitForTimeout(300); assert.match(await p.locator('[data-pln="board-zoom"]').innerText(), /150%/, 'remembered');
+  await p.getByLabel('Back to 100%').click(); await p.getByLabel('Zoom out').click(); await p.waitForTimeout(200); assert.equal((await m()).z, '0.9'); assert.ok((await m()).sw <= 1);
+  await p.locator('[data-bbox="bills"]').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-pln="board-bills"]').count(), 1); assert.deepEqual(p.errors, []);
+});
+
 // ---------- main ----------
 // Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
 // browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.
