@@ -55,6 +55,7 @@ function sumUpcoming(data,days){
   const add=(ts,amt,label,view)=>{if(ts>=s&&ts<e&&amt)ev.push({ts,amt:_r2(amt),label,view})};
   const exps=data.expenses||[];
   for(const r of (data.recurring||[]).filter(x=>!x.stopped)){let nx=r.nextDate,g=0;while(nx&&nx<e&&g<60){add(nx,-(r.amount||0),r.merchant||r.note||(co(r.category)||{}).label||"Recurring","recurring");nx=stepFreq(nx,r.frequency);g++}}
+  for(const x of savPlanEvents(data,e))add(x.ts,x.amt,x.label,"savings");
   try{for(const b of bdue(data.bills||[],exps,days))add(b.nextDue,-(b.amount||0),b.name||"Bill","bills")}catch(er){}
   for(const u of data.upcomingExpenses||[])add(u.date,-(u.amount||0),u.name||u.note||"Planned","upcomingExp");
   for(const iv of data.investments||[]){const sp=iv.sip;if(!(sp&&sp.enabled&&sp.amount&&sp.day))continue;for(let k=0;k<2;k++){const dim=new Date(t0.getFullYear(),t0.getMonth()+k+1,

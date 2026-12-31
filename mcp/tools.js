@@ -463,6 +463,16 @@ tool('goals_and_savings', 'Goals and savings',
       L.push('\n## Savings pots');
       L.push(table(pots.map(p => { const b = H.tryf(() => F.savPotBal(p, exps), p.opening || 0); return `${p.emoji || ''} ${p.name}: ${money(b)}${p.target ? ` of ${money(p.target)} (${Math.round((b / p.target) * 100)}%)` : ''}`; })));
     }
+    const plans = H.tryf(() => F.savPlanActive(d), []);
+    if (plans.length) {
+      L.push('\n## Recurring savings');
+      L.push(table(plans.map(p => `${(F.savPotOf(d, p.potId) || {}).name || 'Deleted pot'}: ${money(p.amount)} ${p.freq} · next ${H.ymd(p.nextDate)}`)));
+    }
+    const split = H.tryf(() => F.savAutoOf(d).split, { rows: [] });
+    if (split.rows.length) {
+      L.push(`\n## Salary split (${split.on ? 'asked when salary is logged' : 'off'})`);
+      L.push(table(split.rows.map(r => `${(F.savPotOf(d, r.potId) || {}).name || 'Deleted pot'}: ${r.mode === 'pct' ? r.value + '% of salary' : money(r.value)}`)));
+    }
     const ef = H.tryf(() => F.sumEfund(d), null);
     if (ef) L.push(`\n## Emergency fund\nLiquid money ${money(ef.liquid)}${ef.months != null ? ` covers ${ef.months.toFixed(1)} months of spending` : ''} (goal ${ef.goal} months).`);
     return L.join('\n');

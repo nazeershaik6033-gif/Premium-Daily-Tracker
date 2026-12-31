@@ -30,12 +30,12 @@ function App(){
   const thrFromRef=useRef("home");
   const[grocEd,sGrocEd]=useState(null);
   const scrollRef=useRef(null);
-  const[d,sD]=useState({expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,fontSize:"medium",loading:true,investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[]});
+  const[d,sD]=useState({expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,fontSize:"medium",loading:true,investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsAuto:null,savingsTarget:null,myQuotes:[],favLessons:[]});
   const dRef=useRef(null);dRef.current=d;
   const[atx,sAtx]=useState(null);const[reimbPrompt,sReimbPrompt]=useState(null);const[reimbT,sReimbT]=useState(null);const[refT,sRefT]=useState(null);
   // Editing a savings movement / a plain transfer -- both have their own editor,
   // because the generic one only speaks "income" and "expense".
-  const[savEdit,sSavEdit]=useState(null);const[eXfer,sEXfer]=useState(null);const[mvPreset,sMvPreset]=useState(null);
+  const[savEdit,sSavEdit]=useState(null);const[splitPay,sSplitPay]=useState(null);const[eXfer,sEXfer]=useState(null);const[mvPreset,sMvPreset]=useState(null);
   const[ed,sEd]=useState(null);
   const[eCa,sECa]=useState(null);
   const[eBi,sEBi]=useState(null);
@@ -96,7 +96,7 @@ function App(){
   const cu=usrs.find(u=>u.id===auid)||usrs[0];
   setUsers(usrs);setActiveUser(cu);
   const dk="etp-data-"+cu.id;
-  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,homeShortcuts:null,homeGroups:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsTarget:null,myQuotes:[],favLessons:[],summary:{}};
+  let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],cardStatements:[],bills:[],goals:[],budgetLoans:[],ledger:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},categoryOrder:{expense:[],income:[]},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],investments:[],planThreshold:null,monthEndRule:null,monthlyRestrictionLogs:[],openingBalances:[],reminderEnabled:false,reminderTime:"21:00",rules:[],backupFreq:"off",backupGDrive:false,lastBackupAt:0,merchantRules:{},debtPlan:null,homeShortcuts:null,homeGroups:null,las:null,varExpensePlans:{},varIncomePlans:{},varSavingsPlans:{},advStats:{},calculators:{},groceryCategories:GROC_CATS_DEFAULT,grocerySubDefaults:{},groceryStores:[],groceryDefaultStore:"",priceWatch:PW_DEFAULT,threads:[],threadGroups:[],wealthStmt:{},groceryPlan:{staples:[],lists:{}},loanTracker:[],goalInvest:[],bankStmts:[],zjournal:null,netWorthSnapshots:[],savingsPots:[],savingsAuto:null,savingsTarget:null,myQuotes:[],favLessons:[],summary:{}};
   try{const g=await window.storage.get(dk);if(g){const p=JSON.parse(g.value);i = {
     ...i,
     expenses: p.expenses || [],
@@ -168,6 +168,7 @@ function App(){
     zjournal: p.zjournal || null,
     netWorthSnapshots: p.netWorthSnapshots || [],
     savingsPots: p.savingsPots || [],
+    savingsAuto: p.savingsAuto || null,
     savingsTarget: p.savingsTarget ?? null,
     myQuotes: p.myQuotes || [],
     favLessons: p.favLessons || [],
@@ -182,6 +183,7 @@ function App(){
   // the flag here unconditionally on every load -- a no-op once every row already carries it.
   i.expenses=i.expenses.map(e=>e.source==="statement"&&!e.stmtChecked?{...e,stmtChecked:true}:e);
   recMigrateAuto(i);_recSkip=recSkips(i);i.expenses=_dedupeRec(i.expenses);if(i.recurring.length>0){const{newExpenses,updatedRecurring}=pr(i.recurring,i.expenses);if(newExpenses.length>0){i.expenses=[...newExpenses,...i.expenses].sort((a,b)=>b.date-a.date);i.recurring=updatedRecurring}}
+  Object.assign(i,savAutoRun(i)||{});
   if((i.investments||[]).length>0){const r=psip(i.investments);if(r.changed)i.investments=r.investments}
   // Migrate legacy inline photo attachments (base64 in localStorage) into IndexedDB — inline photos blow the ~5MB localStorage quota and silently lose data.
   try{if(i.expenses.some(e=>e&&e.photos&&e.photos.some(p=>p&&p.data))){const migrated=[];for(const e of i.expenses){if(e&&e.photos&&e.photos.some(p=>p&&p.data)){const nps=[];for(const p of e.photos){if(p&&p.data){try{await idbPutFile(String(p.id),_dataUrlToBlob(p.data));nps.push({id:p.id,name:p.name||null})}catch(err){nps.push(p)}}else nps.push(p)}migrated.push({...e,photos:nps})}else migrated.push(e)}i.expenses=migrated}}catch(e){}
@@ -282,6 +284,7 @@ function App(){
     priceWatch: x.priceWatch || PW_DEFAULT,
     netWorthSnapshots: x.netWorthSnapshots || [],
     savingsPots: x.savingsPots || [],
+    savingsAuto: x.savingsAuto || null,
     savingsTarget: x.savingsTarget ?? null,
     myQuotes: x.myQuotes || [],
     favLessons: x.favLessons || [],
@@ -291,7 +294,9 @@ function App(){
   // Undo / redo: every change goes through pst, so the state before it is kept (last 30, this session).
   const histRef=useRef({u:[],r:[]});const[,sHistTick]=useState(0);
   const commitState=async(n)=>{_recSkip=recSkips(n);_custCE=n.customExpenseCategories||[];_custCI=n.customIncomeCategories||[];_catOv=n.categoryOverrides||{};_rowPrefs=(n.calculators||{}).rowPrefs||null;_catOrder=n.categoryOrder||{expense:[],income:[]};_grocCats=n.groceryCategories||GROC_CATS_DEFAULT;sD(n);const dk=activeUser?"etp-data-"+activeUser.id:KS;try{await window.storage.set(dk,JSON.stringify(strip(n)))}catch(e){console.error(e);try{if(!window.__pstErrWarned){window.__pstErrWarned=true;alert("⚠ Could not save your data — device storage looks full. Recent changes may disappear when the app closes. Free up space, then make any small edit to retry saving.")}}catch(e2){}}}
-  const pst=async(p)=>{let noRv=false,noH=false;if(p&&p._noHist){noH=true;p={...p};delete p._noHist}if(p&&p._noReview){noRv=true;p={...p};delete p._noReview}const n=_normMoney({...d,...p});if(!noRv&&p&&p.expenses&&p.expenses!==d.expenses)n.expenses=_rvMark(d.expenses,n.expenses);if(!noH){const h=histRef.current;h.u.push(d);if(h.u.length>30)h.u.shift();h.r=[];sHistTick(x=>x+1)}return commitState(n)};
+  const pst=async(p)=>{let noRv=false,noH=false;if(p&&p._noHist){noH=true;p={...p};delete p._noHist}if(p&&p._noReview){noRv=true;p={...p};delete p._noReview}const n=_normMoney({...d,...p});if(!noRv&&p&&p.expenses&&p.expenses!==d.expenses)n.expenses=_rvMark(d.expenses,n.expenses);if(!noH){const h=histRef.current;h.u.push(d);if(h.u.length>30)h.u.shift();h.r=[];sHistTick(x=>x+1)}
+    if(!noRv&&!noH&&p&&p.expenses){const s=savNewPay(d,n);if(s)sSplitPay(s)}
+    return commitState(n)};
   const undoStep=()=>{const h=histRef.current;if(!h.u.length)return;const prev=h.u.pop();h.r.push(d);sHistTick(x=>x+1);commitState(prev)};
   const redoStep=()=>{const h=histRef.current;if(!h.r.length)return;const nx=h.r.pop();h.u.push(d);sHistTick(x=>x+1);commitState(nx)};
   useEffect(()=>{const k=e=>{if(!(e.metaKey||e.ctrlKey)||String(e.key).toLowerCase()!=="z")return;const tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||(e.target&&e.target.isContentEditable))return;e.preventDefault();if(e.shiftKey)redoStep();else undoStep()};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)});
@@ -301,6 +306,11 @@ function App(){
   // pr() gives each occurrence a fixed id (rec_<rule>_<date>) and the new entries and the advanced
   // next dates are saved in the same write, so running it again can't create duplicates.
   useEffect(()=>{const run=()=>{const dd=dRef.current;if(!dd||dd.loading||!(dd.recurring||[]).length)return;const{newExpenses,updatedRecurring}=pr(dd.recurring,dd.expenses||[]);if(newExpenses.length&&pstRef.current)pstRef.current({_noHist:true,expenses:[...newExpenses,...(dd.expenses||[])].sort((a,b)=>b.date-a.date),recurring:updatedRecurring})};const onVis=()=>{if(document.visibilityState==="visible")run()};document.addEventListener("visibilitychange",onVis);const iv=setInterval(run,36e5);return()=>{document.removeEventListener("visibilitychange",onVis);clearInterval(iv)}},[]);
+  // Recurring savings catch up the same way: on return to the app and every minute while it is open.
+  useEffect(()=>{const run=()=>{const cur=dRef.current;if(!cur||cur.loading||document.visibilityState==="hidden")return;
+      const patch=savAutoRun(cur);if(patch)pstRef.current({_noHist:true,...patch})};
+    const ev=["focus","pageshow"];ev.forEach(k=>window.addEventListener(k,run));document.addEventListener("visibilitychange",run);const iv=setInterval(run,6e4);
+    return()=>{ev.forEach(k=>window.removeEventListener(k,run));document.removeEventListener("visibilitychange",run);clearInterval(iv)}},[]);
   // Recurring rules are only caught up once, in the initial load effect above,
   // which runs on a full page load. A PWA that's merely resumed from the
   // background/app-switcher (no full reload -- common on iOS, which keeps a
@@ -415,7 +425,7 @@ function App(){
   const aSavPot=(p)=>{const id="pot_"+uid();pst({savingsPots:[...(d.savingsPots||[]),{...p,id,createdAt:Date.now()}]});return id};
   const uSavPot=(id,p)=>pst({savingsPots:(d.savingsPots||[]).map(x=>x.id===id?{...x,...p,id:x.id,createdAt:x.createdAt}:x)});
   // Deleting a pot never rewrites history: the transfers stay, so balances hold.
-  const dSavPot=(id)=>pst({savingsPots:(d.savingsPots||[]).filter(x=>x.id!==id)});
+  const dSavPot=(id)=>pst({savingsPots:(d.savingsPots||[]).filter(x=>x.id!==id),...savAutoDropPot(d,id)});
   const sSavTarget=(v)=>pst({savingsTarget:v});
   const savMove=({potId,accountId,amount,date,note,kind})=>{
     const pot=(d.savingsPots||[]).find(x=>x.id===potId);if(!pot||!(amount>0))return;
@@ -547,7 +557,7 @@ function App(){
   const doRevertCardReconcile=(cardId)=>{const obs=(d.cardOpeningBalances||[]).filter(ob=>ob.cardId===cardId).sort((a,b)=>b.date-a.date);const latest=obs[0];if(!latest)return;pst({cardOpeningBalances:(d.cardOpeningBalances||[]).filter(ob=>ob.id!==latest.id)})};
   const aA=(a)=>pst({accounts:[...d.accounts,{...a,id:"acc_"+uid()}]});
   const uA=(a)=>pst({accounts:d.accounts.map(x=>x.id===a.id?{...x,...a}:x)});
-  const dA=(id,toId)=>{if(d.accounts.length<=1){alert("Keep at least one account.");return}const re=d.accounts.filter(a=>a.id!==id),fb=(toId&&re.some(a=>a.id===toId))?toId:re[0].id,mv=x=>x&&x.accountId===id?{...x,accountId:fb}:x;pst({accounts:re,expenses:d.expenses.map(mv),recurring:(d.recurring||[]).map(mv),bills:(d.bills||[]).map(mv)})};
+  const dA=(id,toId)=>{if(d.accounts.length<=1){alert("Keep at least one account.");return}const re=d.accounts.filter(a=>a.id!==id),fb=(toId&&re.some(a=>a.id===toId))?toId:re[0].id,mv=x=>x&&x.accountId===id?{...x,accountId:fb}:x;pst({accounts:re,expenses:d.expenses.map(mv),recurring:(d.recurring||[]).map(mv),bills:(d.bills||[]).map(mv),...savAutoMoveAcc(d,mv)})};
   const aC=(c2)=>pst({cards:[...(d.cards||[]),{...c2,id:"card_"+uid()}]});
   const uC=(c2)=>pst({cards:(d.cards||[]).map(x=>x.id===c2.id?{...x,...c2}:x)});
   const dC=(id)=>{const rs=d.expenses.map(e=>e.cardId===id?{...e,cardId:null}:e);pst({cards:(d.cards||[]).filter(c2=>c2.id!==id),expenses:rs,cardStatements:(d.cardStatements||[]).filter(s2=>s2.cardId!==id)})};
@@ -587,7 +597,7 @@ function App(){
   const uInv=(inv)=>pst({investments:(d.investments||[]).map(x=>x.id===inv.id?{...x,...inv}:x)});
   const dInv=(id)=>pst({investments:(d.investments||[]).filter(x=>x.id!==id)});
 
-  const switchUser=async(u)=>{histRef.current={u:[],r:[]};localStorage.setItem(KAU,u.id);setActiveUser(u);sD(prev=>({...prev,loading:true}));const dk="etp-data-"+u.id;let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],bills:[],goals:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],reminderEnabled:false,reminderTime:"21:00",backupFreq:"off",backupGDrive:false,lastBackupAt:0};try{const g=await window.storage.get(dk);if(g){const p=JSON.parse(g.value);i={...i,...p,accounts:p.accounts&&p.accounts.length?p.accounts:[DA],categoryOverrides:p.categoryOverrides||{},upcomingExpenses:p.upcomingExpenses||[]};_custCE=i.customExpenseCategories||[];_custCI=i.customIncomeCategories||[];_grocCats=i.groceryCategories||GROC_CATS_DEFAULT}}catch{}i.expenses=(i.expenses||[]).map(e=>e.source==="statement"&&!e.stmtChecked?{...e,stmtChecked:true}:e);recMigrateAuto(i);_recSkip=recSkips(i);i.expenses=_dedupeRec(i.expenses);if(i.recurring.length>0){const{newExpenses,updatedRecurring}=pr(i.recurring,i.expenses);if(newExpenses.length>0){i.expenses=[...newExpenses,...i.expenses].sort((a,b)=>b.date-a.date);i.recurring=updatedRecurring}}sD({..._normMoney(i),loading:false})};
+  const switchUser=async(u)=>{histRef.current={u:[],r:[]};localStorage.setItem(KAU,u.id);setActiveUser(u);sD(prev=>({...prev,loading:true}));const dk="etp-data-"+u.id;let i={expenses:[],recurring:[],accounts:[DA],profiles:[],cards:[],bills:[],goals:[],categoryBudgets:{},customExpenseCategories:[],customIncomeCategories:[],categoryOverrides:{},financeProfile:null,budget:null,budgetPeriod:"monthly",currency:"₹",monthStartDay:1,upcomingExpenses:[],alertThreshold:null,thresholdRules:[],expensePlans:[],investmentPlans:[],reminderEnabled:false,reminderTime:"21:00",backupFreq:"off",backupGDrive:false,lastBackupAt:0};try{const g=await window.storage.get(dk);if(g){const p=JSON.parse(g.value);i={...i,...p,accounts:p.accounts&&p.accounts.length?p.accounts:[DA],categoryOverrides:p.categoryOverrides||{},upcomingExpenses:p.upcomingExpenses||[]};_custCE=i.customExpenseCategories||[];_custCI=i.customIncomeCategories||[];_grocCats=i.groceryCategories||GROC_CATS_DEFAULT}}catch{}i.expenses=(i.expenses||[]).map(e=>e.source==="statement"&&!e.stmtChecked?{...e,stmtChecked:true}:e);recMigrateAuto(i);_recSkip=recSkips(i);i.expenses=_dedupeRec(i.expenses);if(i.recurring.length>0){const{newExpenses,updatedRecurring}=pr(i.recurring,i.expenses);if(newExpenses.length>0){i.expenses=[...newExpenses,...i.expenses].sort((a,b)=>b.date-a.date);i.recurring=updatedRecurring}}Object.assign(i,savAutoRun(i)||{});sD({..._normMoney(i),loading:false})};
   const addUserFn=async(u)=>{const nu=[...users,{...u,id:"u_"+uid(),createdAt:Date.now()}];setUsers(nu);await window.storage.set(KU,JSON.stringify(nu))};
   const updateUserFn=async(u)=>{const nu=users.map(x=>x.id===u.id?u:x);setUsers(nu);await window.storage.set(KU,JSON.stringify(nu));if(activeUser?.id===u.id)setActiveUser(u)};
   const delUserFn=async(id)=>{if(users.length<=1){alert("Cannot delete the only user.");return}const nu=users.filter(u=>u.id!==id);setUsers(nu);await window.storage.set(KU,JSON.stringify(nu));await window.storage.delete("etp-data-"+id);if(activeUser?.id===id)await switchUser(nu[0])};
@@ -678,7 +688,7 @@ function App(){
         v==="newCard"&&t(NewCard,{onSave:cr=>{aC(cr);sV("cards")},onCancel:()=>sV("cards")}),
         v==="editCard"&&eCa&&t(NewCard,{onSave:cr=>{uC({...eCa,...cr});sECa(null);sV("cardDetail")},onCancel:()=>{sECa(null);sV("cardDetail")},editing:eCa}),
         v==="transfer"&&t(MoveMoney,{data:d,persist:pst,editing:eXfer,preset:mvPreset,onSave:m=>{moveMoney(m);sEXfer(null);sMvPreset(null);sV(navFromRef.current||"home")},onCancel:()=>{sEXfer(null);sMvPreset(null);sV(navFromRef.current||"home")}}),
-        v==="recurring"&&t(Recur,{data:d,onAdd:(tp)=>{sRecPre(tp||null);sV("newRecurring")},onDelete:dR,onStop:stR,onResume:rsR,onEdit:r=>{sERec(r);sV("editRecurring")},onClose:()=>sV(navFromRef.current)}),
+        v==="recurring"&&t(Recur,{data:d,persist:pst,onAdd:(tp)=>{sRecPre(tp||null);sV("newRecurring")},onDelete:dR,onStop:stR,onResume:rsR,onEdit:r=>{sERec(r);sV("editRecurring")},onClose:()=>sV(navFromRef.current)}),
         v==="newRecurring"&&t(NewRec,{data:d,preset:recPre,onSave:r=>{aR(r);sV("recurring")},onCancel:()=>sV("recurring")}),
         v==="editRecurring"&&eRec&&t(NewRec,{data:d,editing:eRec,onSave:r=>{uR({...eRec,...r});sERec(null);sV("recurring")},onCancel:()=>{sERec(null);sV("recurring")}}),
         v==="profiles"&&t(Profs,{data:d,onClose:()=>sV(navFromRef.current),onAdd:()=>sV("newProfile"),onEdit:p=>{sEProf(p);sV("editProfile")},onUse:p=>sProfToUse(p),onDelete:dP,onLogMany:es=>{aEMany(es);sV("home")},onReorder:newProfs=>pst({profiles:newProfs}),onFillCats:fillProfCats}),
@@ -703,7 +713,8 @@ function App(){
         v==="priceWatchCheckin"&&t(PriceWatchCheckin,{data:d,persist:pst,onClose:()=>sV("groceries")}),
         v==="priceWatchLog"&&t(PriceWatchLog,{data:d,onClose:()=>sV("groceries")}),
         v==="wealth"&&t(Wealth,{data:d,onClose:()=>sV(navFromRef.current)}),
-        v==="savings"&&t(SavingsView,{data:d,onMoveMoney:mode=>{navFromRef.current="savings";sEXfer(null);sMvPreset({mode});sV("transfer")},onConvertLegacy:convertLegacy,onClose:()=>sV(navFromRef.current||"home"),onMove:savMove,onAddPot:aSavPot,onUpdatePot:uSavPot,onDeletePot:dSavPot,onSetTarget:sSavTarget,onTx:e=>sAtx(e)}),
+        v==="salarySplit"&&t(SalarySplit,{data:d,persist:pst,onSplit:sSplitPay,onClose:()=>sV("savings")}),
+        v==="savings"&&t(SavingsView,{data:d,onView:id=>{navFromRef.current="savings";sV(id)},onMoveMoney:mode=>{navFromRef.current="savings";sEXfer(null);sMvPreset({mode});sV("transfer")},onConvertLegacy:convertLegacy,onClose:()=>sV(navFromRef.current&&navFromRef.current!=="savings"?navFromRef.current:"home"),onMove:savMove,onAddPot:aSavPot,onUpdatePot:uSavPot,onDeletePot:dSavPot,onSetTarget:sSavTarget,onTx:e=>sAtx(e)}),
         v==="netWorth"&&t(NetWorth,{data:d,persist:pst,onClose:()=>sV(navFromRef.current||"home")}),
         v==="advStats"&&t(AdvancedStats,{data:d,persist:pst,onClose:()=>sV(navFromRef.current||"stats"),onTx:sAtx,onFlt:sFlt}),
         v==="monthlyReport"&&t(MReport,{data:d,onClose:()=>sV(navFromRef.current)}),
@@ -774,6 +785,7 @@ function App(){
       onRefund:x=>sRefT(x),onUnrefund:unRefund}),
     refT&&t(RefundSht,{expense:refT,data:d,onClose:()=>sRefT(null),onSave:o2=>{doRefund(refT,o2);sRefT(null)}}),
     t(BulkBar,{data:d,onApply:bulkEdit}),
+    splitPay&&t(SavSplitAsk,{key:splitPay.id,data:d,pay:splitPay,onClose:()=>sSplitPay(null),onSave:l=>{const x=savSplitPatch(d,splitPay,l);if(x)pst(x);sSplitPay(null)}}),
     savEdit&&t(SavMoveSht,{data:d,pot:savEdit.pot,kind:savEdit.row.savingsKind,editing:savEdit.row,onClose:()=>sSavEdit(null),onSave:m=>{savEditMove(m);sSavEdit(null)}}),reimbT&&t(ReimburseSht,{expense:reimbT,currency:d.currency,onConfirm:(amount,date)=>{doReimburse(reimbT,amount,date);sReimbT(null)},onClose:()=>sReimbT(null)}),profToUse&&t(UseProf,{profile:profToUse,data:d,onSave:e=>{const eid=uid();const eL=[{...e,id:eid,type:e.type||"expense"},...d.expenses].sort((a,b)=>b.date-a.date);pst({expenses:eL});sProfToUse(null)},onCancel:()=>sProfToUse(null)}),showQPicker&&t(QuickPicker,{data:d,onUse:p=>{sProfToUse(p);sShowQPicker(false)},onClose:()=>sShowQPicker(false),onManage:()=>{sShowQPicker(false);navFromRef.current=v;sV("profiles")},onCreateProfile:p=>aP(p)}),
     sbar&&t(Sidebar,{data:d,onClose:()=>{sSbar(false);sSbFocus(null)},onView:(id)=>{navFromRef.current=v;if(typeof id==="string"&&id.startsWith("thread:")){sThId(id.slice(7));sV("threadDetail")}else sV(id)},activeUser,onUpdateUser:updateUserFn,focusSection:sbFocus}),
     flt&&t(FilteredTxSheet,{title:flt.title,items:flt.items,accounts:d.accounts,cards:d.cards||[],currency:d.currency,onClose:()=>sFlt(null),onHome:()=>{sFlt(null);sV("home")},onTx:sAtx}),
