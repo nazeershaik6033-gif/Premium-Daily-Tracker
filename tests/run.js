@@ -2279,6 +2279,120 @@ test('Planner Auto: approve, change the amount, not now; settings and delete', a
   A = (await stored(p)).calculators.planner.auto; assert.equal(A.rules.length, 3); assert.equal((await stored(p)).loanTracker[0].prepayments.length, 1);
 });
 
+test('Planner Own: every start, condition and step works, runs once, and can be taken back', async () => {
+  const p = await plnPage();
+  const r = await p.evaluate(async () => {
+    const T = (m, d, h = 12) => new Date(2027, m, d, h).getTime(), d0 = JSON.parse((await window.storage.get('etp-data-u_t')).value), out = { when: {}, ifs: {}, steps: {} };
+    const E = (id, amount, category, m, d, merchant, x = {}) => ({ id, type: 'expense', amount, category, date: T(m, d), merchant, currency: '₹', accountId: 'a1', ...x });
+    const d = { ...d0, expenses: [E('b1x', 2500, 'food', 0, 10, 'Taj'), E('b2x', 1800, 'food', 0, 11, 'Cafe', { accountId: null, cardId: 'c1' }), ...d0.expenses], calculators: { planner: { start: '2026-11', months: { '2027-01': { cats: { food: 5000, groceries: 9000 } } } } } };
+    const mk = (when, steps, ifs = [], x = {}) => ({ id: 'au_o', k: 'own', on: true, ask: false, since: T(-2, 1, 0), until: 0, p: { when, ifs, steps, limit: 'each', keep: 0, ...x } });
+    const set = (b, rule) => ({ ...b, ...plaSet(b, { rules: [rule] }) }), run = (b, rule) => { const y = set(b, rule), x = plaRun(y); return { x, n: x ? x.log.length : 0, t: x && x.log[0].t, after: x && { ...y, ...x.patch } }; };
+    const W = k => ownOne(OWN_WHEN, k, d), warn = { k: 'warn', text: 'Look' }, tweak = { shop: { name: 'taj' }, bal: { min: 118000 }, card: { min: 1000 }, line: { line: plBudMap(d).lineOf.food } };
+    for (const k of Object.keys(OWN_WHEN)) { const R = run(d, mk({ ...W(k), ...tweak[k] }, [warn])); out.when[k] = { n: R.n, t: R.t, again: !!(R.after && plaRun(R.after)), txt: ownTxt(OWN_WHEN, d, { ...W(k), ...tweak[k] }) }; }
+    const yes = { before: 20, after: 5, week: 'work' }, inc = { ...W('income') };
+    const I = { before: [{ day: '20' }, { day: '1' }], after: [{ day: '9' }, { day: '12' }], has: [{ min: 100 }, { min: 9e6 }], pot: [{ min: 9e6 }, { min: 1 }], left: [{ line: 'groceries', min: 10 }, { line: 'groceries', min: 9e6 }], week: [{ set: 'end' }, { set: 'work' }] };
+    for (const k of Object.keys(OWN_IF)) out.ifs[k] = I[k].map(v => run(d, mk({ ...W('shop'), name: 'Taj' }, [warn], [{ ...ownOne(OWN_IF, k, d), ...v }])).n);
+    const more = { spend: { name: 'Parking' }, budget: { from: plBudMap(d).lineOf.groceries, to: plBudMap(d).lineOf.food } };
+    for (const k of Object.keys(OWN_DO)) if (k !== 'warn') { const R = run(d, mk({ ...W('shop'), name: 'Taj' }, [{ ...ownOne(OWN_DO, k, d), ...more[k] }])), u = R.x && plaUndo(R.after, R.x.log[0]);
+      out.steps[k] = { n: R.n, t: R.t, keys: R.x && Object.keys(R.x.patch), again: !!(R.after && plaRun(R.after)), undo: !!u, back: u ? !!plaRun({ ...R.after, ...u }) : null }; }
+    const save = x => ({ ...ownOne(OWN_DO, 'save', d), ...x }), dep = R => R.after ? R.after.expenses.filter(e => e.savingsKind === 'deposit' && e.type === 'transfer-out' || e.savingsKind === 'deposit' && !e.transferId).map(e => e.amount) : [];
+    out.pct = dep(run(d, mk({ ...inc, min: 1000 }, [save({ how: 'pct', n: 10 })])));
+    out.keep = run(d, mk(inc, [save({ n: 500 })], [], { keep: 9e6 })).n;
+    out.each = run(d, mk({ ...W('dow'), dow: '0' }, [warn])).n; out.month = run(d, mk({ ...W('dow'), dow: '0' }, [warn], [], { limit: 'month' })).n;
+    // A rule that adds an expense is not set off by its own expense.
+    const loop = run(d, mk({ ...W('spend'), min: 50 }, [{ ...ownOne(OWN_DO, 'spend', d), name: 'Tip', n: 100 }])); out.loop = !!plaRun(loop.after);
+    const two = run(d, mk({ ...W('shop'), name: 'Taj' }, [save({ n: 300 }), { ...ownOne(OWN_DO, 'goal', d), n: 200 }])); out.two = { t: two.t, goal: two.after.goals[0].currentBalance, dep: dep(two) };
+    out.gone = ownProblem({ ...d, savingsPots: [] }, mk(inc, [save({})]).p); out.goneRun = run({ ...d, savingsPots: [] }, mk(inc, [save({})])).n; out.keys = PLA_KEYS.length;
+    return out;
+  });
+  for (const [k, x] of Object.entries(r.when)) { assert.ok(x.n > 0, k + ' never started'); assert.equal(x.again, false, k); assert.doesNotMatch(x.t + x.txt, /undefined|NaN|null/, k); }
+  for (const [k, x] of Object.entries(r.ifs)) assert.deepEqual(x, [1, 0], k);
+  for (const [k, x] of Object.entries(r.steps)) { assert.equal(x.n, 1, k + JSON.stringify(x)); assert.equal(x.again, false, k); assert.ok(x.undo, k + ' has no undo'); assert.equal(x.back, false, k); assert.doesNotMatch(x.t, /undefined|NaN|null/, k); }
+  assert.deepEqual(r.pct, [8500]); assert.equal(r.keep, 0, 'never takes the account below the amount to keep'); assert.ok(r.each > r.month && r.month >= 2);
+  assert.equal(r.loop, false); assert.equal(r.two.goal, 24200); assert.deepEqual(r.two.dep, [300]); assert.match(r.two.t, /Save ₹300 in Emergency, then Add ₹200 to Laptop/i);
+  assert.match(r.gone, /pot again/); assert.equal(r.goneRun, 0); assert.equal(r.keys, 32);
+});
+
+test('Planner Own: make one, approve it, edit, pause, delete', async () => {
+  const p = await plnPage(), auto = async () => (await stored(p)).calculators.planner.auto;
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(400); await p.tab('auto');
+  await p.getByText('+ Make your own').click(); await p.waitForTimeout(300);
+  const f = p.locator('[data-pln="own-edit"]');
+  await f.getByLabel('When').selectOption('spend'); await f.getByLabel('More than').fill('400');
+  await f.getByText('+ Condition').click(); await f.getByText('Before a day of the month').click();
+  await f.getByLabel('Step 1').selectOption('save'); await f.getByLabel('How much').fill('150');
+  assert.match(await f.locator('[data-pln="tested"]').innerText(), /would have run \d+ times/);
+  await f.getByLabel('Name', { exact: true }).fill('Spend and save'); await p.getByRole('button', { name: 'Switch it on' }).click(); await p.waitForTimeout(1200);
+  let A = await auto(); assert.equal(A.rules.length, 1); assert.equal(A.rules[0].k, 'own'); assert.equal(A.rules[0].ask, true); assert.equal((A.log || []).length, 0, 'nothing from before it was switched on');
+  assert.match(await p.locator('[data-auto="own"]').innerText(), /Spend and save[\s\S]*Save ₹150 in Emergency · Asks you first/);
+  // Something that sets it off.
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(200);
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300); await p.tab('control');
+  await p.locator('[data-pln="cmd"]').click(); await p.getByLabel('Command').fill('spent 900 on shoes'); await p.getByText('Yes, save it').click(); await p.waitForTimeout(300); await p.mouse.click(195, 70); await p.waitForTimeout(400);
+  await p.tab('live'); await p.locator('[data-pln="to-approve"]').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-wait="own"]').count(), 1); await p.locator('[data-wait="own"]').getByText('Approve').click(); await p.waitForTimeout(500);
+  assert.equal((await stored(p)).expenses.find(e => e.savingsKind === 'deposit').amount, 150);
+  await p.getByLabel('back').first().click(); await p.waitForTimeout(200); await p.locator('[data-auto="own"] button').first().click(); await p.waitForTimeout(300);
+  await p.locator('[data-did="own"]').getByText('Undo').click(); await p.waitForTimeout(500); assert.ok(!(await stored(p)).expenses.some(e => e.savingsKind === 'deposit'));
+  await p.locator('[data-man="edit"] button').click(); await f.getByLabel('How much').fill('250'); await p.getByText('Save change').click(); await p.waitForTimeout(400); assert.equal(+(await auto()).rules[0].p.steps[0].n, 250);
+  await p.locator('[data-man="pause"] button').click(); await p.getByRole('button', { name: 'A week', exact: true }).click(); await p.waitForTimeout(300); assert.match(await p.locator('[data-pln="state"]').innerText(), /Paused until 21 Jan/);
+  await p.locator('[data-man="del"] button').click(); await p.getByRole('button', { name: 'Delete', exact: true }).last().click(); await p.waitForTimeout(400); assert.equal((await auto()).rules.length, 0);
+});
+
+test('Planner Commands: understands a sentence, shows the effect, saves only after Yes', async () => {
+  const p = await plnPage();
+  const r = await p.evaluate(async () => {
+    const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), R = plnRange(d), S = plnSum(d, R.from, R.to), out = {};
+    const q = { gym: 'gym is now 2,000 a month', gymK: 'Gym to 2.5k', once: 'gym 900 this time', bill: 'electricity is now 1,800', paid: 'paid electricity 1620', emi: 'paid bajaj', skip: 'skip gym', pause: 'pause gym', stop: 'cancel gym', ren: 'rename Gym to Cult Fit',
+      food: 'food budget 6,000', save: 'save 5,000 to emergency', take: 'take 1000 from emergency', gave: 'gave Ravi 4,000', got: 'got 500 back from Ravi', nw: 'lent 700 to Sita', plan: 'car tyres 9,000 on 27th', inc: 'bonus 40000 on 28 jan', rec: 'music 119 every month on 20th', nb: 'add bill water 400 on 10th',
+      spent: 'spent ₹1,250 on lunch yesterday', two: 'uber 240 and tea 30', mv: 'move 2000 from hdfc to cash', goal: 'add 1,000 to laptop', choose: 'electricity 1800', sip: 'index fund sip is now 5000', note: 'note call the bank', none: 'hello there', bad: 'move 500 from shopping to food' };
+    for (const [k, s] of Object.entries(q)) out[k] = plnCmd(d, S, s).map(x => { if (x.no) return { no: x.no }; const u = x.patch(); return { t: x.t, u: u && Object.fromEntries(Object.keys(u).map(y => [y, y === 'expenses' ? u.expenses.filter(e => !d.expenses.some(o => o.id === e.id)) : u[y]])) }; });
+    return out;
+  });
+  const u = k => { assert.equal(r[k].length, 1, k + ' ' + JSON.stringify(r[k].map(x => x.t || x.no))); assert.ok(r[k][0].u, k); return r[k][0].u; }, day = ts => new Date(ts).getDate();
+  assert.equal(u('gym').recurring[0].amount, 2000); assert.equal(u('gymK').recurring[0].amount, 2500); assert.equal(u('once').recurring[0].amount, 1500); assert.deepEqual(Object.values(u('once').recurring[0].once), [900]);
+  assert.equal(u('bill').bills[0].amount, 1800); assert.equal(u('paid').expenses[0].amount, 1620); assert.equal(u('emi').loanTracker[0].payments.length, 1); assert.equal(Object.keys(u('skip').calculators.planner.skipped).length, 1);
+  assert.equal(u('pause').recurring[0].stopped, true); assert.equal(u('stop').recurring.length, 0); assert.equal(u('ren').recurring[0].merchant, 'Cult Fit'); assert.ok(Object.values(u('food').calculators.planner.months['2027-01'].lines).includes(6000));
+  assert.ok(u('save').expenses.some(e => e.amount === 5000 && e.savingsKind === 'deposit')); assert.ok(u('take').expenses.some(e => e.amount === 1000 && e.savingsKind === 'withdraw'));
+  assert.equal(u('gave').ledger[0].entries[0].kind, 'gave'); assert.equal(u('got').ledger[0].entries[0].kind, 'got'); assert.equal(u('nw').ledger[0].name, 'Sita');
+  const ue = u('plan').upcomingExpenses.find(x => x.title === 'Car tyres'); assert.equal(ue.amount, 9000); assert.equal(day(ue.date), 27); assert.ok(u('inc').calculators.planner);
+  const m = u('rec').recurring.find(x => x.merchant === 'Music'); assert.equal(m.amount, 119); assert.equal(day(m.nextDate), 20); assert.equal(m.frequency, 'monthly'); const b = u('nb').bills.find(x => x.name === 'Water'); assert.equal(b.dueDay, 10);
+  assert.equal(u('spent').expenses[0].amount, 1250); assert.equal(day(u('spent').expenses[0].date), 13); assert.equal(u('two').expenses.length, 2); assert.deepEqual(u('mv').expenses.map(e => e.type).sort(), ['transfer-in', 'transfer-out']);
+  assert.equal(u('goal').goals[0].currentBalance, 25000); assert.equal(r.choose.length, 3); assert.equal(u('sip').investments[0].sip.amount, 5000); assert.equal(u('note').calculators.planner.notes[0].text, 'Call the bank'); assert.equal(r.none.length, 0); assert.match(r.bad[0].no, /only ₹0 planned/);
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(400); await p.tab('control'); await p.locator('[data-pln="cmd"]').click(); await p.waitForTimeout(200);
+  await p.getByLabel('Command').fill('gym is now 2,000 a month'); await p.waitForTimeout(200);
+  assert.match(await p.locator('[data-cmd]').innerText(), /₹1,500 → ₹2,000[\s\S]*January ends with/); assert.equal((await stored(p)).recurring[0].amount, 1500);
+  await p.getByText('Yes, save it').click(); await p.waitForTimeout(400); assert.equal((await stored(p)).recurring[0].amount, 2000);
+  await p.getByLabel('Command').fill('food budget 6,000'); await p.getByText('Yes, save it').click(); await p.waitForTimeout(400); await p.mouse.click(195, 70); await p.waitForTimeout(400);
+  await p.getByLabel('Changes').click(); await p.waitForTimeout(300); await p.getByRole('button', { name: /undo/i }).first().click(); await p.waitForTimeout(400);
+  const M = (((await stored(p)).calculators || {}).planner || {}).months || {}; assert.ok(!Object.values((M['2027-01'] || {}).lines || {}).includes(6000), 'a command can be undone from Changes');
+});
+
+test('Planner Month, Sheet and board notes', async () => {
+  const p = await plnPage(); await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(400);
+  const end = await p.evaluate(async () => { const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), R = plnRange(d); return fm(Math.round(plnFlow(d, R.from, R.to).end)); });
+  await p.tab('month'); assert.equal(await p.locator('[data-pln="m-end"]').innerText(), end); assert.match(await p.locator('[data-pln="m-lab"]').innerText(), /^Today ₹/);
+  const box = await p.locator('[data-pln="m-graph"] [role="img"]').boundingBox(); await p.mouse.move(box.x + box.width - 1, box.y + 40); assert.match(await p.locator('[data-pln="m-lab"]').innerText(), /^31 Jan/); await p.mouse.move(5, 5);
+  await p.locator('[data-due="bill"]').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400); assert.ok((await stored(p)).expenses.some(e => e.billId === 'b1'));
+  await p.locator('[data-seg="cal"]').click(); await p.locator('[data-day="27"]').click(); await p.waitForTimeout(200); assert.match(await p.locator('[data-pln="m-cal"]').innerText(), /Wednesday,? 27 January[\s\S]*Bike insurance/);
+  await p.locator('[data-day="22"]').click(); await p.getByText('+ Add on this day').click(); await p.waitForTimeout(300); await p.locator('[data-add="once:ue"]').click(); await p.waitForTimeout(200);
+  await p.getByLabel('Name', { exact: true }).fill('Haircut'); await p.getByLabel('Amount', { exact: true }).fill('300'); await p.getByRole('button', { name: /^(Add|Save)/ }).last().click(); await p.waitForTimeout(400);
+  const h = (await stored(p)).upcomingExpenses.find(x => x.title === 'Haircut'); assert.equal(new Date(h.date).getDate(), 22);
+  await p.locator('[data-day="13"]').click(); await p.waitForTimeout(150); assert.match(await p.locator('[data-ent]').first().innerText(), /BigBasket/);
+  await p.tab('sheet'); const line = await p.evaluate(async () => { const d = JSON.parse((await window.storage.get('etp-data-u_t')).value); return plBudMap(d).lineOf.groceries; });
+  await p.locator(`[data-plan="${line}"]`).click(); await p.getByRole('textbox', { name: 'Plan for' }).fill('9000'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  assert.equal((await stored(p)).calculators.planner.months['2027-01'].lines[line], 9000); assert.match(await p.locator(`[data-line="${line}"]`).innerText(), /9,000\s+860\s+8,140/); assert.match(await p.locator('[data-stat="Planned"]').innerText(), /9,000/);
+  await p.locator(`[data-line="${line}"] button`).first().click(); await p.waitForTimeout(300); assert.match(await p.locator('[data-pln="line-sheet"]').innerText(), /10% used with 18 days left[\s\S]*At this speed/);
+  await p.locator('[data-bar="4"]').click(); assert.match(await p.locator('[data-pln="bar-val"]').innerText(), /^Dec ₹/); await p.getByText('Add an expense').click(); await p.waitForTimeout(300); await p.mouse.click(195, 70); await p.waitForTimeout(400);
+  await p.getByLabel('Next month').click(); await p.waitForTimeout(300); await p.tab('month'); await p.locator('[data-seg="graph"]').click(); await p.waitForTimeout(200); assert.match(await p.locator('[data-pln="month"]').innerText(), /You will end February with/);
+  await p.getByLabel('Previous month').click(); await p.getByLabel('Previous month').click(); await p.waitForTimeout(200); assert.match(await p.locator('[data-pln="month"]').innerText(), /December ended with/);
+  await p.getByLabel('Dashboard').first().click(); await p.waitForTimeout(400); const notes = async () => (await stored(p)).calculators.planner.notes;
+  await p.getByText('+ Note').click(); await p.waitForTimeout(300); await p.getByLabel('Note', { exact: true }).fill('Renew passport'); await p.getByLabel('Blue').click(); await p.getByText('Save note').click(); await p.waitForTimeout(400);
+  assert.equal((await notes())[0].text, 'Renew passport'); assert.equal((await notes())[0].col, 'B');
+  await p.locator('[data-note]').click(); await p.waitForTimeout(300); await p.getByLabel('Note', { exact: true }).fill('Renew passport in March'); await p.getByText('Save note').click(); await p.waitForTimeout(400); assert.match(await p.locator('[data-note]').innerText(), /March/);
+  await p.locator('[data-note]').click(); await p.waitForTimeout(300); await p.getByRole('button', { name: 'Delete', exact: true }).last().click(); await p.waitForTimeout(400); assert.equal((await notes()).length, 0);
+});
+
 // ---------- main ----------
 // Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
 // browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.

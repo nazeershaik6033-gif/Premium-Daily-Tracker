@@ -39,7 +39,7 @@ function pbBox(k,d,S){
 }
 const pbTop=(L,n,max)=>n>max?[...L.slice(0,max-1),[`${n-max+1} more`,"›"]]:L;
 function PlnBoard({S,data,persist,U,lab,onClose,onArrange}){
-  const d=data,cu=d.currency,F=S.F,[box,sBox]=useState(null),[turn,sTurn]=useState(false),[sz,sSz]=useState([0,0]),scRef=useRef(null),wRef=useRef(null);
+  const d=data,cu=d.currency,F=S.F,[box,sBox]=useState(null),[nt,sNt]=useState(null),[turn,sTurn]=useState(false),[sz,sSz]=useState([0,0]),scRef=useRef(null),wRef=useRef(null);
   React.useLayoutEffect(()=>{const f=()=>{const e=wRef.current;if(e)sSz(s=>s[0]===e.clientWidth&&s[1]===e.clientHeight?s:[e.clientWidth,e.clientHeight])};f();window.addEventListener("resize",f);return()=>window.removeEventListener("resize",f)},[turn]);
   useEffect(()=>{if(scRef.current)scRef.current.scrollTop=0},[box,turn]);
   const[w,h]=sz,wide=w>h&&w>=640,side=turn&&!wide,cols=wide||side?4:2,O=plnOrder(d,"board"),colr=k=>PB[PB_COL[k]||"I"],nm=k=>k==="expenses"?"Daily":PLN_SEC[k].l,m=x=>fm(Math.round(x),cu);
@@ -66,6 +66,12 @@ function PlnBoard({S,data,persist,U,lab,onClose,onArrange}){
     children:kp.map(([a,b,x],i)=>o("div",{key:a,className:"minw0",style:{padding:"8px 9px",borderLeft:i?"1px solid #D5D9E3":"none"},
     children:[t("div",{style:{fontSize:12,color:PB.D},children:a}),t("b",{"data-kpi":a,className:"tru",style:{display:"block",fontSize:i?15:b.length>8?17:22,color:x,lineHeight:"28px"},children:b})]}))}),
     t("div",{className:"g",style:{gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`,gap:8,marginTop:cols===4?10:0,alignItems:"start"},children:C.map((x,i)=>t("div",{key:i,className:"g minw0",style:{gap:8},children:x.k.map(card)}))}),
+    o("div",{"data-pln":"notes",style:{...frame,padding:"4px 6px 8px 10px",marginTop:8},
+      children:[o("div",{className:"f ia jb",style:{fontSize:13,fontWeight:700},
+      children:["Notes",t("button",{onClick:()=>{sTurn(false);sNt({})},className:"act95 tr",style:{minHeight:36,background:"none",border:"none",color:PB.B,fontSize:13,fontWeight:700,padding:"0 6px"},children:"+ Note"})]}),
+      plnNotes(d).length?t("div",{className:"g",style:{gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`,gap:8,paddingRight:4},children:plnNotes(d).map(n=>t("button",{key:n.id,"data-note":n.id,onClick:()=>{sTurn(false);sNt(n)},className:"tl act98 tr",
+        style:{border:"1px solid #C9CEDA",borderRadius:6,background:(PLN_NC.find(x=>x[0]===n.col)||PLN_NC[0])[1],color:PB.I,fontSize:13,lineHeight:"18px",padding:"8px 9px",minHeight:44,whiteSpace:"pre-wrap",
+          overflowWrap:"anywhere"},children:n.text}))}):t("div",{style:{fontSize:12,color:PB.D,paddingBottom:4},children:"Type a reminder and it stays on the board."})]}),
     wT>0&&o("div",{"data-pln":"went",style:{...frame,padding:"8px 10px",marginTop:8},children:[o("div",{className:"f jb",style:{fontSize:13,fontWeight:700},children:[t("span",{children:"Where the money went"}),t("span",{children:m(wT)})]}),
       t("div",{className:"f",style:{gap:2,height:16,margin:"8px 0"},children:went.map(p=>t("i",{key:p.k,style:{flex:p.paid,minWidth:3,background:PB[PB_PART[p.k]],borderRadius:2}}))}),
         t("div",{className:"f fw",style:{gap:"4px 12px",fontSize:12},
@@ -89,8 +95,8 @@ function PlnBoard({S,data,persist,U,lab,onClose,onArrange}){
           children:[t("div",{className:"tru",style:{fontSize:13},children:r.name}),t("div",{className:"tru",style:{fontSize:12,color:PB.D},children:k==="expenses"?plnD(r.raw.date):r.sub})]}),
           r.amount!=null&&t("b",{style:{fontSize:13,fontWeight:600,margin:"0 4px 0 8px"},children:plnShort(r.amount,cu)}),ib("Edit "+r.name,Pencil,PB.D,()=>ed(r)),r.kind!=="slip"&&ib("Delete "+r.name,Trash2,PB.R,()=>U.open({kind:r.kind,raw:r.raw,ctx:{del:true}}))]}))]}))]})};
   const st=side?{position:"absolute",left:"50%",top:"50%",width:h,height:w,transform:"translate(-50%,-50%) rotate(90deg)"}:{position:"absolute",inset:0};
-  return createPortal(t("div",{ref:wRef,"data-pln":"board",role:"dialog","aria-label":"Dashboard",
+  return o(Fragment,{children:[nt&&t(PlnNoteSheet,{key:"nt",note:nt.id?nt:null,data:d,persist,onClose:()=>sNt(null)}),createPortal(t("div",{ref:wRef,"data-pln":"board",role:"dialog","aria-label":"Dashboard",
     style:{position:"fixed",inset:0,top:side?0:"var(--hdr-h)",zIndex:side?56:48,zoom:"var(--fz)",background:"linear-gradient(#E9EBF0,#DADDE5)",color:PB.I,fontFamily:"var(--nf)"},
     children:t("div",{style:st,children:t(PbFrame,{scRef,pad:side?["26px","34px","14px","max(34px,env(safe-area-inset-top))"]:["30px","8px","calc(12px + env(safe-area-inset-bottom))","8px"],
-    children:box?inside(box):over})})}),document.body);
+    children:box?inside(box):over})})}),document.body)]});
 }

@@ -3,7 +3,7 @@
 // Everything they do is in planner-auto.js; this file only shows it and saves its patches.
 // _plnUi.auto = null | {wait:true} | {g:<group>} | {r:<rule id>} says which page is open.
 const plaGrp=k=>PLA_GRP.find(g=>g[0]===k)||PLA_GRP[0];
-const plaIcon=(d,r,k)=>{const g=plaGrp(PLA[k||r.k].g);return r&&plnIcons(d)["auto:"+r.id]?plnIconOf(d,"auto:"+r.id,null,"@exp"):{ic:g[2],col:g[3]}};
+const plaIcon=(d,r,k)=>{const g=(k||r.k)==="own"?[0,0,"bot","cr"]:plaGrp(PLA[k||r.k].g);return r&&plnIcons(d)["auto:"+r.id]?plnIconOf(d,"auto:"+r.id,null,"@exp"):{ic:g[2],col:g[3]}};
 const plaSay=(t0,b)=>t("div",{style:{fontSize:15,color:c.td,padding:"16px 0",lineHeight:1.45,...b},children:t0});
 const plaSw=(on,label,onClick)=>t("button",{role:"switch","aria-checked":!!on,"aria-label":label,onClick,className:"act95 tr",
   style:{width:50,height:44,background:"none",border:"none",padding:0,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"flex-end"},
@@ -15,7 +15,7 @@ const plaHeader=(title,sub,onBack,icon)=>o("div",{className:"f ia",style:{gap:12
 const plaLine=({key,v,a,b,right,onClick,last,attr})=>o("div",{key,...attr,className:"f ia",style:{gap:11,minHeight:62,borderBottom:last?"none":`1px solid ${c.brs}`},children:[
   o(onClick?"button":"div",{onClick,className:"f ia f1 minw0 tl"+(onClick?" act98 tr":""),style:{gap:12,background:"none",border:"none",padding:"10px 0",color:c.tx},children:[t(PlnIcon,{v,size:38}),
     o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,lineHeight:1.3},children:a}),b&&t("div",{style:{fontSize:13,color:c.tm,marginTop:2,lineHeight:1.35},children:b})]})]}),right]});
-const plaMode=r=>!PLA[r.k].does?"Tells you":r.ask?"Asks you first":"By itself";
+const plaMode=r=>!plaDoes(r)?"Tells you":r.ask?"Asks you first":"By itself";
 const plaPaused=r=>r.on&&!plaLive(r)?(r.until===-1?"Paused":`Paused until ${plnD(r.until)}`):null;
 const plaState=r=>!r.on?"Off":plaPaused(r)||plaMode(r);
 // Which loans or bills it works on.
@@ -88,16 +88,19 @@ function PlaLog({L,data,persist,U}){
 }
 // ---- the page of one automation ----
 function PlaRule({r,data,persist,U,go}){
-  const T=PLA[r.k],[sh,sSh]=useState(null),need=plaNeed(data,r.k),W=useMemo(()=>plaWaiting(data).filter(w=>w.r.id===r.id),[data]),L=plaOf(data).log.filter(x=>x.r===r.id).slice(0,20),N=plaLive(r)?plaNext(data,r):[],pz=plaPaused(r);
+  const own=r.k==="own",T=own?{...PLA.own,w:ownWhen(data,r),s:plnCap(ownSay(data,r)),does:plaDoes(r)}:PLA[r.k],[sh,sSh]=useState(null),need=plaNeed(data,r.k),bad=own&&ownProblem(data,r.p),
+    W=useMemo(()=>plaWaiting(data).filter(w=>w.r.id===r.id),[data]),L=plaOf(data).log.filter(x=>x.r===r.id).slice(0,20),N=plaLive(r)?plaNext(data,r):[],pz=plaPaused(r);
   const put=p=>persist(plaRulePatch(data,r.id,p)),pause=u=>{put({until:u});sSh(null)},v=plaIcon(data,r),only=plaOnly(data,r);
   const man=(k,ic,col,a,b,f)=>plaLine({key:k,attr:{"data-man":k},v:{ic,col},a,b,onClick:f,last:k==="del",right:t("span",{style:{color:c.tm,fontSize:17},children:"›"})});
-  const back=()=>go({g:T.g});
+  const back=()=>go(own?null:{g:T.g}),ifs=own?(r.p.ifs||[]).map(i=>ownTxt(OWN_IF,data,i)):[];
   return o("div",{"data-pln":"auto-rule",children:[
     plaHeader(plaName(r),T.w,back,t("button",{onClick:()=>sSh("icon"),"aria-label":"Change the icon",className:"act90 tr",style:{background:"none",border:"none",padding:0},children:t(PlnIcon,{v,size:44})})),
-    plnCard([o("div",{key:"s",className:"f ia",style:{gap:12},children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,lineHeight:1.35},children:T.s}),
+    plnCard([o("div",{key:"s",className:"f ia",style:{gap:12},
+      children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:500,lineHeight:1.35},children:T.s}),
+      ifs.length>0&&t("div",{style:{fontSize:13,color:c.td,marginTop:3},children:"Only if: "+ifs.join(", ").toLowerCase()}),
         t("div",{"data-pln":"state",style:{fontSize:13,color:pz?c.gd:c.tm,marginTop:3},children:[only,plaState(r)].filter(Boolean).join(" · ")})]}),plaSw(r.on,"Switch on "+plaName(r),()=>persist(plaToggle(data,r,!r.on)))]}),
       pz&&o("div",{key:"p",style:{marginTop:10},children:[plnBtn("Resume now",()=>put({until:0,since:plnDay0(Date.now())}),true)]}),
-      need&&r.on&&t("div",{key:"n",style:{marginTop:10},children:plnBtn(need[0],()=>plaFix(U,need),true)})],{padding:"14px 16px"}),
+      bad&&t("div",{key:"b",style:{marginTop:10,fontSize:13,color:c.co},children:`Can't run: ${bad.toLowerCase()}. Tap Edit to fix it.`}),need&&r.on&&t("div",{key:"n",style:{marginTop:10},children:plnBtn(need[0],()=>plaFix(U,need),true)})],{padding:"14px 16px"}),
     W.length>0&&plnHead("Waiting for your OK"),W.length>0&&t(PlaWaitCards,{W,data,persist}),
     plnHead(T.does?"What it did":"What it told you"),
     L.length?t(PlaLog,{L,data,persist,U}):plnCard([t("div",{key:"e",children:plaSay(T.does?"Nothing yet. Each thing it saves will show here, with Undo.":"Nothing yet. Each message will show here.")})]),
@@ -108,7 +111,7 @@ function PlaRule({r,data,persist,U,go}){
       pz?man("pause","turn","gd","Resume",pz,()=>put({until:0,since:plnDay0(Date.now())})):man("pause","pause","gd","Pause","For a week, a month or until you resume",()=>sSh("pause")),
       man("copy","copy","mt","Duplicate","Start another one from this",()=>{const x={...plaNew(data,r.k),p:{...r.p},ask:r.ask,on:false,name:plaName(r)+" 2"};persist(plaAdd(data,[x]));go({r:x.id})}),
       man("del","bin","co","Delete","Entries it already saved stay",()=>sSh("del"))]),
-    sh==="edit"&&t(PlaEdit,{k:r.k,rule:r,data,persist,onClose:()=>sSh(null)}),sh==="test"&&t(PlaTest,{r,data,onClose:()=>sSh(null)}),
+    sh==="edit"&&t(own?OwnEdit:PlaEdit,{k:r.k,rule:r,data,persist,onClose:()=>sSh(null)}),sh==="test"&&t(PlaTest,{r,data,onClose:()=>sSh(null)}),
     sh==="icon"&&t(PlnIconSheet,{title:plaName(r),value:v,target:null,onClose:()=>sSh(null),onPick:p=>persist(plnIconPatch(data,"auto:"+r.id,p)),onReset:()=>persist(plnIconPatch(data,"auto:"+r.id,null))}),
     sh==="pause"&&t(Sht,{onClose:()=>sSh(null),children:o(Fragment,{children:[t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,marginBottom:12},children:"Pause for how long?"}),
       ...[["A week",()=>plnAddDays(plnDay0(Date.now()),7)],["A month",()=>lnAddM(plnDay0(Date.now()),1)],["Until I resume it",()=>-1]].map(([l,f])=>t("button",{key:l,onClick:()=>pause(f()),className:"w100 tl act98 tr",
@@ -143,7 +146,7 @@ function PlaStart({data,persist,onClose}){
 }
 // ---- the tab ----
 function PlnAuto({data,persist,U,go}){
-  const A=plaOf(data),W=useMemo(()=>plaWaiting(data),[data]),live=A.rules.filter(r=>plaLive(r)).length,pz=A.rules.filter(plaPaused).length,[st,sSt]=useState(false),[all,sAll]=useState(false);
+  const A=plaOf(data),W=useMemo(()=>plaWaiting(data),[data]),live=A.rules.filter(r=>plaLive(r)).length,pz=A.rules.filter(plaPaused).length,[st,sSt]=useState(false),[all,sAll]=useState(false),[mk,sMk]=useState(false),mine=A.rules.filter(r=>r.k==="own");
   const pick=PLA_PICK.some(k=>!plaNeed(data,k)&&!A.rules.some(r=>r.k===k)),pill=(l,f)=>t("button",{onClick:f,className:"act95 tr",style:{marginTop:14,minHeight:44,padding:"10px 18px",borderRadius:999,border:"none",background:"#fff",color:"#1B1F3B",fontSize:15,fontWeight:600},children:l});
   return o("div",{"data-pln":"auto",children:[
     o("div",{"data-hero":"auto",className:c.aurora?"au-hero":undefined,style:{background:`linear-gradient(135deg,${c.ac}26 0%,${c.sfg} 60%)`,border:`1px solid ${c.brs}`,borderRadius:22,padding:18},children:[
@@ -154,9 +157,13 @@ function PlnAuto({data,persist,U,go}){
     plnCard(PLA_GRP.map(([g,l,ic,col,s],i)=>{const n=PLA_KEYS.filter(k=>PLA[k].g===g).length,on=A.rules.filter(r=>PLA[r.k]&&PLA[r.k].g===g&&plaLive(r)).length;
       return plaLine({key:g,attr:{"data-grp":g},v:{ic,col},a:l,b:s,onClick:()=>go({g}),last:i===PLA_GRP.length-1,right:o("button",{onClick:()=>go({g}),tabIndex:-1,"aria-hidden":true,className:"f ia",style:{background:"none",border:"none",gap:8,flexShrink:0,padding:0,color:c.tx,fontSize:15},
         children:[on>0&&plnTag(on+" on",c.mt),t("span",{style:plnNf(15),children:n}),t("span",{style:{color:c.tm,fontSize:17},children:"›"})]})})})),
+    mine.length>0&&plnHead("Your own"),mine.length>0&&plnCard(mine.map((r,
+      i)=>plaLine({key:r.id,attr:{"data-auto":"own"},v:plaIcon(data,r),a:plaName(r),b:`${plnCap(ownSay(data,r))} · ${plaState(r)}`,last:i===mine.length-1,onClick:()=>go({r:r.id}),
+      right:plaSw(r.on,"Switch on "+plaName(r),()=>persist(plaToggle(data,r,!r.on)))}))),
+    t("button",{onClick:()=>sMk(true),className:"w100 act98 tr",style:{marginTop:12,padding:"15px 0",borderRadius:14,border:`1.5px dashed ${c.ac}`,background:c.ac+"14",color:c.ac,fontSize:15,fontWeight:600},children:"+ Make your own"}),
     A.log.length>0&&plnHead("What Auto did"),A.log.length>0&&t(PlaLog,{L:A.log.slice(0,all?60:5),data,persist,U}),
     A.log.length>5&&!all&&t("div",{style:{marginTop:12,textAlign:"center"},children:plnBtn("Show all",()=>sAll(true))}),
-    st&&t(PlaStart,{data,persist,onClose:()=>sSt(false)})]});
+    st&&t(PlaStart,{data,persist,onClose:()=>sSt(false)}),mk&&t(OwnEdit,{data,persist,onClose:()=>sMk(false)})]});
 }
 // The pages behind the tab.
 function PlaPages({at,data,persist,U,go}){
