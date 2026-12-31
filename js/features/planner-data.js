@@ -201,5 +201,5 @@ function plnEdit(d,row,p){if(row.kind==="ue")return{upcomingExpenses:(d.upcoming
   return plnPL(d,{items:plnItemsOf(d).map(x=>x.id===row.src.id?{...x,...p}:x)})}
 function plnDelete(d,row){if(row.kind==="ue")return{upcomingExpenses:(d.upcomingExpenses||[]).filter(x=>x.id!==row.src.id)};return plnPL(d,{items:plnItemsOf(d).filter(x=>x.id!==row.src.id)})}
 // Home circle: what needs you this month.
-function plnHomeSub(d){try{const{from,to}=plnRange(d),t0=plnDay0(Date.now()),R=plnRows(d,from,to).filter(r=>r.state==="due"&&!r.auto&&!r.est),late=R.filter(r=>r.ts<t0).length;
-  return late?{s:`${late} overdue`,warn:true}:R.length?{s:`${R.length} to do`}:{s:"This month"}}catch(e){return{s:"This month"}}}
+function plnHomeSub(d){try{const{from,to}=plnRange(d),t0=plnDay0(Date.now()),R=plnRows(d,from,to).filter(r=>r.state==="due"&&!r.auto&&!r.est),late=R.filter(r=>r.ts<t0).length,ok=late?0:plaWaiting(d).length;
+  return late?{s:`${late} overdue`,warn:true}:ok?{s:`${ok} to approve`}:R.length?{s:`${R.length} to do`}:{s:"This month"}}catch(e){return{s:"This month"}}}

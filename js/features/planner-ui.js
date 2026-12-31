@@ -1,9 +1,9 @@
 // === PLANNER SCREEN: LIVE AND CONTROL ===
 // Live reads the month from every section; Control manages every section with one form (planner-sections.js).
 // The Dashboard whiteboard is in planner-board.js. Nothing is copied: a change anywhere shows here at once.
-let _plnUi={tab:"live",sec:null,off:0,board:false};      // kept while you visit another screen
+let _plnUi={tab:"live",sec:null,auto:null,off:0,board:false};     // kept while you visit another screen
 let _plnSeen=null,_plnMoved=null;                        // numbers last shown, for "What moved"
-const PLN_TABS=[["live","Live","pulse","mt"],["control","Control","sliders","lv"]];
+const PLN_TABS=[["live","Live","pulse","mt"],["control","Control","sliders","lv"],["auto","Auto","bot","cr"]];
 const plnNf=(s,more)=>({fontFamily:"var(--nf)",fontSize:s,fontWeight:600,color:c.tx,...more});
 const plnTint=k=>c[k]||c.tm;
 const plnCard=(children,more,p)=>o("div",{...p,style:{background:c.sfg,borderRadius:18,padding:"4px 16px",border:c.aurora?"none":`1px solid ${c.brs}`,boxShadow:c.aurora?cardSh():undefined,...more},children});
@@ -198,7 +198,7 @@ function plnTrack(key,S){const m=plnMetrics(S);
   if(!_plnSeen||_plnSeen.key!==key){_plnSeen={key,m};_plnMoved=null;return}
   const ch=m.map(([k,v],i)=>[k,_plnSeen.m[i][1],v]).filter(x=>x[1]!==x[2]);if(ch.length){_plnMoved={key,ch,ts:Date.now()};_plnSeen={key,m}}}
 function PlnLive({S,data,persist,U,mv,onMvClose}){
-  const F=S.F,G=S.G,cur=data.currency,mon=new Date(S.from).toLocaleDateString("en-GB",{month:"long"}),big=x=>fm(Math.round(x),cur),[all,sAll]=useState(false);
+  const F=S.F,G=S.G,cur=data.currency,mon=new Date(S.from).toLocaleDateString("en-GB",{month:"long"}),big=x=>fm(Math.round(x),cur),[all,sAll]=useState(false),nW=useMemo(()=>plaWaiting(data).length,[data]);
   const pc=(a,b)=>b>0?a/b*100:0,nx=(g,none)=>g.next?`${g.next.name.replace(/ (EMI|bill)$/,"")} on ${plnOrd(new Date(g.next.ts).getDate())}`:g.n?"All done":none;
   const box=(k,l,total,sub,pct,tag,col)=>{const v=plnSecIcon(data,k);
     return o("button",{key:k,"data-box":k,onClick:()=>U.sec(k),className:"tl act95 tr",
@@ -218,6 +218,9 @@ function PlnLive({S,data,persist,U,mv,onMvClose}){
       plnCard(mv.ch.map(([k,a,b],i)=>o("div",{key:k,className:"f ia jb",style:{gap:10,minHeight:46,borderBottom:i<mv.ch.length-1?`1px solid ${c.brs}`:"none"},
       children:[t("span",{style:{fontSize:15},children:k}),o("span",{style:{fontSize:13,color:c.tm,whiteSpace:"nowrap"},children:[fm(a,cur)+"  →  ",t("b",{style:plnNf(15),children:fm(b,cur)})]})]})),null,
       {"data-pln":"moved"})]}),
+    nW>0&&F.cur&&o("button",{"data-pln":"to-approve",onClick:()=>U.auto({wait:true}),className:"w100 f ia act98 tr",
+      style:{gap:12,marginTop:12,minHeight:56,padding:"10px 14px",borderRadius:18,background:c.ac+"1c",border:`1px solid ${c.ac}66`,color:c.tx},
+      children:[t(PlnIcon,{v:{ic:"bot",col:"ac"},size:36}),t("span",{className:"f1 tl",style:{fontSize:15,fontWeight:600},children:`${nW} waiting for your OK`}),t("span",{style:{color:c.tm,fontSize:17},children:"›"})]}),
     o("div",{className:"f jb",style:{fontSize:13,color:c.tm,margin:"16px 2px 10px"},children:[t("span",{children:`${F.rows.length} entries read from your app`}),t("span",{style:{color:c.mt,fontWeight:600},children:`${S.done} done · ${S.due} ${F.past?"not marked":"to come"}`})]}),
     o("div",{className:"g g2",style:{gap:10},children:[
       box("recurring","Recurring",G.rec.total,G.rec.n?r1(G.rec.nDone,G.rec.n)+" added":"Nothing this month",pc(G.rec.paid,G.rec.total),G.rec.left>0?`${plnShort(G.rec.left,cur)} to come`:nx(G.rec,"Add one")),
@@ -266,6 +269,7 @@ function PlannerPage({data,persist,onClose,onView,onTx}){
   const day=plnDay0(Date.now()),{from,to}=plnRange(d,off),S=useMemo(()=>plnSum(d,from,to),[d,from,to,day]);
   plnTrack(from+":"+((d.accounts||[])[0]||{}).id,S);const mv=_plnMoved;
   const U={open:sSh,sec:k=>{sUi({sec:k});sTop()},onView,onTx},sTop=()=>{const e=document.querySelector("[data-pln=page]");if(e&&e.parentElement)e.parentElement.scrollTop=0};
+  const go=auto=>{sUi({tab:"auto",auto});sTop()};U.auto=go;
   useNavAction("Add to planner",()=>sSh(ui.sec&&PLN_SEC[ui.sec].add.length>1?{add:ui.sec}:ui.sec&&PLN_SEC[ui.sec].add.length&&!PLN_SEC[ui.sec].add[0][0].startsWith("go:")?plnRoute(PLN_SEC[ui.sec].add[0][0]):{add:true}));
   const lab=new Date(from).toLocaleDateString("en-GB",new Date(from).getFullYear()!==new Date().getFullYear()?{month:"short",year:"numeric"}:{month:"long"}),
     sq=(l,ic,f,main)=>t("button",{onClick:f,"aria-label":l,className:"act90 tr f ia jc",style:{width:42,height:42,borderRadius:14,flexShrink:0,border:"none",background:main?c.ac:c.sf2,color:main?(c.onAc||fgOn(c.ac)):c.td},
@@ -273,14 +277,14 @@ function PlannerPage({data,persist,onClose,onView,onTx}){
   const arrow=(l,s,by)=>t("button",{onClick:()=>sUi({off:off+by}),"aria-label":l,className:"act90 tr",style:{width:34,height:44,background:"none",border:"none",color:c.td,fontSize:22,lineHeight:1},children:s});
   const income=S.C.income||S.inc;
   return o("div",{"data-pln":"page",style:{padding:`8px ${GUT}px 150px`,color:c.tx},children:[
-    ui.sec?t(PlnSection,{key:ui.sec,k:ui.sec,S,data:d,persist,U,onBack:()=>{sUi({sec:null});sTop()},onTools:()=>sX("tools")}):o(Fragment,{children:[
+    ui.sec?t(PlnSection,{key:ui.sec,k:ui.sec,S,data:d,persist,U,onBack:()=>{sUi({sec:null});sTop()},onTools:()=>sX("tools")}):ui.auto?t(PlaPages,{at:ui.auto,data:d,persist,U,go}):o(Fragment,{children:[
       o("div",{className:"f ia",style:{gap:8,marginBottom:12},
         children:[t(BB,{onClick:onClose}),o("div",{className:"f ia f1 minw0",
         children:[arrow("Previous month","‹",-1),t("button",{onClick:()=>sUi({off:0}),"aria-label":"Go to this month",className:"tru",
         style:{background:"none",border:"none",color:c.tx,fontFamily:c.hf,fontSize:22,fontWeight:700,padding:"0 2px"},children:lab}),arrow("Next month","›",1)]}),
         sq("Changes","history",()=>sX("log")),sq("Dashboard","board",()=>sUi({board:true}),true)]}),
       t(PlnSeg,{v:ui.tab,onPick:tab=>sUi({tab}),items:PLN_TABS.map(T=>[T[0],T[1],plnIcEl(plnTabIcon(d,T),17)])}),t("div",{style:{height:14}}),
-      ui.tab==="control"?t(PlnControl,{S,data:d,persist,U,onArrange:()=>sX("secs")}):t(PlnLive,{S,data:d,persist,U,mv,onMvClose:()=>{_plnMoved=null;tick(n=>n+1)}})]}),
+      ui.tab==="auto"?t(PlnAuto,{data:d,persist,U,go}):ui.tab==="control"?t(PlnControl,{S,data:d,persist,U,onArrange:()=>sX("secs")}):t(PlnLive,{S,data:d,persist,U,mv,onMvClose:()=>{_plnMoved=null;tick(n=>n+1)}})]}),
     ui.board&&t(PlnBoard,{S,data:d,persist,U,lab,onClose:()=>sUi({board:false}),onArrange:()=>sX("board")}),
     t(PlnSheets,{sh,sSh,S,data:d,persist,U}),x==="log"&&t(PlnChanges,{data:d,persist,onClose:()=>sX(null)}),(x==="secs"||x==="board")&&t(PlnArrange,{which:x,title:x==="secs"?"Arrange Control":"Boxes on the board",data:d,persist,onClose:()=>sX(null)}),
     x==="tools"&&t(BudgetPlanner,{data:d,persist,cur:d.currency,income,baseStart:plnRange(d).from,onClose:()=>sX(null),onOpenLoan:L=>{sX(null);_lnJump={id:L.id,tab:"details"};onView("loanTracker")}})]});

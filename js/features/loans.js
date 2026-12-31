@@ -302,6 +302,14 @@ function lnPayPatch(data,L,p,payWith,fund){
   return{loanTracker:(data.loanTracker||[]).map(x=>x.id===L.id?{...x,...nx}:x),
     ...(exp?{expenses:[exp,...(data.expenses||[])].sort((a,b)=>b.date-a.date)}:{}),...(ff||{})};
 }
+// A part payment. p = {id,date,amount,charge,mode}.
+function lnPrePatch(data,L,p,payWith,fund){
+  const note="Part payment · "+(L.purpose||LOAN_KINDS[L.kind].l),exp=lnMakeExpense(data,L,lnR2(p.amount+(p.charge||0)),payWith,p.date,note);
+  const ff=fund?ffFromPay(data,L,fund,p.amount,p.date,{prin:p.amount},{k:"pre",lid:L.id,id:p.id}):null;
+  const prepayments=[...(L.prepayments||[]),{...p,expenseId:exp?exp.id:null}];
+  return{loanTracker:(data.loanTracker||[]).map(x=>x.id===L.id?{...x,prepayments}:x),
+    ...(exp?{expenses:[exp,...(data.expenses||[])].sort((a,b)=>b.date-a.date)}:{}),...(ff||{})};
+}
 function lnUndoPatch(data,L,n){
   const p=(L.payments||[]).find(x=>x.n===n);if(!p)return null;
   const nx={payments:L.payments.filter(x=>x.n!==n),closedAt:null,foreclosure:null};

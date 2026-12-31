@@ -2187,6 +2187,98 @@ test('Planner Dashboard: boxes show the month, open their entries, delete from t
   assert.deepEqual(p.errors, []);
 });
 
+test('Planner Auto: each of the 32 finds what it is for, saves once, and can be taken back', async () => {
+  const p = await plnPage();
+  const r = await p.evaluate(async () => {
+    const T = (m, d, h = 12) => new Date(2027, m, d, h).getTime(), d0 = JSON.parse((await window.storage.get('etp-data-u_t')).value), out = {};
+    const E = (id, amount, category, m, d, merchant, x = {}) => ({ id, type: 'expense', amount, category, date: T(m, d), merchant, currency: '₹', accountId: 'a1', ...x });
+    const pay = (id, m, amount) => ({ ...E(id, amount, 'salary', m, 1, 'Salary'), type: 'income' });
+    const add = (...L) => d => ({ ...d, expenses: [...L, ...d.expenses] }), plan = cats => d => ({ ...d, calculators: { ...d.calculators, planner: { start: T(-3, 1), months: { '2027-01': { lines: undefined, cats } } } } });
+    const loan = x => d => ({ ...d, loanTracker: d.loanTracker.map(l => ({ ...l, ...x })) }), noPay = d => ({ ...d, expenses: d.expenses.filter(e => e.id !== 'inc') });
+    // What each one needs in the data, and its settings where the usual ones would not fire on 14 January.
+    const M = {
+      split: d => ({ ...d, savingsAuto: { ...d.savingsAuto, split: { on: true, rows: [{ id: 'q', potId: 's1', mode: 'pct', value: 20 }] } } }),
+      late: d => add(pay('i1', -2, 85000), pay('i2', -1, 85000))(noPay(d)), raise: d => add(pay('i2', -1, 78000))(d), more: d => add(pay('i2', -1, 78000))(d),
+      bonus: add({ ...E('bo', 40000, 'salary', 0, 10, 'Bonus'), type: 'income', subcategory: 'Bonus' }), round: add(E('o1', 143, 'food', 0, 6, 'Cafe')),
+      sweep: add(pay('i2', -1, 85000)), goals: d => ({ ...d, goals: d.goals.map(g => ({ ...g, monthlyContribution: 3000 })) }), unspent: plan({ food: 9000, groceries: 12000 }),
+      extra: [d => d, { day: 10 }], short: [d => ({ ...loan({ emiStart: T(0, 16) })(d), accounts: d.accounts.map(a => ({ ...a, opening: -90000 })) })], rate: loan({ sanction: T(-8, 1), emiStart: T(-7, 5), rateChanges: [{ id: 'x', date: T(-7, 1), rate: 13, mode: 'tenure' }] }),
+      close: loan({ tenure: 2 }), cbill: [d => d, { days: 12 }], limit: d => ({ ...d, cards: d.cards.map(x => ({ ...x, limit: 10000 })) }),
+      best: d => ({ ...d, cards: [...d.cards, { id: 'c2', name: 'SBI Card', type: 'credit', limit: 50000, statementDay: 12, dueDay: 2 }] }), cback: add(E('cb', 5000, 'shopping', -3, 2, 'Amazon', { cardId: 'c1', accountId: null, cashback: 250 })),
+      rise: add(E('gy', 1700, 'health', 0, 13, 'Gym')), unused: d => ({ ...d, recurring: d.recurring.map(x => ({ ...x, createdAt: T(-7, 2) })) }), dup: add(E('g1x', 860, 'groceries', 0, 13, 'BigBasket')),
+      p80: plan({ food: 500, groceries: 12000 }), fast: plan({ food: 600, groceries: 12000 }), move: plan({ food: 300, groceries: 12000 }),
+      odd: add(E('big', 9000, 'food', 0, 13, 'Taj'), ...[1, 2, 3, 4, 5, 6].map(i => E('fz' + i, 300, 'food', -1, i, 'Cafe'))), low: d => ({ ...d, accounts: d.accounts.map(a => ({ ...a, opening: -60000 })) }),
+    };
+    for (const k of PLA_KEYS) {
+      const m = Array.isArray(M[k]) ? M[k] : [M[k] || (x => x)], b = m[0]({ ...d0, calculators: d0.calculators || {} });
+      const rule = { ...plaNew(b, k), since: T(-2, 1, 0), ask: false }; rule.p = { ...rule.p, keep: 0, ...m[1] };
+      const need = plaNeed(b, k), d = { ...b, ...plaSet(b, { rules: [rule] }) }, x = plaRun(d); if (!x) { out[k] = { n: 0, need }; continue; }
+      const n = { ...d, ...x.patch }, u = PLA[k].does ? plaUndo(n, x.log[0]) : null;
+      const asks = { ...d, ...plaSet(d, { rules: [{ ...rule, ask: true }] }) }, W = PLA[k].does ? plaWaiting(asks) : [], ok = W.length ? plaApprove(asks, W) : null;
+      out[k] = { n: x.log.length, does: !!PLA[k].does, saved: x.log.filter(y => y.did).length, again: !!plaRun(n), undo: !!u, back: u ? !!plaRun({ ...n, ...u }) : false, t: x.log[0].t,
+        silent: PLA[k].does ? !plaRun(asks) : true, wait: W.length, left: ok ? plaWaiting({ ...asks, ...ok }).length : 0 };
+    }
+    return out;
+  });
+  assert.equal(Object.keys(r).length, 32);
+  for (const [k, x] of Object.entries(r)) {
+    assert.ok(x.n > 0, k + ' found nothing ' + JSON.stringify(x)); assert.equal(x.again, false, k + ' ran twice');
+    if (x.does) { assert.equal(x.saved, x.n, k); assert.ok(x.undo, k + ' has no undo'); assert.equal(x.back, false, k + ' came back after undo'); assert.ok(x.silent, k + ' did not ask'); assert.ok(x.wait > 0, k); assert.equal(x.left, 0, k + ' still waiting'); }
+    assert.doesNotMatch(x.t, /undefined|NaN|null/, k);
+  }
+});
+
+test('Planner Auto: switch on, runs by itself, undo stays undone, pause, skip, duplicate, delete', async () => {
+  const p = await plnPage(), rules = async () => { const A = (await stored(p)).calculators.planner.auto; return A.rules; };
+  const emis = async () => (await stored(p)).loanTracker[0].payments.length, wait = () => p.waitForTimeout(1500);
+  await p.locator('[data-sc="planner"]').click(); await p.waitForTimeout(500); await p.tab('auto');
+  assert.match(await p.locator('[data-pln="running"]').innerText(), /Nothing yet/);
+  await p.getByText('Start with a good set').click(); await p.waitForTimeout(300);
+  await p.locator('[data-pick="week"]').getByRole('switch').click();
+  await p.getByRole('button', { name: /^Switch on \d+$/ }).click(); await wait();
+  const n = (await rules()).length; assert.ok(n >= 6); assert.ok(!(await rules()).some(r => r.k === 'week'));
+  assert.match(await p.locator('[data-pln="running"]').innerText(), new RegExp('^' + n + ' automations'));
+  assert.equal(await emis(), 0, 'nothing before the day it was switched on is touched');
+  // The next EMI date comes while the app is open.
+  await p.clock.setSystemTime(new Date(2027, 1, 5, 10)); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await wait();
+  assert.equal(await p.getByText('Loading…').count(), 0, 'coming back when a recurring entry is due must not leave the app loading');
+  assert.ok((await stored(p)).expenses.some(x => x.id.startsWith('rec_r5_'))); assert.equal((await stored(p)).expenses.filter(x => x.savPlanId === 'sp1').length, 1);
+  assert.equal(await emis(), 1); let d = await stored(p); const e = d.expenses.find(x => x.source === 'loan_emi');
+  assert.equal(new Date(e.date).toDateString(), new Date(2027, 1, 5).toDateString()); assert.equal(e.accountId, 'a1');
+  await p.locator('[data-grp="loans"]').locator('button').first().click(); await p.waitForTimeout(200); await p.locator('[data-auto="emi"]').locator('button').first().click(); await p.waitForTimeout(200);
+  await p.locator('[data-did="emi"]').getByText('Undo').click(); await wait();
+  assert.equal(await emis(), 0); assert.ok(!(await stored(p)).expenses.some(x => x.source === 'loan_emi')); assert.match(await p.locator('[data-did="emi"]').innerText(), /taken back/);
+  // Skip the March one, pause, resume.
+  await p.locator('[data-next]').first().getByText('Skip').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-next="skip"]').count(), 1);
+  await p.locator('[data-man="pause"] button').click(); await p.getByText('Until I resume it').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-pln="state"]').innerText(), /Paused/); await p.getByText('Resume now').click(); await p.waitForTimeout(300); assert.match(await p.locator('[data-pln="state"]').innerText(), /By itself/);
+  await p.clock.setSystemTime(new Date(2027, 2, 5, 10)); await p.evaluate(() => window.dispatchEvent(new Event('focus'))); await wait(); assert.equal(await emis(), 0, 'a skipped one is left out');
+  await p.locator('[data-man="test"] button').click(); await p.waitForTimeout(300); assert.ok(await p.locator('[data-test="emi"]').count() >= 2); assert.equal(await emis(), 0); await p.keyboard.press('Escape'); await p.locator('.mscr,[data-sheet]').first().waitFor({ state: 'detached', timeout: 500 }).catch(() => {});
+  await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(300);
+  assert.equal((await rules()).length, n);
+});
+
+test('Planner Auto: approve, change the amount, not now; settings and delete', async () => {
+  const p = await plnPage();
+  await p.evaluate(async () => { const d = JSON.parse((await window.storage.get('etp-data-u_t')).value), T = (m, x) => new Date(2027, m, x, 12).getTime();
+    d.expenses.push({ id: 'bo', type: 'income', amount: 40000, category: 'salary', subcategory: 'Bonus', date: T(0, 10), merchant: 'Bonus', currency: '₹', accountId: 'a1' }, { id: 'gy', type: 'expense', amount: 1700, category: 'health', date: T(0, 13), merchant: 'Gym', currency: '₹', accountId: 'a1' });
+    const mk = k => ({ ...plaNew(d, k), id: 'au_' + k, since: T(0, 2) }); d.calculators = { planner: { auto: { rules: [mk('bonus'), mk('rise'), { ...mk('extra'), p: { amt: 2000, day: '10', keep: 1000, acc: 'a1' } }] } } };
+    await window.storage.set('etp-data-u_t', JSON.stringify(d)); });
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('planner')); await p.waitForTimeout(500);
+  await p.locator('[data-pln="to-approve"]').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-wait]').count(), 3);
+  await p.locator('[data-wait="bonus"]').getByText('Edit').click(); await p.getByLabel('Amount').fill('12000'); await p.getByRole('button', { name: 'Approve ₹12,000' }).click(); await p.waitForTimeout(400);
+  await p.locator('[data-wait="rise"]').getByText('Not now').click(); await p.waitForTimeout(300);
+  await p.locator('[data-wait="extra"]').getByText('Approve').click(); await p.waitForTimeout(400);
+  const d = await stored(p); assert.equal(d.expenses.find(e => e.savingsKind === 'deposit').amount, 12000); assert.equal(d.recurring[0].amount, 1500);
+  assert.equal(d.loanTracker[0].prepayments[0].amount, 2000); assert.match(await p.locator('[data-pln="auto-wait"]').innerText(), /Nothing is waiting/);
+  await p.getByLabel('back').first().click(); await p.waitForTimeout(200); await p.locator('[data-grp="loans"]').locator('button').first().click(); await p.locator('[data-auto="extra"]').locator('button').first().click(); await p.waitForTimeout(200);
+  await p.locator('[data-man="edit"] button').click(); await p.getByLabel('Extra amount').fill('3500'); await p.getByText('By itself').last().click(); await p.getByText('Save change').click(); await p.waitForTimeout(400);
+  let A = (await stored(p)).calculators.planner.auto; const r = A.rules.find(x => x.k === 'extra'); assert.equal(r.p.amt, 3500); assert.equal(r.ask, false);
+  await p.locator('[data-man="copy"] button').click(); await p.waitForTimeout(400); A = (await stored(p)).calculators.planner.auto; assert.equal(A.rules.length, 4); assert.equal(A.rules[3].on, false);
+  await p.locator('[data-man="del"] button').click(); await p.getByRole('button', { name: 'Delete', exact: true }).last().click(); await p.waitForTimeout(400);
+  A = (await stored(p)).calculators.planner.auto; assert.equal(A.rules.length, 3); assert.equal((await stored(p)).loanTracker[0].prepayments.length, 1);
+});
+
 // ---------- main ----------
 // Tests run in parallel workers (ETP_WORKERS, default: up to 4 by CPU count). Each worker has its own
 // browser, held in AsyncLocalStorage so newPage() uses the right one; tests themselves are unchanged.
