@@ -85,6 +85,8 @@ const PLN_ICS=[
   ["check","done tick",_i("M20 6 9 17l-5-5")],
   ["bell","reminder alert",_i("M10.268 21a2 2 0 0 0 3.464 0","M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326")],
   ["bin","delete bin",_i("M10 11v6","M14 11v6","M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6","M3 6h18","M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2")],
+  ["up","up arrow",_i("m5 12 7-7 7 7","M12 19V5")],
+  ["table","table sheet",_i("M12 3v18",{r:[3,3,18,18,2]},"M3 9h18","M3 15h18")],
   ["pencil","edit write",_i("M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z","m15 5 4 4")]];
 const PLN_IC=Object.fromEntries(PLN_ICS.map(([id,kw,I])=>[id,{kw,I}]));
 const PLN_COLS=["mt","ac","lv","cr","co","gd"];

@@ -155,7 +155,7 @@ const PLA={
     find:x=>{const r=plnRange(x.d,0,x.now),mk=plKey(r.from),L=plnLines(x.d,x.sum(r.from,r.to).F).rows;
     return L.filter(l=>l.status==="over").map(l=>{const amt=l.spent-l.plan,f=L.filter(y=>y.id!==l.id&&y.plan>0&&y.status!=="over"&&y.left-y.due>=amt).sort((a,b)=>(b.left-b.due)-(a.left-a.due))[0];
     return f&&{key:mk+l.id+":"+l.plan,ts:x.now,t:`Move ${x.m(amt)} to ${l.label}`,s:`From ${f.label}, which has ${x.m(f.left)} left`,amt,sec:"budget",
-      patch:(d,a)=>plnMonthPatch(d,mk,()=>{const cats={...plMonthOf(d,mk).cats};cats[f.id]=Math.max(0,(cats[f.id]||0)-a);cats[l.id]=(cats[l.id]||0)+a;return{lines:cats,cats:undefined}})}})}},
+      patch:(d,a)=>plaMoveLine(d,mk,f.id,l.id,a)}})}},
   nospend:{g:"spend",l:"No-spend days",w:"Every Monday",s:"Counts the days you spent nothing extra",f:[["n","Tell me from","num",2,"days"]],
     find:x=>plaWeeks(x).map(w=>{const a=plnAddDays(w,-7),D=new Set(plaSpentIn(x.d,a,w).map(e=>plnDay0(e.date))),n=7-D.size;
     return D.size>0&&n>=x.p.n&&{key:tsToYMD(w),ts:w,t:`${n} no-spend days last week`,s:`${plnD(a)} to ${plnD(plnAddDays(w,-1))}`,sec:"expenses"}})},
@@ -180,6 +180,10 @@ const PLA={
     find:x=>{const L=x.d.lastBackupAt||0,wk=plaWeeks({...x,since:0}).pop();if(x.now-L<x.p.days*PLA_DAY||!(x.d.expenses||[]).length)return[];
     return[{key:tsToYMD(wk),ts:x.now,t:"Time for a backup",s:L?`The last one was on ${plnD(L)}`:"You have no backup yet",view:"backup"}]}}
 };
+// Does it save something, or only tell you? (Your own rules, k:"own", are in planner-own.js.)
+const plaDoes=r=>r.k==="own"?ownDoes(r.p):!!(PLA[r.k]||{}).does;
+// Move part of a month's plan from one budget line to another.
+const plaMoveLine=(d,mk,from,to,a)=>plnMonthPatch(d,mk,()=>{const L={...plMonthOf(d,mk).cats};L[from]=Math.max(0,(L[from]||0)-a);L[to]=(L[to]||0)+a;return{lines:L,cats:undefined}});
 const PLA_KEYS=Object.keys(PLA),plaAmtTxt=(n,cu)=>fm(n,cu);
 // Good ones to start with: they only tell you things, apart from recording EMIs.
 const PLA_PICK=["emi","cbill","bremind","low","short","p80","dup","late","week"];
@@ -207,7 +211,7 @@ const plaOnK=(d,k)=>plaOf(d).rules.some(r=>r.k===k&&!r.ask&&plaLive(r));
 // Waiting for your OK: worked out from the data each time, so it disappears once it no longer applies.
 function plaWaiting(d,now=Date.now()){
   const A=plaOf(d),out=[],cache=new Map();
-  for(const r of A.rules)if(r.ask&&plaLive(r,now)&&(PLA[r.k]||{}).does)for(const e of plaFind(d,r,{now,cache}))if(A.done[r.id+"|"+e.key]==null)out.push({...e,r,id:r.id+"|"+e.key});
+  for(const r of A.rules)if(r.ask&&plaLive(r,now)&&plaDoes(r))for(const e of plaFind(d,r,{now,cache}))if(A.done[r.id+"|"+e.key]==null)out.push({...e,r,id:r.id+"|"+e.key});
   return out;
 }
 const plaTrim=(done,now)=>{const L=Object.entries(done);return L.length<1500?done:Object.fromEntries(L.filter(([,ts])=>Math.abs(ts)>now-400*PLA_DAY))};
@@ -218,7 +222,7 @@ const plaBack=(a,b)=>{const g=plnLogDiff(a,b,true);if(!g||g.items.length>40)retu
 function plaRun(d,now=Date.now()){
   const A=plaOf(d);if(!A.rules.some(r=>plaLive(r,now)))return null;
   let cur=d,cache=new Map();const patch={},done={...A.done},log=[];
-  for(const r of A.rules){if(!plaLive(r,now)||!PLA[r.k]||(PLA[r.k].does&&r.ask))continue;
+  for(const r of A.rules){if(!plaLive(r,now)||!PLA[r.k]||(plaDoes(r)&&r.ask))continue;
     for(const e of plaFind(cur,r,{now,cache})){const id=r.id+"|"+e.key;if(done[id]!=null)continue;let u=null;
       if(e.patch){const p=e.patch(cur,e.amt);if(!p)continue;const nx={...cur,...p};u=plaBack(cur,nx);cur=nx;Object.assign(patch,p);cache=new Map()}
       done[id]=now;log.push(plaEntry(r,e,now,e.patch?{did:1,u}:{}))}}

@@ -3,7 +3,7 @@
 // The Dashboard whiteboard is in planner-board.js. Nothing is copied: a change anywhere shows here at once.
 let _plnUi={tab:"live",sec:null,auto:null,off:0,board:false};     // kept while you visit another screen
 let _plnSeen=null,_plnMoved=null;                        // numbers last shown, for "What moved"
-const PLN_TABS=[["live","Live","pulse","mt"],["control","Control","sliders","lv"],["auto","Auto","bot","cr"]];
+const PLN_TABS=[["live","Live","pulse","mt"],["month","Month","cal","ac"],["control","Control","sliders","lv"],["sheet","Sheet","table","gd"],["auto","Auto","bot","cr"]];
 const plnNf=(s,more)=>({fontFamily:"var(--nf)",fontSize:s,fontWeight:600,color:c.tx,...more});
 const plnTint=k=>c[k]||c.tm;
 const plnCard=(children,more,p)=>o("div",{...p,style:{background:c.sfg,borderRadius:18,padding:"4px 16px",border:c.aurora?"none":`1px solid ${c.brs}`,boxShadow:c.aurora?cardSh():undefined,...more},children});
@@ -13,8 +13,9 @@ const plnHead=(x,right)=>o("div",{className:"f ia jb",style:{margin:"20px 2px 10
 const plnBar=(pct,col,h=6)=>t("div",{style:{height:h,borderRadius:99,background:c.sf3,overflow:"hidden"},children:t("div",{style:{width:Math.max(0,Math.min(100,pct||0))+"%",height:"100%",borderRadius:99,background:col}})});
 const plnIBtn=(label,Ic,onClick,col,more)=>t("button",{onClick,"aria-label":label,className:"act90 tr f ia jc",style:{width:40,height:44,background:"transparent",border:"none",color:col||c.td,flexShrink:0,...more},children:t(Ic,{size:18})});
 function PlnSeg({v,items,onPick}){
-  return t("div",{role:"tablist",className:"f",style:{gap:4,padding:4,background:c.sf2,borderRadius:14},children:items.map(([k,l,ic])=>o("button",{key:k,role:"tab","aria-selected":v===k,"data-seg":k,onClick:()=>onPick(k),className:"f1 f ia jc act95 tr",
-    style:{minHeight:42,gap:7,border:"none",borderRadius:11,fontSize:14,fontWeight:600,background:v===k?c.sf3:"transparent",color:v===k?c.tx:c.td,boxShadow:v===k&&!c.dk?"0 1px 4px rgba(15,19,36,.12)":"none"},children:[ic,t("span",{children:l})]}))});
+  return t("div",{role:"tablist",className:"f hsc",style:{gap:4,padding:4,background:c.sf2,borderRadius:14,overflowX:"auto"},children:items.map(([k,l,ic])=>o("button",{key:k,role:"tab","aria-selected":v===k,"data-seg":k,onClick:()=>onPick(k),className:"f1 f ia jc act95 tr",
+    style:{minHeight:42,gap:items.length>3?4:7,...(items.length>3?{flex:"1 0 auto",padding:"0 3px"}:{}),border:"none",borderRadius:11,fontSize:items.length>3?13:15,fontWeight:600,background:v===k?c.sf3:"transparent",
+      color:v===k?c.tx:c.td,boxShadow:v===k&&!c.dk?"0 1px 4px rgba(15,19,36,.12)":"none"},children:[ic,t("span",{children:l})]}))});
 }
 
 // ---- the form used for every kind of item ----
@@ -31,7 +32,9 @@ function PlnField({f,v,vals,set,data,persist}){
   return t("input",{value:v,"aria-label":f.l,placeholder:f.ph||"",onChange:e=>set(e.target.value),style:inp()});
 }
 function PlnForm({kind,raw:raw0,ctx={},S,data,persist,onClose,U}){
-  const raw=plnFresh(data,kind,raw0),spec=PLN_KIND[kind](data,raw,{...ctx,S}),cur=data.currency,[v,sV]=useState(spec.init),[del,sDel]=useState(raw&&ctx.del?0:null),[icS,sIcS]=useState(false),[ed,sEd]=useState(false);
+  const raw=plnFresh(data,kind,raw0),spec=PLN_KIND[kind](data,raw,{...ctx,S}),cur=data.currency,
+    [v,sV]=useState(()=>!raw&&ctx.day?{...spec.init,..."date" in spec.init?{date:tsToYMD(ctx.day)}:{},..."dueDay" in spec.init?{dueDay:String(Math.min(28,new Date(ctx.day).getDate()))}:{}}:spec.init),
+    [del,sDel]=useState(raw&&ctx.del?0:null),[icS,sIcS]=useState(false),[ed,sEd]=useState(false);
   const F=spec.fields.filter(f=>!f.when||f.when(v)),bad=F.find(f=>f.t==="money"&&f.req&&!(plnNum(v[f.k])>0))||F.find(f=>f.req&&f.t!=="money"&&!String(v[f.k]||"").trim())||F.find(f=>f.t==="date"&&!f.opt&&!v[f.k]);
   const issue=!bad&&spec.check?spec.check(v):null,ok=!bad&&!issue&&F.length>0&&(!raw||ed);
   // What saving (or deleting) would do to the month, worked out on a copy.
@@ -91,11 +94,11 @@ function PlnLoan({raw,S,data,persist,onClose,U,ctx={}}){
 // Any sheet the Planner or the Dashboard can open: {kind,raw,ctx} | {pay:"card"|"deposit"|"withdraw",raw} | {add:true}
 function PlnSheets({sh,sSh,S,data,persist,U}){
   if(!sh)return null;const close=()=>sSh(null),P={S,data,persist,onClose:close,U};
-  if(sh.add){const pick=a=>{const r=plnRoute(a);if(r.go){close();U.onView(r.go)}else sSh(r)},secs=sh.add===true?null:[sh.add];
+  if(sh.add){const pick=a=>{const r=plnRoute(a);if(r.go){close();U.onView(r.go)}else sSh(sh.day?{...r,ctx:{...r.ctx,day:sh.day}}:r)},on=sh.day&&(sh.day>Date.now()?["once:ue","once:income","bill","rec","plan"]:["tx","inc","lent"]),secs=sh.add===true?null:[sh.add];
     const items=secs?PLN_SEC[sh.add].add.map(x=>[...x,sh.add]):[["tx","Expense","expenses"],["inc","Income","income"],["rec","Recurring expense","recurring"],["bill","Bill","bills"],["plan","Automatic saving","savings"],
       ["pot","Savings pot","savings"],["once:ue","Planned expense","once"],["once:income","Expected income","income"],
-      ["lent","Money given or taken","lending"],["goal","Goal","goals"],["inv","Investment","investments"],["go:loanTracker","Loan","loans"],["card","Card","cards"],["acc","Account","accounts"],["person","Person","lending"],["cat","Category","categories"]];
-    return t(Sht,{onClose:close,children:o(Fragment,{children:[t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,marginBottom:14},children:"What do you want to add?"}),
+      ["lent","Money given or taken","lending"],["goal","Goal","goals"],["inv","Investment","investments"],["go:loanTracker","Loan","loans"],["card","Card","cards"],["acc","Account","accounts"],["person","Person","lending"],["cat","Category","categories"]].filter(x=>!on||on.includes(x[0]));
+    return t(Sht,{onClose:close,children:o(Fragment,{children:[t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,marginBottom:14},children:sh.day?`Add on ${plnD(sh.day)}`:"What do you want to add?"}),
       t("div",{className:"g g2",style:{gap:8},children:items.map(([a,l,s])=>o("button",
         {key:a,"data-add":a,onClick:()=>pick(a),className:"f ia tl act95 tr",style:{gap:10,minHeight:56,padding:"8px 12px",background:c.sf2,border:"none",borderRadius:14,color:c.tx,fontSize:13,fontWeight:600},
         children:[t(PlnIcon,{v:plnSecIcon(data,s),size:34}),t("span",{children:l})]}))})]})})}
@@ -231,16 +234,14 @@ function PlnLive({S,data,persist,U,mv,onMvClose}){
       box("expenses","Daily spending",S.daily.spent,F.past?`${S.daily.list.length} entries`:S.daily.plan>S.daily.spent?`of ${plnShort(S.daily.plan,cur)} ${F.usual?"usual":"planned"}`:"this month",
         pc(S.daily.spent,S.daily.plan),F.cur&&F.perDay>0?`${plnShort(F.perDay,cur)} a day left`:`${S.daily.list.length} entries`,F.cur&&F.perDay>0?"mt":null)]}),
     due.length>0&&o(Fragment,{children:[plnHead(F.past?"Not marked as paid":"Coming up",due.length>6&&plnBtn(all?"Show less":`All ${due.length}`,()=>sAll(v=>!v))),
-      plnCard(soon.map((r,i)=>{const go=()=>r.kind==="emi"?U.open({kind:"loan",raw:r.src.L}):r.kind==="card"?U.open({pay:"card",raw:r.src}):r.kind==="rec"&&r.src.r?U.open({kind:"rec",
-      raw:r.src.r}):r.kind==="bill"?U.open({kind:"bill",raw:r.src}):r.kind==="sip"?U.open({kind:"inv",raw:r.src}):r.kind==="sav"&&!r.item?U.open({kind:"plan",raw:r.src}):r.exp?U.open({kind:"inc"}):U.open({kind:"row",raw:r});
-        const late=r.ts<t0,dn=plnCanDone(r)&&!r.auto,pay=r.kind==="emi"||(r.kind==="card"&&!r.est);
+      plnCard(soon.map((r,i)=>{const go=()=>plnRowGo(U,r),late=r.ts<t0;
           return o("div",{key:r.id,"data-due":r.kind,className:"f ia",style:{gap:11,minHeight:62,borderBottom:i<soon.length-1?`1px solid ${c.brs}`:"none"},
           children:[o("button",{onClick:go,"aria-label":"Open "+r.name,className:"f ia f1 minw0 tl act98 tr",style:{gap:11,background:"none",border:"none",padding:"9px 0",color:c.tx},
           children:[t(PlnIcon,{v:plnIconOf(data,r.key,r.em,r.def),size:38}),
           o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:15,fontWeight:500},children:r.name}),
             t("div",{className:"tru",style:{fontSize:13,color:late?c.co:c.tm},children:(late?"Late · ":"")+plnD(r.ts)+(r.auto?" · adds itself":r.est?" · expected":"")})]}),
             t("span",{style:plnNf(15,{color:r.cash>0?c.mt:c.tx}),children:(r.cash>0?"+":"")+plnShort(r.amount,cur)})]}),
-          (dn||pay)&&plnBtn(pay?"Pay":r.cash>0?"Got it":"Done",()=>{if(r.kind==="emi")return U.open({kind:"loan",raw:r.src.L,ctx:{pay:true}});if(pay)return go();const p=plnDone(data,r);if(p)persist(p)},true)]})}))]}),
+          plnRowBtn(data,persist,U,r)]})}))]}),
     (S.inc>0||S.out>0)&&o(Fragment,{children:[plnHead("Where the money goes"),plnCard([t(PlnFlowChart,{key:"c",S,cur})],{padding:"16px 16px 12px"}),
       S.inc>0&&t("div",{className:"g",style:{gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10,marginTop:10},
       children:[["Fixed costs",G.rec.cash+G.emi.cash+G.bill.cash],["Loan EMIs",G.emi.cash],
@@ -253,8 +254,11 @@ function PlnLive({S,data,persist,U,mv,onMvClose}){
       x.tag?plnTag(x.tag[0],plnTint(x.tag[1])):x.btn?plnBtn(x.btn[0],()=>U.open(x.btn[1])):x.sec?plnBtn("See",()=>U.sec(x.sec)):null]})))]})]});
 }
 function PlnControl({S,data,persist,U,onArrange}){
-  const O=plnOrder(data,"secs");
-  return o("div",{"data-pln":"control",children:[t("div",{style:{fontSize:13,color:c.tm,margin:"0 2px 12px"},children:"Tap a section to add, edit or delete anything in it."}),
+  const O=plnOrder(data,"secs"),[cmd,sCmd]=useState(false);
+  return o("div",{"data-pln":"control",children:[o("button",{"data-pln":"cmd",onClick:()=>sCmd(true),className:"f ia w100 tl act98 tr",
+    style:{gap:10,minHeight:52,padding:"0 16px",borderRadius:16,border:`1px solid ${c.ac}66`,background:c.ac+"14",color:c.td,fontSize:15,marginBottom:12},
+    children:[plnIcEl({ic:"pencil",col:"ac"},18),t("span",{className:"tru",children:"Type: gym is now 2,000 a month"})]}),
+    cmd&&t(PlnCmdSheet,{S,data,persist,onClose:()=>sCmd(false)}),t("div",{style:{fontSize:13,color:c.tm,margin:"0 2px 12px"},children:"Tap a section to add, edit or delete anything in it."}),
     t("div",{className:"g",style:{gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10},
       children:O.on.map(k=>o("button",{key:k,"data-sec":k,onClick:()=>U.sec(k),className:"tl act95 tr",
       style:{minWidth:0,minHeight:98,padding:"13px 12px",background:c.sfg,border:c.aurora?"none":`1px solid ${c.brs}`,boxShadow:c.aurora?cardSh():undefined,borderRadius:18,color:c.tx},children:[
@@ -284,7 +288,8 @@ function PlannerPage({data,persist,onClose,onView,onTx}){
         style:{background:"none",border:"none",color:c.tx,fontFamily:c.hf,fontSize:22,fontWeight:700,padding:"0 2px"},children:lab}),arrow("Next month","›",1)]}),
         sq("Changes","history",()=>sX("log")),sq("Dashboard","board",()=>sUi({board:true}),true)]}),
       t(PlnSeg,{v:ui.tab,onPick:tab=>sUi({tab}),items:PLN_TABS.map(T=>[T[0],T[1],plnIcEl(plnTabIcon(d,T),17)])}),t("div",{style:{height:14}}),
-      ui.tab==="auto"?t(PlnAuto,{data:d,persist,U,go}):ui.tab==="control"?t(PlnControl,{S,data:d,persist,U,onArrange:()=>sX("secs")}):t(PlnLive,{S,data:d,persist,U,mv,onMvClose:()=>{_plnMoved=null;tick(n=>n+1)}})]}),
+      ui.tab==="auto"?t(PlnAuto,{data:d,persist,U,go}):ui.tab==="month"?t(PlnMonth,{key:from,S,data:d,persist,U}):ui.tab==="sheet"?t(PlnTable,{key:from,S,data:d,persist,U}):ui.tab==="control"?t(PlnControl,
+        {S,data:d,persist,U,onArrange:()=>sX("secs")}):t(PlnLive,{S,data:d,persist,U,mv,onMvClose:()=>{_plnMoved=null;tick(n=>n+1)}})]}),
     ui.board&&t(PlnBoard,{S,data:d,persist,U,lab,onClose:()=>sUi({board:false}),onArrange:()=>sX("board")}),
     t(PlnSheets,{sh,sSh,S,data:d,persist,U}),x==="log"&&t(PlnChanges,{data:d,persist,onClose:()=>sX(null)}),(x==="secs"||x==="board")&&t(PlnArrange,{which:x,title:x==="secs"?"Arrange Control":"Boxes on the board",data:d,persist,onClose:()=>sX(null)}),
     x==="tools"&&t(BudgetPlanner,{data:d,persist,cur:d.currency,income,baseStart:plnRange(d).from,onClose:()=>sX(null),onOpenLoan:L=>{sX(null);_lnJump={id:L.id,tab:"details"};onView("loanTracker")}})]});

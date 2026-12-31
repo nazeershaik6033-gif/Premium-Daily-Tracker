@@ -107,7 +107,10 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/planner-log.js | Change log of every save (`plnLogAdd`, stored under `etp-log-<user>`) with undo per change |
 | js/features/planner-sections.js | `PLN_SEC`: every section's tile, number and list; `PLN_KIND`: one add/edit/delete form spec per kind of item, as pure `persist()` patches; month totals `plnSum` |
 | js/features/planner-auto.js | Automations: the 32 templates `PLA` and their groups, the engine `plaRun` (run by `App`), waiting items `plaWaiting`/`plaApprove`, undo and skip. Saved in `calculators.planner.auto` |
-| js/features/planner-ui.js | `PlannerPage` (view `planner`): Live, Control and Auto tabs, `PlnForm`, `PlnChanges`, `PlnArrange` |
+| js/features/planner-own.js | "Make your own" automations: `OWN_WHEN`/`OWN_IF`/`OWN_DO` (starts, conditions, steps), run by the same engine as `PLA.own`, and their editor `OwnEdit` |
+| js/features/planner-ui.js | `PlannerPage` (view `planner`): the five tabs, Live and Control, `PlnForm`, `PlnChanges`, `PlnArrange` |
+| js/features/planner-month.js | `PlnMonth` (graph, calendar, coming up), `PlnTable` (Sheet tab, plan amounts typed in place), `PlnLineSheet`, whiteboard notes `plnNotes`/`PlnNoteSheet` |
+| js/features/planner-cmd.js | Typed commands: `plnCmd` (sentence → patch, offline, through the same `PLN_KIND` forms) and `PlnCmdSheet` |
 | js/features/planner-auto-ui.js | `PlnAuto`: the Auto tab, its pages `PlaPages` (group, waiting, one automation), `PlaEdit`, `PlaTest` |
 | js/features/planner-board.js | `PlnBoard`: the Dashboard whiteboard, upright or sideways |
 | js/features/budget-page.js | `BudgetPage` |
