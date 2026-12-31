@@ -295,46 +295,34 @@ function App(){
   const histRef=useRef({u:[],r:[]});const[,sHistTick]=useState(0);
   const commitState=async(n)=>{_recSkip=recSkips(n);_custCE=n.customExpenseCategories||[];_custCI=n.customIncomeCategories||[];_catOv=n.categoryOverrides||{};_rowPrefs=(n.calculators||{}).rowPrefs||null;_catOrder=n.categoryOrder||{expense:[],income:[]};_grocCats=n.groceryCategories||GROC_CATS_DEFAULT;sD(n);const dk=activeUser?"etp-data-"+activeUser.id:KS;try{await window.storage.set(dk,JSON.stringify(strip(n)))}catch(e){console.error(e);try{if(!window.__pstErrWarned){window.__pstErrWarned=true;alert("⚠ Could not save your data — device storage looks full. Recent changes may disappear when the app closes. Free up space, then make any small edit to retry saving.")}}catch(e2){}}}
   const pst=async(p)=>{let noRv=false,noH=false,logU=null;if(p&&p._noLog){logU=p._noLog;p={...p};delete p._noLog}if(p&&p._noHist){noH=true;p={...p};delete p._noHist}if(p&&p._noReview){noRv=true;p={...p};delete p._noReview}const n=_normMoney({...d,...p});if(!noRv&&p&&p.expenses&&p.expenses!==d.expenses)n.expenses=_rvMark(d.expenses,n.expenses);if(!noH){const h=histRef.current;h.u.push(d);if(h.u.length>30)h.u.shift();h.r=[];sHistTick(x=>x+1)}
-    if(!noRv&&!noH&&p&&p.expenses){const s=savNewPay(d,n);if(s)sSplitPay(s)}
+    if(!noRv&&!noH&&p&&p.expenses){const s=savNewPay(d,n);if(s&&!plaOnK(n,"split"))sSplitPay(s)}
     plnLogAdd(d,n,noH,logU);return commitState(n)};
   const undoStep=()=>{const h=histRef.current;if(!h.u.length)return;const prev=h.u.pop();h.r.push(d);sHistTick(x=>x+1);plnLogAdd(d,prev);commitState(prev)};
   const redoStep=()=>{const h=histRef.current;if(!h.r.length)return;const nx=h.r.pop();h.u.push(d);sHistTick(x=>x+1);plnLogAdd(d,nx);commitState(nx)};
   useEffect(()=>{const k=e=>{if(!(e.metaKey||e.ctrlKey)||String(e.key).toLowerCase()!=="z")return;const tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||(e.target&&e.target.isContentEditable))return;e.preventDefault();if(e.shiftKey)redoStep();else undoStep()};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)});
   useEffect(()=>{if(activeUser)plnLogLoad(activeUser.id)},[activeUser&&activeUser.id]);
   const pstRef=useRef(null);pstRef.current=pst;
-  // Recurring entries used to post only when the app started. An installed app can stay open in
-  // the background for days, so also catch up when it comes back to the foreground and hourly.
-  // pr() gives each occurrence a fixed id (rec_<rule>_<date>) and the new entries and the advanced
-  // next dates are saved in the same write, so running it again can't create duplicates.
-  useEffect(()=>{const run=()=>{const dd=dRef.current;if(!dd||dd.loading||!(dd.recurring||[]).length)return;const{newExpenses,updatedRecurring}=pr(dd.recurring,dd.expenses||[]);if(newExpenses.length&&pstRef.current)pstRef.current({_noHist:true,expenses:[...newExpenses,...(dd.expenses||[])].sort((a,b)=>b.date-a.date),recurring:updatedRecurring})};const onVis=()=>{if(document.visibilityState==="visible")run()};document.addEventListener("visibilitychange",onVis);const iv=setInterval(run,36e5);return()=>{document.removeEventListener("visibilitychange",onVis);clearInterval(iv)}},[]);
-  // Recurring savings catch up the same way: on return to the app and every minute while it is open.
-  useEffect(()=>{const run=()=>{const cur=dRef.current;if(!cur||cur.loading||document.visibilityState==="hidden")return;
-      const patch=savAutoRun(cur);if(patch)pstRef.current({_noHist:true,...patch})};
+  // Recurring expenses and recurring savings catch up when you return to the app and every minute while it is open.
+  // Every entry has a fixed id (rec_<rule>_<date>, svo_sp_<plan>_<date>), so running again can't add it twice.
+  // Both are saved in ONE write through pstRef: two saves in the same moment would lose the first, and a save made
+  // from an older render would put the app back to "Loading".
+  useEffect(()=>{const run=()=>{const cur=dRef.current;if(!cur||cur.loading||document.visibilityState==="hidden")return;let p={};
+      if((cur.recurring||[]).length){const{newExpenses,updatedRecurring}=pr(cur.recurring,cur.expenses||[]);
+        if(newExpenses.length)p={expenses:[...newExpenses,...(cur.expenses||[])].sort((a,b)=>b.date-a.date),recurring:updatedRecurring}}
+      const sv=savAutoRun({...cur,...p});if(sv)p={...p,...sv};
+      if(Object.keys(p).length)pstRef.current({_noHist:true,...p})};
     const ev=["focus","pageshow"];ev.forEach(k=>window.addEventListener(k,run));document.addEventListener("visibilitychange",run);const iv=setInterval(run,6e4);
     return()=>{ev.forEach(k=>window.removeEventListener(k,run));document.removeEventListener("visibilitychange",run);clearInterval(iv)}},[]);
-  // Recurring rules are only caught up once, in the initial load effect above,
-  // which runs on a full page load. A PWA that's merely resumed from the
-  // background/app-switcher (no full reload -- common on iOS, which keeps a
-  // standalone PWA alive across app-switches far more often than it evicts it)
-  // never re-runs that catch-up, so a recurring expense whose date passed while
-  // the app sat backgrounded never posts against its account until the user
-  // happens to force-quit and relaunch. Re-run the same catch-up whenever the
-  // app becomes visible again; pr() is idempotent (keyed by rec_<id>_<date>) so
-  // calling it repeatedly is harmless when nothing new is actually due.
-  useEffect(()=>{
-    const onVis=()=>{
-      if(document.visibilityState&&document.visibilityState!=="visible")return;
-      const cur=dRef.current;
-      if(!cur||cur.loading||!cur.recurring||!cur.recurring.length)return;
-      const{newExpenses,updatedRecurring}=pr(cur.recurring,cur.expenses);
-      if(newExpenses.length)pstRef.current({_noHist:true,expenses:[...newExpenses,...cur.expenses].sort((a,b)=>b.date-a.date),recurring:updatedRecurring});
-    };
-    document.addEventListener("visibilitychange",onVis);
-    window.addEventListener("focus",onVis);
-    window.addEventListener("pageshow",onVis);
-    return()=>{document.removeEventListener("visibilitychange",onVis);window.removeEventListener("focus",onVis);window.removeEventListener("pageshow",onVis)};
-  },[]);
-
+  // Planner automations: after each change, on return to the app and every minute.
+  const autoRef=useRef(null);autoRef.current=()=>{const cur=dRef.current;if(!cur||cur.loading||document.visibilityState==="hidden")return;
+    const r=plaRun(cur);if(!r)return;pstRef.current({_noHist:true,_noReview:true,...r.patch});
+    const x=r.log[0],more=r.log.length-1;sNotice({title:"🤖 "+x.t,body:(x.did?"Done by itself. Tap to see it.":x.s?x.s.replace(/\.?$/,"."):"Tap to see it.")+(more?` And ${more} more.`:""),go:()=>{_plnUi={..._plnUi,tab:"auto",sec:null,auto:null,board:false};sV("planner")}})};
+  // One timer for all of them: it runs half a second after the last change, so it never saves at the same
+  // moment as the recurring or savings engines above (two saves in one tick would lose the first).
+  const autoSoon=()=>{clearTimeout(autoRef.id);autoRef.id=setTimeout(()=>autoRef.current(),500)};
+  useEffect(()=>{if(!d.loading)autoSoon()},[d]);
+  useEffect(()=>{const ev=["focus","pageshow"];ev.forEach(k=>window.addEventListener(k,autoSoon));document.addEventListener("visibilitychange",autoSoon);const iv=setInterval(autoSoon,6e4);
+    return()=>{ev.forEach(k=>window.removeEventListener(k,autoSoon));document.removeEventListener("visibilitychange",autoSoon);clearInterval(iv);clearTimeout(autoRef.id)}},[]);
   // Month-end home-screen snapshot. A PWA can't wake itself on the last day of the
   // month, so the capture happens on the first open after the month closes and is
   // back-dated to that month's final day. The first ever run backfills a year of
@@ -635,11 +623,10 @@ function App(){
   useEffect(()=>{const run=()=>{try{checkLoanReminders(dRef.current)}catch(e){}};const t0=setTimeout(run,5000),iv=setInterval(run,30*60*1000);return()=>{clearTimeout(t0);clearInterval(iv)}},[]);
   useEffect(()=>{if(typeof Notification==='undefined'||Notification.permission!=='granted')return;const timers=[];const sched=(time,kind,enabled)=>{if(!enabled||!time)return;const[hh,mm]=time.split(':').map(Number);const now=new Date(),next=new Date();next.setHours(hh,mm,0,0);if(next<=now)next.setDate(next.getDate()+1);timers.push(setTimeout(()=>fireNotif(dRef.current,kind),next-now))};sched(d.morningTime,'morning',d.morningEnabled);sched(d.eveningTime,'evening',d.eveningEnabled);const pwc=pwOf(d).cfg;sched(pwc.remindAt,'pricewatch',pwc.remindOn);return()=>timers.forEach(clearTimeout)},[d.morningEnabled,d.morningTime,d.eveningEnabled,d.eveningTime,d.priceWatch]);
   // Planner: once a day, mention the category that is furthest ahead of its plan.
-  useEffect(()=>{if(d.loading)return;try{const w=planWarnings(d);if(!w.length)return;const key="etp-plan-warn-"+new Date().toDateString()+"-"+(activeUser?.id||"");if(localStorage.getItem(key))return;localStorage.setItem(key,"1");sNotice({title:"📋 Plan check",body:planWarnText(w[0],d.currency)+(w.length>1?" ("+(w.length-1)+" more in Planner)":"")})}catch(e){}},[d.loading]);
+  useEffect(()=>{if(d.loading||plaOf(d).rules.some(r=>r.k==="p80"&&plaLive(r)))return;try{const w=planWarnings(d);if(!w.length)return;const key="etp-plan-warn-"+new Date().toDateString()+"-"+(activeUser?.id||"");if(localStorage.getItem(key))return;localStorage.setItem(key,"1");sNotice({title:"📋 Plan check",body:planWarnText(w[0],d.currency)+(w.length>1?" ("+(w.length-1)+" more in Planner)":"")})}catch(e){}},[d.loading]);
   // In-app catch-up (the reliable path on iOS, where closed-app scheduled push isn't possible)
   useEffect(()=>{if(d.loading)return;const todayK=new Date().toDateString();const due=[];const chk=(kind,enabled,time)=>{if(!enabled||!time)return;const[hh,mm]=time.split(':').map(Number);const tt=new Date();tt.setHours(hh,mm,0,0);if(Date.now()<tt.getTime())return;const key='etp-notice-'+kind+'-'+(activeUser?.id||'');if(localStorage.getItem(key)===todayK)return;due.push({kind,key})};chk('evening',d.eveningEnabled,d.eveningTime);const pwc=pwOf(d).cfg;chk('pricewatch',pwc.remindOn,pwc.remindAt);if(due.length){const it=due[due.length-1];try{localStorage.setItem(it.key,todayK)}catch{}sNotice(it.kind==='pricewatch'?{title:'🎯 Price Watch check-in',body:pwNotifBody(dRef.current)}:{title:"💰 Log today's expenses",body:eveningBody(dRef.current)})}},[d.loading]);
   useEffect(()=>{if(d.loading||d.backupFreq==="off")return;const interval=d.backupFreq==="weekly"?7*864e5:30*864e5;if(Date.now()-d.lastBackupAt<interval)return;const dd=dRef.current;(async()=>{const json=await buildBackupJSON(dd,true);const token=localStorage.getItem("gd_token");if(token){try{await gdUpload(json);pst({lastBackupAt:Date.now()});sNotice({title:"☁️ Auto-backup complete",body:"Data backed up to Google Drive"})}catch(e){sNotice({title:"⚠️ Auto-backup failed",body:"Drive upload failed — open Backup settings to reconnect"})}}else{const fname=`expense-backup-${new Date().toISOString().slice(0,10)}.json`;const blob=new Blob([json],{type:"application/json"});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:"application/json"})]})){try{await navigator.share({title:"Expense Tracker Backup",files:[new File([blob],fname,{type:"application/json"})]});pst({lastBackupAt:Date.now()});return}catch(e){if(e.name==="AbortError")return}}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url)},500);pst({lastBackupAt:Date.now()})}})()},[d.loading]);
-  useEffect(()=>{const run=()=>{const dd=dRef.current;if(!dd||dd.loading||!dd.recurring||!dd.recurring.length)return;const{newExpenses,updatedRecurring}=pr(dd.recurring,dd.expenses);if(newExpenses.length>0)pst({expenses:[...newExpenses,...dd.expenses].sort((a,b)=>b.date-a.date),recurring:updatedRecurring})};const onVis=()=>{if(document.visibilityState==="visible")run()};window.addEventListener("focus",run);document.addEventListener("visibilitychange",onVis);const iv=setInterval(run,6e4);return()=>{window.removeEventListener("focus",run);document.removeEventListener("visibilitychange",onVis);clearInterval(iv)}},[]);
 
   if(d.loading)return t("div",{style:{background:c.bg,color:c.tx,height:"100dvh"},className:"f ia jc",children:t("div",{style:{fontFamily:c.hf,fontSize:17,fontWeight:600,color:c.td},children:"Loading…"})});
 
@@ -661,7 +648,7 @@ function App(){
     t(Gr,{}),
     t(AppHeader,{onUndo:undoStep,onRedo:redoStep,canUndo:histRef.current.u.length>0,canRedo:histRef.current.r.length>0,showPie:v!=="calendar",onWealth:()=>{if(v==="wealthTracker")return;_wtFrom=v;sV("wealthTracker")},onMenu:()=>{sSbFocus(null);sSbar(true)},onSearch:()=>sV("search"),onToggleTheme:toggleTheme,isDark,theme,onHome:()=>{sFlt(null);sAtx(null);if(scrollRef.current)scrollRef.current.scrollTop=0;sV("home")},onThreads:()=>{if(v==="threads")return;if(!["threadDetail","newThread","editThread"].includes(v))thrFromRef.current=v;sV("threads")},onDiary:()=>{navFromRef.current=v;sV("diary")}}),
     d.expenses.some(e=>e.archived)&&(d.openingBalances||[]).length>0&&o("div",{style:{margin:"10px 16px 0",padding:"14px 16px",background:"#7f1d1d",border:"1px solid #ef4444",borderRadius:14,display:"flex",alignItems:"flex-start",gap:12,width:"calc(100% - 32px)",maxWidth:408,boxSizing:"border-box"},children:[t("span",{style:{fontSize:22,flexShrink:0},children:"⚠️"}),o("div",{className:"f1",children:[t("div",{style:{fontSize:14,fontWeight:700,color:"#fef2f2",marginBottom:4},children:"Reconcile archived your transactions"}),t("div",{style:{fontSize:12,color:"#fca5a5",lineHeight:1.5,marginBottom:10},children:d.expenses.filter(e=>e.archived).length+" transactions were archived. Tap below to restore all of them immediately."}),t("button",{onClick:doRevertAllReconcile,className:"act98 tr",style:{padding:"10px 20px",background:"#ef4444",border:"none",borderRadius:10,color:"#fff",fontWeight:700,fontSize:14},children:"Restore all transactions now"})]})]})  ,
-    notice&&o("div",{onClick:()=>{if(notice.title.includes("Log"))sV("add");sNotice(null)},style:{margin:"10px 16px 0",padding:"13px 14px",background:`linear-gradient(135deg,${c.ac}1f 0%,${c.sfg} 60%)`,border:`1px solid ${c.ac}40`,borderRadius:14,display:"flex",alignItems:"flex-start",gap:10,cursor:"pointer",width:"calc(100% - 32px)",maxWidth:408,boxSizing:"border-box"},children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:13,fontWeight:600,color:c.tx,marginBottom:2},children:notice.title}),t("div",{style:{fontSize:12,color:c.td,lineHeight:1.45},children:notice.body})]}),t("button",{onClick:e=>{e.stopPropagation();sNotice(null)},style:{background:"transparent",border:"none",color:c.tm,flexShrink:0,padding:2,display:"flex"},children:t(X,{size:15})})]}),
+    notice&&!(notice.go&&v==="planner")&&o("div",{onClick:()=>{if(notice.go)notice.go();else if(notice.title.includes("Log"))sV("add");sNotice(null)},style:{margin:"10px 16px 0",padding:"13px 14px",background:`linear-gradient(135deg,${c.ac}1f 0%,${c.sfg} 60%)`,border:`1px solid ${c.ac}40`,borderRadius:14,display:"flex",alignItems:"flex-start",gap:10,cursor:"pointer",width:"calc(100% - 32px)",maxWidth:408,boxSizing:"border-box"},children:[o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:13,fontWeight:600,color:c.tx,marginBottom:2},children:notice.title}),t("div",{style:{fontSize:12,color:c.td,lineHeight:1.45},children:notice.body})]}),t("button",{onClick:e=>{e.stopPropagation();sNotice(null)},style:{background:"transparent",border:"none",color:c.tm,flexShrink:0,padding:2,display:"flex"},children:t(X,{size:15})})]}),
     t(IOSTip,{}),
     o("div",{className:"r w100",style:{maxWidth:AW,flex:1,minHeight:0,background:c.bg,overflow:"hidden",display:"flex",flexDirection:"column"},children:[
       o("div",{key:"vw-"+v,ref:scrollRef,className:vwCls,style:{paddingBottom:"var(--nav-clear)",flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch"},children:[
