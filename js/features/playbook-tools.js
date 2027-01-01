@@ -5,7 +5,8 @@
 //   show:(v)=>keys hides boxes that don't apply. calc(v,M,d,B) returns
 //   {lab,val,st,say, rows:[[label,value,more,colour]], rules:[[ok,text,detail]], bars:[[label,amount,colour]],
 //    line:{a,b,la,lb,x}, table:{head,rows}, acts:[[label,action]]}   st: good | warn | bad
-const MG_TABS=[["check","Check-up","pulse"],["protect","Protect","shield"],["goals","Goals","target"],["decide","Decide","sliders"],["tax","Tax","receipt"],["grow","Grow","trend"]];
+const MG_TABS=[["check","Check","pulse"],["learn","Learn","book"],["protect","Cover","shield"],["goals","Goals","target"],["decide","Decide","sliders"],["tax","Tax","receipt"],["grow","Grow","trend"]];
+const mgEx=n=>({ex:n}),mgOr=(x,n)=>x>0?x:mgEx(n);
 const mgInc=B=>Math.round(B.inc),mgSpend=B=>Math.round(B.spend);
 const MG_T={
   // ---------- everyday money ----------
@@ -28,7 +29,7 @@ const MG_T={
   // ---------- protect ----------
   efund:{tab:"protect",e:"🛟",l:"Emergency fund",q:"How many months could you live without pay?",
     why:"Keep 6 months of spending where you can reach it in a day. If your income goes up and down, keep up to 12.",
-    in:[["exp","Spending a month","₹",mgSpend],["mon","Months to cover","n",B=>B.efGoal||6,"months"],["have","Ready money now","₹",B=>Math.round(B.liquid)],["in","Fill it in","n",12,"months"]],
+    in:[["exp","Spending a month","₹",mgSpend],["mon","Months to cover","n",B=>mgOr(B.efGoal,6),"months"],["have","Ready money now","₹",B=>Math.round(B.liquid)],["in","Fill it in","n",12,"months"]],
     calc:(v,M)=>{const need=v.exp*v.mon,m=v.exp?v.have/v.exp:0,gap=Math.max(0,need-v.have),per=v.in>0?gap/v.in:gap;
       return{lab:"You are covered for",val:v.exp?`${Math.floor(m*10)/10} months`:"—",st:gap<=0?"good":m>=v.mon/2?"warn":"bad",pct:need?v.have/need*100:0,
         say:gap<=0?"Your emergency fund is full. Extra money can go to goals.":`Save ${M(per)} a month and it is full in ${v.in} months.`,
@@ -63,7 +64,7 @@ const MG_T={
   // ---------- decide ----------
   home:{tab:"decide",e:"🏠",l:"Buy a home",q:"How much home can you afford?",
     why:"The 3-30-30-20 rule: price up to 3 times yearly income, 30% paid by you, EMIs up to 30% of income, and a loan of 20 years or less.",
-    in:[["price","Home price","₹",B=>Math.floor(B.inc*36/1e5)*1e5||5000000],["inc","Income a month","₹",mgInc],["down","You pay first","%",30],["rate","Loan rate","%",8.5],["ten","Loan for","n",20,"years"],
+    in:[["price","Home price","₹",B=>mgOr(Math.floor(B.inc*36/1e5)*1e5,5000000)],["inc","Income a month","₹",mgInc],["down","You pay first","%",30],["rate","Loan rate","%",8.5],["ten","Loan for","n",20,"years"],
       ["emis","EMIs you pay now","₹",B=>Math.round(B.emi)],["have","Saved for it","₹",B=>Math.round(B.liquid+B.inv)]],
     calc:(v,M)=>{const L=v.price*(1-v.down/100),n=v.ten*12,emi=lnEmi(L,n,v.rate),tot=emi*n-L,room=Math.max(0,v.inc*.3-v.emis),byE=v.down<100?mgLoanFor(room,n,v.rate)/(1-v.down/100):v.price,max=Math.min(v.inc*36,byE);
       const bank=mgLoanFor(Math.max(0,v.inc*.5-v.emis),n,v.rate),x=mgPayoff(L,v.rate,emi,emi),hi=lnEmi(L,n,v.rate+1.5),dn=v.price*v.down/100,share=v.inc?(emi+v.emis)/v.inc*100:0;
@@ -83,7 +84,7 @@ const MG_T={
       line:{a:r.buy,b:r.ren,la:"Buy",lb:"Rent",x:"years"},rows:[["EMI",M(r.emi),`Rent now ${M(v.rent)}`],["Rent against price",mgPc(v.price?v.rent*12/v.price*100:0)+" a year","Under 3% usually favours renting"],["First payment and fees",M(r.start)]]}}},
   car:{tab:"decide",e:"🚗",l:"Buy a car",q:"Which price is safe?",
     why:"The 20-4-10 rule: pay 20% yourself, take a loan of 4 years or less, and keep the EMI within 10% of your income.",
-    in:[["price","On-road price","₹",B=>Math.round(B.inc*6/5e4)*5e4||800000],["inc","Income a month","₹",mgInc],["down","You pay first","%",20],["rate","Loan rate","%",9.5],["ten","Loan for","n",4,"years"],
+    in:[["price","On-road price","₹",B=>mgOr(Math.round(B.inc*6/5e4)*5e4,800000)],["inc","Income a month","₹",mgInc],["down","You pay first","%",20],["rate","Loan rate","%",9.5],["ten","Loan for","n",4,"years"],
       ["run","Fuel, service, insurance a month","₹",8000],["keep","Keep it for","n",7,"years"]],
     calc:(v,M)=>{const L=v.price*(1-v.down/100),n=v.ten*12,emi=lnEmi(L,n,v.rate),sh=v.inc?emi/v.inc*100:0,max=mgLoanFor(v.inc*.1,48,v.rate)/.8,
       R=[[v.down>=20,"You pay 20% or more",mgPc(v.down)],[v.ten<=4,"Loan of 4 years or less",v.ten+" years"],[sh<=10,"EMI up to 10% of income",mgPc(sh)]],ok=R.filter(r=>r[0]).length;
@@ -110,7 +111,7 @@ const MG_T={
   study:{tab:"decide",e:"🎓",l:"Higher studies",q:"How soon does the degree pay back?",
     why:"Count the loan interest and the pay you give up, not only the fee. Then see how long the higher pay takes to cover it.",
     in:[["loan","Education loan","₹",2000000],["own","Your own money","₹",200000],["rate","Loan rate","%",10.5],["course","Course","n",18,"months"],["grace","Wait after course","n",6,"months"],
-      ["ten","Pay back in","n",5,"years"],["pay","Pay a month now","₹",B=>mgInc(B)||50000],["next","Pay a month after","₹",B=>Math.round((B.inc||50000)*2)]],
+      ["ten","Pay back in","n",5,"years"],["pay","Pay a month now","₹",B=>mgOr(mgInc(B),50000)],["next","Pay a month after","₹",B=>mgOr(Math.round(B.inc*2),100000)]],
     calc:(v,M)=>{const r=mgStudy(v),ok=r.back!=null&&r.back<=60;
       return{lab:"Pays back in",val:r.back==null?"Never":mgYrs(r.back)+" of work",st:ok?"good":r.back!=null&&r.back<=120?"warn":"bad",
       say:r.gain<=0?"The new pay must be higher than today's.":ok?"A good deal if you are sure of the new pay.":"Long wait. Look for a scholarship, a cheaper college or a part-time course.",
@@ -119,7 +120,7 @@ const MG_T={
     todo:["Ask for the average pay, not the highest","Talk to 3 people who did the course","Loan interest can be taken off income for 8 years (old regime)"]},
   card:{tab:"decide",e:"💳",l:"Is this card worth it?",q:"Does the cashback beat the fee?",
     why:"A card is worth it only if it pays you more than its fee, on things you buy anyway, and you pay the full bill every month.",
-    in:[["sp","Spend a month on it","₹",(B,d)=>{const s=Date.now()-90*864e5;return Math.round((d.expenses||[]).filter(e=>e.cardId&&e.type==="expense"&&!e.archived&&e.date>=s).reduce((a,e)=>a+netAmt(e),0)/3)||5000}],
+    in:[["sp","Spend a month on it","₹",(B,d)=>{const s=Date.now()-90*864e5;return Math.round((d.expenses||[]).filter(e=>e.cardId&&e.type==="expense"&&!e.archived&&e.date>=s).reduce((a,e)=>a+netAmt(e),0)/3)||mgEx(5000)}],
       ["pct","Cashback","%",5],["cap","Most it gives a month","₹",1000],["fee","Yearly fee","₹",499],["waive","Fee is free after spending a year","₹",0],["late","Months you don't pay in full","n",0,"months"]],
     calc:(v,M)=>{const m=Math.min(v.sp*v.pct/100,v.cap>0?v.cap:Infinity),y=m*12,fee=v.waive>0&&v.sp*12>=v.waive?0:v.fee,bad=v.late*v.sp*.035*1.18,n=y-fee-bad,need=v.pct?v.fee/12/(v.pct/100):0;
       return{lab:n>=0?"You gain a year":"You lose a year",val:M(Math.abs(n)),st:n>0?"good":"bad",say:n>0?v.cap>0&&v.sp*v.pct/100>v.cap?`You are over the limit. Spending above ${M(v.cap/(v.pct/100))} earns nothing here.`:"Worth keeping.":"Close it or ask for the fee to be removed.",
@@ -127,7 +128,7 @@ const MG_T={
     todo:["Autopay set to the full bill","Never take cash from a credit card (2% to 3.5% fee, interest from day one)","Check the foreign spend fee before you travel (2.5% to 4%)","Use less than 30% of the limit"]},
   mindue:{tab:"decide",e:"🧯",l:"Paying only the minimum",q:"What does a card bill really cost?",
     why:"Card interest is about 35% to 45% a year, the costliest loan most people ever take. Paying the minimum hardly lowers the bill.",
-    in:[["bal","Unpaid bill","₹",B=>Math.round(B.late.reduce((s,x)=>s+x.cy.outstanding,0))||50000],["rate","Interest a month","%",3.5],["min","Minimum payment","%",5],["pl","Personal loan rate instead","%",14]],
+    in:[["bal","Unpaid bill","₹",B=>mgOr(Math.round(B.late.reduce((s,x)=>s+x.cy.outstanding,0)),50000)],["rate","Interest a month","%",3.5],["min","Minimum payment","%",5],["pl","Personal loan rate instead","%",14]],
     calc:(v,M)=>{const r=mgMinDue(v),e=lnEmi(v.bal,12,v.pl);return{lab:"Time to clear it",val:r.stuck?"50 years or more":mgYrs(r.n),st:"bad",
       say:`Pay it in full, even with a cheaper loan. That would cost ${M(e*12-v.bal)} in interest, not ${M(r.int)}.`,
       rows:[["Interest you would pay",M(r.int),"With 18% GST on the interest","co"],["With a 12-month loan",M(e)+" a month",`${M(e*12-v.bal)} interest`,"mt"]],acts:[["See your cards",{view:"cards"}]]}}},
@@ -253,7 +254,7 @@ const MG_T={
     todo:["Direct plan, not regular","Growth option for long goals","4 or 5 funds are enough","Skip new fund offers: there is no past to check","Skip single-sector funds unless you know the sector","Look at the factsheet once a year, and when the manager changes"]},
   ter:{tab:"grow",e:"✂️",l:"Direct or regular plan",q:"What does 1% cost you?",
     why:"The same fund has two prices. The regular plan pays a seller every year from your money. The direct plan does not.",
-    in:[["sip","You invest a month","₹",B=>Math.round(B.sip)||5000],["yrs","For","n",20,"years"],["ret","Fund earns before cost","%",12],["d","Direct plan cost","%",.8],["r","Regular plan cost","%",1.8]],
+    in:[["sip","You invest a month","₹",B=>mgOr(Math.round(B.sip),5000)],["yrs","For","n",20,"years"],["ret","Fund earns before cost","%",12],["d","Direct plan cost","%",.8],["r","Regular plan cost","%",1.8]],
     calc:(v,M)=>{const n=v.yrs*12,S=x=>Array.from({length:v.yrs+1},(_,y)=>mgSipFv(v.sip,x,y*12)),a=mgSipFv(v.sip,v.ret-v.d,n),b=mgSipFv(v.sip,v.ret-v.r,n);
       return{lab:"Direct gives you more by",val:M(a-b),st:"good",say:`That is ${mgPc(b?(a-b)/b*100:0)} more, for the same fund.`,line:v.yrs>0&&v.yrs<=50?{a:S(v.ret-v.d),b:S(v.ret-v.r),la:"Direct",lb:"Regular",x:"years"}:null,
       rows:[["You put in",M(v.sip*n)],["Direct plan",M(a)],["Regular plan",M(b)]]}}},
@@ -278,13 +279,15 @@ function mgVals(id,d,draft){
   const T=MG_T[id],B=mgBase(d),S=draft||mgOf(d).v[id]||{},v={},live={};
   for(const[k,,ty,def]of T.in){
     if(ty==="pair"){for(const s of["A","B"])v[k+s]=S[k+s]??"";continue}
-    const fx=typeof def==="function",D=fx?sumTry(()=>def(B,d),0):def,has=S[k]!=null&&S[k]!=="";
+    const fx=typeof def==="function",D=fx?sumTry(()=>def(B,d),0):def,has=S[k]!=null&&(S[k]!==""||ty==="tick");
+    if(D&&D.ex!=null){v[k]=has?mgN(S[k]):D.ex;live[k]=false;continue}   // mgEx(n): nothing of yours found, a sample
+    if(ty==="tick"){v[k]=has?S[k]:D||"";continue}
     v[k]=ty==="sel"?(has?S[k]:D):has?mgN(S[k]):mgN(D);live[k]=!has&&fx&&mgN(D)>0;}
   return{v,live};
 }
 function mgRun(id,d,draft){const{v,live}=mgVals(id,d,draft),cu=d.currency||"₹",M=x=>{const n=Math.round(isFinite(x)?x:0);return(n<0?"−":"")+fm(Math.abs(n),cu)};
   // No number of yours in it yet: the answer is only an example.
-  const ex=MG_T[id].in.length>0&&!Object.values(live).some(Boolean)&&!Object.keys(draft||mgOf(d).v[id]||{}).length;
+  const typed=Object.keys(draft||mgOf(d).v[id]||{}).length>0,quiz=MG_T[id].quiz,ex=quiz!=null?quiz&&!typed:MG_T[id].in.length>0&&!Object.values(live).some(Boolean)&&!typed;
   return{v,live,ex,...MG_T[id].calc(v,M,d,mgBase(d))}}
 
 // ---- the check-up: rules of thumb on your own numbers ----

@@ -93,7 +93,7 @@ node mcp/server.js --data expense-tracker-backup-demo.json
 | `goals_and_savings` | Goals with progress and pace, savings pots, emergency-fund months |
 | `investments` | Invested, current value, gain and return by holding and by type; SIPs; FDs |
 | `net_worth` | Itemised assets and liabilities, and saved quarterly snapshots |
-| `money_playbook` | Money check-up with what to do first, or the answer of one Playbook calculator (tax, home, life…) |
+| `money_playbook` | Money check-up with what to do first, the answer of one Playbook calculator (tax, home, life…), or one chapter with its lessons |
 | `threads` | Threads with spent against budget; one thread's entries and notes |
 | `financial_health` | Savings rate, needs, wants, subscriptions, debt-to-income against targets; unusual categories; streaks and wins |
 | `categories` | Category ids and names to use as filters |

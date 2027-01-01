@@ -115,7 +115,10 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/planner-board.js | `PlnBoard`: the Dashboard whiteboard, upright or sideways |
 | js/features/playbook-data.js | Money playbook maths: `mgBase` (your average month), income tax `mgTax` (rates in `MG_TAX`), scheme rates `MG_SCH`, goals, life cover, rent or buy. Saved in `calculators.guide` |
 | js/features/playbook-tools.js | `MG_T`: every playbook calculator as data (boxes, live defaults, answer); `mgRun`; the check-up `mgCheck` and its order `mgSteps` |
-| js/features/playbook.js | `PlaybookPage` (view `playbook`): six tabs, one calculator (`MgTool`), goal, policy and save-every-month sheets |
+| js/features/playbook-more.js | More calculators added to `MG_T` (loans, cards, insurance, claims, tax finder, risk, funds…), the fund notebook's maths `mgFundSig`, and `MG_GRP`: the heading each calculator sits under (a new calculator must be added there) |
+| js/features/playbook-chapters.js | `MG_CH`: the 18 chapters as data (lessons tied to calculators, mistakes, steps, words, a line on your own numbers). Own words only, never the book's text |
+| js/features/playbook-learn.js | `MgLearn` tab, `MgChapter` page, `MgLesson` under each calculator, `MgFundLog` fund notebook |
+| js/features/playbook.js | `PlaybookPage` (view `playbook`): seven tabs, one calculator (`MgTool`), goal, policy and save-every-month sheets |
 | js/features/budget-page.js | `BudgetPage` |
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |

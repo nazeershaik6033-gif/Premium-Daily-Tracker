@@ -100,6 +100,7 @@ test('stdio: every tool answers with the app\'s numbers', async () => {
     t = await text('net_worth'); assert.match(t, /Liabilities/);
     t = await text('money_playbook'); assert.match(t, /Money check-up: \d+ of \d+ good/); assert.match(t, /do this now/);
     t = await text('money_playbook', { calculator: 'tax' }); assert.match(t, /Salary a year/); assert.match(await text('money_playbook', { calculator: 'zzz' }), /Use one of: payday/);
+    t = await text('money_playbook', { chapter: 'debt' }); assert.match(t, /Lessons[\s\S]*Mistakes[\s\S]*Steps/); assert.match(await text('money_playbook', { chapter: 'zzz' }), /Use one of: money/);
     t = await text('lending_diary'); assert.match(t, /Anil: owes you ₹3,000/);
     t = await text('goals_and_savings'); assert.match(t, /Goa trip/); assert.match(t, /Emergency fund/);
     t = await text('threads', { thread: 'weekend' }); assert.match(t, /OVER BUDGET|of ₹2,000 budget/);

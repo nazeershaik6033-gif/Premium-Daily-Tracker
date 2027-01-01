@@ -2,7 +2,7 @@
 // Rules of thumb and calculators for personal finance, filled from your own entries. The ideas follow
 // "The Money Guide" by Anushka Rathod; the wording is ours, and tax and scheme rates are today's, not the book's.
 // Saved in data.calculators.guide = {v:{tool:{key:value}},          // only what you typed over the live value
-//   goals:[{id,name,emoji,cost,years,infl,ret,have,span}], pol:[{id,kind,name,cover,premium,own,renew}], chk:{tool:{i:1}}}
+//   goals:[{id,name,emoji,cost,years,by,y0,pri,infl,ret,have,span}], pol:[{id,kind,name,cover,premium,own,renew}], chk:{tool:{i:1}}}
 const mgOf=d=>{const G=(((d||{}).calculators||{}).guide)||{};
   return{v:G.v||{},goals:Array.isArray(G.goals)?G.goals:[],pol:Array.isArray(G.pol)?G.pol:[],chk:G.chk||{}}};
 const mgPatch=(d,p)=>({calculators:{...((d||{}).calculators||{}),guide:{...mgOf(d),...p}}});
@@ -125,8 +125,13 @@ function mgGoal(g){
 function mgHave(d,g){const[k,id]=String(g.link||"").split(":");if(!id)return mgN(g.have);const f=L=>(L||[]).find(x=>x.id===id);
   const x=k==="pot"?f(d.savingsPots):k==="goal"?f(d.goals):f(d.goalInvest);if(!x)return mgN(g.have);
   return k==="pot"?sumTry(()=>savPotBal(x,d.expenses||[]),0):k==="goal"?mgN(x.currentBalance):giSum(x).invested}
+// A goal's date is kept as `by`, so the years left go down as time passes. y0 = years it had at the start.
+const mgBy=y=>Date.now()+mgN(y)*3.15576e10,mgLeftY=g=>g.by?Math.max(0,Math.round((g.by-Date.now())/3.15576e10*12)/12):mgN(g.years);
+// Time to move a goal to safe places: it is close, or the money is already enough.
+const mgShift=(g,r)=>r.done&&g.years>3?"You have enough already. Move it to safe places, so a fall can't undo it.":g.years<=3&&mgN(g.y0)>3?"Under 3 years left. Move it to safe places, a part every month.":null;
+// Must-have goals first, then by date. x.fits = the free money still reaches this one.
 function mgGoalsSum(d){
-  const B=mgBase(d),L=mgOf(d).goals.map(g=>({g,r:mgGoal({...g,have:mgHave(d,g)})})),sip=L.reduce((s,x)=>s+x.r.sip,0);
+  const B=mgBase(d),L=mgOf(d).goals.map(g=>{const q={...g,years:mgLeftY(g)};return{g:q,r:mgGoal({...q,have:mgHave(d,q)})}}).sort((a,b)=>(a.g.pri||2)-(b.g.pri||2)||a.g.years-b.g.years),sip=L.reduce((s,x)=>s+x.r.sip,0);let run=0;for(const x of L){run+=x.r.sip;x.fits=run<=B.free+1}
   return{L,sip,free:B.free,ok:sip<=B.free+1,short:Math.max(0,sip-B.free)};
 }
 
