@@ -62,8 +62,15 @@ const mounted = page => page.waitForFunction(() => document.getElementById('root
 const stored = page => page.evaluate(async () => JSON.parse((await window.storage.get('etp-data-u_t')).value));
 
 // Data used by several tests: two accounts, two cards, income and spending over three months.
+// Noon on a day, `m` months from this one. On the 1st itself before noon, a moment ago instead: "this month's" rows must already have happened.
+const seedNoon = (m, d) => {
+  const n = new Date(), t = new Date(n.getFullYear(), n.getMonth() + m, d, 12).getTime(), start = new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  return m === 0 && d === 1 ? Math.max(start, Math.min(t, n.getTime() - 6e4)) : t;
+};
+// (seedData runs inside the page, so it carries its own copy.)
 async function seedData(extra) {
-  const now = new Date(), D = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const now = new Date(), noon = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const D = (m, d) => m === 0 && d === 1 ? Math.max(noon(0, 1) - 432e5, Math.min(noon(0, 1), now.getTime() - 6e4)) : noon(m, d);
   const E = (id, amount, category, m, d, merchant, more = {}) => ({ id, type: 'expense', amount, category, date: D(m, Math.min(d, 28)), merchant, currency: '₹', accountId: 'acc_bank', ...more });
   const data = {
     accounts: [{ id: 'acc_default', name: 'Cash', type: 'cash', currency: '₹', emoji: '💵' }, { id: 'acc_bank', name: 'HDFC Savings', type: 'checking', currency: '₹', emoji: '🏦' }],
@@ -918,7 +925,7 @@ test('Add expense: Grocery category offers Add items; the items save on the expe
 
 // ---------- money moves ----------
 const moneySeed = () => {
-  const now = new Date(), D = (d, m = 0) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const D = (d, m = 0) => seedNoon(m, d);
   return {
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', currency: '₹', emoji: '💵' }, { id: 'acc_bank', name: 'HDFC Savings', type: 'checking', currency: '₹', emoji: '🏦' }],
     cards: [{ id: 'cardA', name: 'HDFC Regalia', last4: '1234', limit: 200000 }],
@@ -1292,7 +1299,7 @@ test('Calculators: budget hero, tool tiles with live numbers, EMI calculator, re
   await p.evaluate(() => window.__etpGo('calculators')); await p.waitForTimeout(400);
   assert.equal(await p.locator('[data-hero="budget"]').count(), 1, 'budget hero');
   const ids = await p.locator('[data-calc]').evaluateAll(es => es.map(e => e.dataset.calc));
-  assert.deepEqual(ids, ['goalInvest', 'bankStmt', 'expPlanner', 'investCalc', 'debtPlan', 'emi']);
+  assert.deepEqual(ids, ['playbook', 'goalInvest', 'bankStmt', 'expPlanner', 'investCalc', 'debtPlan', 'emi']);
   assert.match(await p.locator('[data-calc="bankStmt"]').innerText(), /2 to review/);
   // EMI: ₹5,00,000 at 10.5% for 5 years is ₹10,746.95 a month, ₹1,44,817 interest.
   await p.locator('[data-calc="emi"]').click(); await p.waitForTimeout(300);
@@ -1309,7 +1316,7 @@ test('Calculators: budget hero, tool tiles with live numbers, EMI calculator, re
   // Reorder.
   await p.getByRole('button', { name: '⇅ Reorder' }).click(); await p.waitForTimeout(200);
   await p.locator('button[aria-label="Move after Goal investing"]').click(); await p.waitForTimeout(300);
-  assert.deepEqual((await stored(p)).calculators.order.slice(0, 2), ['bankStmt', 'goalInvest']);
+  assert.deepEqual((await stored(p)).calculators.order.slice(0, 3), ['playbook', 'bankStmt', 'goalInvest']);
   assert.deepEqual(p.errors, []);
 });
 
@@ -1453,7 +1460,7 @@ test('Loans everywhere: Debt plan, net worth, Home EMI card and budget loans in 
   assert.match(adv, /HDFC card\s*Best pick/); assert.match(adv, /Bajaj Finance\s*Lock-in until/);
   assert.match(await p.locator('[data-adv="plan"]').innerText(), /to HDFC card, .* to SBI/);
   assert.match(await p.locator('[data-adv="verdict"]').innerText(), /Prepaying wins|Investing could earn/);
-  assert.match(await p.locator('[data-adv="debtfree"]').innerText(), /\w{3} \d{4} → \w{3} \d{4}/);
+  assert.match(await p.locator('[data-adv="debtfree"]').innerText(), /\w{3,4} \d{4} → \w{3,4} \d{4}/);
   await p.getByRole('tab', { name: 'Refinance' }).click(); await p.locator('[data-adv="nr"]').fill('6'); await p.waitForTimeout(200);
   assert.match(await p.locator('[data-adv="refi"]').innerText(), /Worth switching|Not worth switching/);
   assert.deepEqual(p.errors, []);
@@ -1485,7 +1492,7 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   const p = await newPage({ seed });
   const row = p.locator('[data-home="shortcuts"]');
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
   assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
   assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
@@ -1509,9 +1516,9 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
   for (let i = 0; i < 6; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
   await p.waitForTimeout(200);
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'planner', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
   assert.equal((await stored(p)).homeShortcuts, null);
@@ -1523,7 +1530,7 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   seed.homeShortcuts = ['paste', 'cards'];
   const p = await newPage({ seed });
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.equal(await p.locator('[data-sub="g_spend"]').innerText(), '7 tools');
   assert.match(await p.locator('[data-sub="g_debt"]').innerText(), /tools|needs? you/);
   // Debt: five tools, all on the arc, none needing a drag.
@@ -1554,14 +1561,18 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   for (const g of ['g_money', 'g_debt', 'g_save', 'g_spend']) await p.locator(`[data-scrow="${g}"] [aria-label="Remove"]`).first().click();
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'planner', 'salary', 'g_off']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'planner', 'playbook', 'salary', 'g_off']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'salary', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'salary', 'edit']);
   // Salary is added to rows saved before it existed, and stays away once removed.
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="salary"] [aria-label="Remove"]').click();
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'edit']);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'edit']);
+  await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-scrow="playbook"] [aria-label="Remove"]').click();
+  await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'edit'], 'Playbook stays away once removed');
   assert.deepEqual(p.errors, []);
 });
 
@@ -2416,6 +2427,201 @@ test('Planner Dashboard: zoom in, out and fit; the board never leaves the screen
   await p.getByLabel('Close the dashboard').click(); await p.waitForTimeout(300); await p.getByLabel('Dashboard').first().click(); await p.waitForTimeout(300); assert.match(await p.locator('[data-pln="board-zoom"]').innerText(), /150%/, 'remembered');
   await p.getByLabel('Back to 100%').click(); await p.getByLabel('Zoom out').click(); await p.waitForTimeout(200); assert.equal((await m()).z, '0.9'); assert.ok((await m()).sw <= 1);
   await p.locator('[data-bbox="bills"]').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-pln="board-bills"]').count(), 1); assert.deepEqual(p.errors, []);
+});
+
+test('Playbook maths: tax, home, EMI, life cover, top-up, goals and deposits match worked examples', async () => {
+  const p = await newPage(), r = await p.evaluate(() => {
+    const d = { currency: '₹', expenses: [], accounts: [], calculators: {} }, run = (id, v) => mgRun(id, d, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)])));
+    const tax = v => mgTax({ age: 'u', par: 'n', city: '40', basic: 0, ...v }), near = (a, b, t) => Math.abs(a - b) <= t, O = MG_TAX.old, N = MG_TAX.neu;
+    return {
+      // 9 lakh salary, 1 lakh HRA freed, 1.5 lakh in 80C, 25,000 health insurance: Rs 28,600 in the old regime.
+      old: tax({ gross: 900000, hra: 100000, basic: 400000, rent: 11667, c80: 150000, d80: 25000 }).oldT,
+      free: tax({ gross: 1275000 }).newT, edge: tax({ gross: 1300000 }).newT, high: tax({ gross: 2475000 }).newT, old5: mgTaxOn(500000, O.slabs('u'), O.reb, true),
+      sur: [mgTaxOn(5000000, N.slabs, N.reb), mgTaxOn(5010000, N.slabs, N.reb), mgTaxOn(6000000, N.slabs, N.reb)], need: (() => { const t = tax({ gross: 1000000 }); return [t.best, mgTaxOn(t.incO - t.need, O.slabs('u'), O.reb, true) <= t.newT]; })(),
+      age: mgTaxOn(800000, O.slabs('60'), O.reb, true), hra: [mgHra({ rent: 20000, basic: 600000, hra: 300000, city: '50' }), mgHra({ rent: 0, basic: 600000, hra: 300000, city: '50' })],
+      gain: [['eq', 14], ['eq', 6], ['gold', 20], ['debt', 60], ['prop', 30]].map(([kind, months]) => { const g = mgGain({ kind, months, buy: 300000, sell: 500000, slab: 30 }); return [g.tax, g.wait]; }),
+      emi: [lnEmi(2000000, 240, 7), lnEmi(2000000, 360, 8.5)], extra: (() => { const x = mgPayoff(2000000, 7, lnEmi(2000000, 240, 7), lnEmi(2000000, 240, 7)); return x.n < 220 && x.n > 190; })(),
+      loan: near(mgLoanFor(lnEmi(3000000, 240, 8.5), 240, 8.5), 3000000, 50), net: run('home', { price: 3000000, inc: 100000, emis: 0, have: 900000 }).rules.map(x => x[0]),
+      home: run('home', { price: 9000000, inc: 100000, emis: 0 }).rules.map(x => x[0]), car: run('car', { price: 500000, inc: 110000 }).rules.map(x => x[0]),
+      life: mgLife({ exp: 100000, mult: 20, goals: 10000000, debt: 16000000, cover: 0, assets: 11500000 }).gap, claims: (({ topup, sup }) => [topup.top, topup.you, sup.top, sup.you])(mgClaims({ base: 1e6, top: 2e6, ded: 1e6, c1: 6e5, c2: 5e5, c3: 11e5 })),
+      goal: (() => { const g = mgGoal({ cost: 1000000, years: 10, infl: 6, ret: 12, have: 0 }); return [Math.round(g.fv), near(mgSipFv(g.sip, 12, 120), g.fv, 1)]; })(), ret: mgGoal({ cost: 600000, years: 25, infl: 6, ret: 11, span: 25 }).fv > 5.5e7,
+      ppf: Math.round(MG_T.scheme.calc({ id: 'ppf', amt: 150000, rate: 0 }, x => x, d, {}).val), card: run('card', { sp: 60000 / 12, pct: 5, cap: 2000, fee: 499 }).val, never: run('card', { sp: 1000, pct: 1, fee: 999 }).lab,
+      study: (() => { const s = mgStudy({ loan: 2000000, rate: 10, course: 24, grace: 6, ten: 5, pay: 0, next: 100000, own: 0 }); return [s.course, s.grace, near(s.out, s.emi * 60, 1), s.back > 24 && s.back < 40]; })(),
+      rent: (() => { const x = mgRentBuy({ price: 6e6, rent: 18000, down: 30, rate: 8.5, ten: 20, years: 15, rise: 5, grow: 6, ret: 10, up: 1, fees: 8 }), y = mgRentBuy({ price: 6e6, rent: 40000, down: 30, rate: 8.5, ten: 20, years: 15, rise: 8, grow: 9, ret: 6, up: 1, fees: 8 }); return [x.r > x.b, y.b > y.r, y.even > 0, x.buy.length]; })(),
+      min: mgMinDue({ bal: 50000, rate: 3.5, min: 5 }).n > 120, keep: [run('keep', {}).val, run('keep', { beh: 3, cat: 80 }).val, run('keep', { beh: 3, cat: 40 }).val, run('keep', { left: 2 }).val],
+      fund: run('fund', { kind: 'act', aumA: 31893, aumB: 1139, turnA: 42, turnB: 161, topA: 52, topB: 56 }).say, blank: Object.keys(MG_T).filter(k => { const x = mgRun(k, d); return /NaN|undefined|Infinity/.test(JSON.stringify([x.lab, x.val, x.say, x.rows, x.rules, x.table])); }),
+    };
+  });
+  assert.equal(r.old, 28600); assert.equal(r.free, 0); assert.equal(r.edge, 26000); assert.equal(r.high, 312000); assert.equal(r.old5, 0); assert.deepEqual(r.need, ['new', true]); assert.equal(r.age, 72800);
+  assert.equal(r.sur[0], 1123200); assert.equal(r.sur[1] - r.sur[0], 10400, 'no cliff just over 50 lakh'); assert.equal(r.sur[2], Math.round(1380000 * 1.1 * 1.04));
+  assert.deepEqual(r.hra, [180000, 0]); assert.deepEqual(r.gain, [[9750, 0], [41600, 7], [62400, 5], [62400, 0], [26000, 0]]);
+  assert.deepEqual(r.emi.map(Math.round), [15506, 15378]); assert.ok(r.extra && r.loan); assert.deepEqual(r.net, [true, true, true, true]); assert.deepEqual(r.home, [false, true, false, true]); assert.deepEqual(r.car, [true, true, true]);
+  assert.equal(r.life, 38500000); assert.deepEqual(r.claims, [100000, 1100000, 1200000, 0]); assert.deepEqual(r.goal, [1790848, true]); assert.ok(r.ret); assert.ok(Math.abs(r.ppf - 4068209) < 3, r.ppf); assert.equal(r.card, '₹2,501'); assert.equal(r.never, 'You lose a year');
+  assert.deepEqual(r.study, [400000, 100000, true, true]); assert.deepEqual(r.rent, [true, true, true, 16]); assert.ok(r.min); assert.deepEqual(r.keep, ['Wait and watch', 'Switch to index', 'Switch fund', 'Move to safe']);
+  assert.match(r.fund, /Fund A passes more/); assert.deepEqual(r.blank, []); assert.deepEqual(p.errors, []);
+});
+
+test('Playbook: check-up from your data, a calculator that remembers, policies', async () => {
+  const p = await plnPage(), go = () => p.evaluate(() => window.__etpGo('playbook')), G = async () => (await stored(p)).calculators.guide;
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.locator('[data-sc="playbook"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('[data-mg="check"]').innerText(), /\d+ of \d+ good[\s\S]*Next:/); assert.equal(await p.locator('[data-step="now"]').count(), 1);
+  await p.locator('[data-check="health"] button').first().click(); assert.match(await p.locator('[data-check="health"]').innerText(), /Rule: Your own cover/);
+  // Live values fill the boxes; yours are kept, and one tap goes back.
+  await p.locator('[data-tab="decide"]').click(); await p.locator('[data-tool="home"]').click(); await p.waitForTimeout(300); const inc = p.locator('[data-in="inc"]'), was = await inc.inputValue(); assert.match(was, /\d/); assert.match(await p.locator('[data-mg="page"]').innerText(), /live/);
+  await p.locator('[data-in="price"]').fill('3000000'); await inc.fill('200000'); await p.locator('[data-in="emis"]').fill('0'); await p.waitForTimeout(1200); assert.equal(await p.locator('[data-rule="ok"]').count(), 4); assert.equal((await G()).v.home.inc, '200000');
+  await p.getByRole('checkbox').first().click(); await p.waitForTimeout(200); assert.equal((await G()).chk.home[0], 1); await p.getByText("Use my app's numbers").click(); assert.equal(await inc.inputValue(), was);
+  await p.getByText('Compare with renting').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-mg="tool-rentbuy"]').count(), 1); await p.locator('[data-mg="line"] svg').scrollIntoViewIfNeeded(); const ln = await p.locator('[data-mg="line"] svg').boundingBox(); await p.mouse.move(ln.x + 2, ln.y + 30); assert.match(await p.locator('[data-mg="line-at"]').innerText(), /After 0 years/);
+  await p.getByLabel('back').first().click(); assert.equal(await p.locator('[data-mg="tool-home"]').count(), 1); assert.equal((await G()).v.home.inc, undefined); await p.getByLabel('back').first().click();
+  // A policy: add, it counts in the check-up, edit, delete.
+  await p.locator('[data-tab="protect"]').click(); await p.getByText('+ Add', { exact: true }).click(); await p.waitForTimeout(300); await p.getByLabel('Name', { exact: true }).fill('Star Health'); await p.locator('[data-in="p-cover"]').fill('1500000'); await p.locator('[data-in="p-prem"]').fill('18000'); await p.getByLabel('Renews on').fill('2027-03-10');
+  await p.getByText('Add the renewal to Upcoming expenses').click(); await p.getByRole('button', { name: 'Add policy', exact: true }).click(); await p.waitForTimeout(400); let d = await stored(p); assert.equal(d.calculators.guide.pol[0].cover, 1500000); assert.ok(d.upcomingExpenses.some(x => x.title === 'Star Health renewal' && x.amount === 18000));
+  await p.locator('[data-tab="check"]').click(); assert.equal(await p.locator('[data-check="health"]').getAttribute('data-st'), 'good');
+  await p.locator('[data-tab="protect"]').click(); await p.locator('[data-pol]').click(); await p.waitForTimeout(300); await p.getByText('Delete policy').click(); await p.waitForTimeout(300); await p.getByText('Delete policy').last().click(); await p.waitForTimeout(400); assert.equal((await G()).pol.length, 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Playbook goals: take one from the app, add one, save for it by itself, delete it, kept after a reload', async () => {
+  const p = await plnPage(), G = async () => (await stored(p)).calculators.guide; let d; await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400);
+  // Goals: take one from the app, add one, save for it by itself, make it later, delete it.
+  await p.locator('[data-tab="goals"]').click(); await p.locator('[data-found]').first().click(); await p.waitForTimeout(300); assert.match((await G()).goals[0].link, /^(goal|gi):/); await p.getByText('+ Add', { exact: true }).click(); await p.waitForTimeout(300); await p.getByText('🚗 Car').click();
+  assert.match(await p.locator('[data-mg="goal-live"]').innerText(), /Save ₹[\d,]+ a month/); await p.getByRole('button', { name: 'Add goal', exact: true }).click(); await p.waitForTimeout(400); const car = p.locator('[data-goal]').filter({ hasText: 'Car' }); const before = (await G()).goals.find(g => g.name === 'Car').years;
+  await car.getByText(/^1 year later/).click(); await p.waitForTimeout(300); assert.equal((await G()).goals.find(g => g.name === 'Car').years, before + 1); await car.getByText('Save every month').click(); await p.waitForTimeout(300); await p.getByLabel('Amount a month').fill('7000'); await p.getByLabel('Day of the month').fill('20');
+  await p.getByRole('button', { name: /^Save ₹7,000/ }).click(); await p.waitForTimeout(500); d = await stored(p); const pot = d.savingsPots.find(x => x.name === 'Car'), plan = d.savingsAuto.plans.find(x => x.potId === pot.id); assert.equal(plan.amount, 7000); assert.equal(new Date(plan.nextDate).getDate(), 20); assert.equal(d.calculators.guide.goals.find(g => g.name === 'Car').link, 'pot:' + pot.id);
+  assert.match(await car.innerText(), /Saving by itself/); await car.getByLabel('Edit Car').click(); await p.waitForTimeout(300); await p.getByText('Delete goal').click(); await p.waitForTimeout(300); await p.getByText('Delete goal').last().click(); await p.waitForTimeout(400); assert.equal((await G()).goals.length, 1);
+  await p.reload(); await mounted(p); assert.equal((await G()).goals.length, 1); assert.deepEqual(p.errors, []);
+});
+
+test('Playbook maths, part 2: loans, insurance, rent, sale, risk, sweep, banks and the fund notebook', async () => {
+  const p = await newPage(), r = await p.evaluate(() => {
+    const d = { currency: '₹', expenses: [], accounts: [], calculators: {} }, run = (id, v) => mgRun(id, d, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)])));
+    return {
+      irr: mgIrr(50000, 20, mgAnn(50000, 6, 20)), endow: run('endow', { prem: 50000, yrs: 20, end: 1000000 }).val,
+      borrow: [{ kind: 'bet' }, { kind: 'earn', rate: 9, ret: 11, inc: 100000, emis: 0 }, { kind: 'use', rate: 14, ret: 10, inc: 200000, emis: 0 }, { kind: 'use', rate: 14, ret: 10, inc: 20000, emis: 0 }].map(v => run('borrow', v).val),
+      ratio: [[100, 0], [1000, 100], [100, 200], [300, 150]].map(([own, owe]) => run('ratio', { own, owe, home: 'n' }).st),
+      prepay: run('prepay', { bal: 3000000, rate: 8.75, emi: 27000, ten: 10, low: 8.25, fee: 10000 }).table.rows.map(x => x[2][0]), small: run('prepay', { bal: 3000000, rate: 12, emi: 20000 }).lab, rise: run('rise', { bal: 3000000, rate: 8.5, left: 20, up: 1 }).val,
+      points: run('reward', { sp: 10000, cb: 1, cf: 0, pt: 4, val: .25, pf: 0 }).val, cash: run('cardcost', { kind: 'cash', amt: 10000, fee: 3, days: 30, rate: 3.5 }).val, fx: run('cardcost', { kind: 'fx', amt: 10000, fee: 3 }).val,
+      fxl: run('fxloan', { ri: 10, rf: 10, fall: 0 }).val, fxl3: run('fxloan', { ri: 10, rf: 10, fall: 3 }).lab, joint: run('joint', { a: 100000, b: 0, emis: 0, rate: 8.5, yrs: 20, cap: 35 }).val === fm(Math.round(mgLoanFor(35000, 240, 8.5))),
+      rentno: [run('rentno', { inc: 50000, rent: 12000 }).val, run('rentno', { inc: 50000, rent: 6000 }).val], sale: [{ sell: 8e6, buy: 4.5e6 }, { sell: 8e6, buy: 4.5e6, home: 2e6, bond: 1.5e6 }, { kind: 'land', sell: 8e6, buy: 4e6, home: 4e6 }].map(v => run('sale', v).val),
+      risk: [{ yrs: 2 }, { yrs: 20, ef: 6, emi: 0, fall: 'a', know: '2' }, { yrs: 20, ef: 6, emi: 0, fall: 'd', know: '2' }, { yrs: 20, ef: 1, emi: 50, pay: 'v', fall: 'd', know: '2' }].map(v => run('risk', v).val), kinds: [.5, 2, 4, 6, 15].map(yrs => run('kind', { yrs }).val),
+      sweep: run('sweep', { bal: 250000, keep: 50000, sav: 3, fd: 7 }).val, before: [run('before', {}).val, run('before', { what: 'y', when: 'y', ef: 'y', lose: 'y', past: 'y', who: 'y', own: 'y' }).st, run('before', { what: 'y', when: 'y', lose: 'y', past: 'y', who: 'y', own: 'y', wait: 'y' }).st],
+      banks: mgBanks({ accounts: [{ id: 'x', name: 'HDFC Savings', type: 'savings', opening: 300000 }], expenses: [], investments: [{ id: 'f', type: 'fd', name: 'HDFC FD', invested: 400000, current: 400000 }, { id: 'g', type: 'fd', name: 'SBI FD', invested: 100000, current: 100000 }] }).map(b => [b.n, b.x]),
+      sig: [[[10, 12], [9, 12]], [[14, 12], [11, 12]], [[14, 12], [15, 12]]].map(L => mgFundSig({ rows: L.map(([ret, ben], i) => ({ y: 2025 + i, ret, ben })) }).st), mgr: mgFundSig({ rows: [{ y: 2025, mgr: 'A' }, { y: 2026, mgr: 'B' }] }).out[0],
+      find: run('find', { rent: 'y', edu: 'y' }).val, wait: run('wait', { sip: 5000, yrs: 20, late: 0 }).val, adv: [run('adv', { reg: 'y', fix: 'y', beat: 'y', proc: 'y' }).st, run('adv', {}).st],
+      goal: [mgLeftY({ years: 5 }), Math.round(mgLeftY({ years: 9, by: mgBy(2) })), !!mgShift({ years: 2, y0: 6 }, {}), mgShift({ years: 6, y0: 6 }, {}), !!mgShift({ years: 6, y0: 6 }, { done: true })],
+      // Every calculator sits in exactly one group of its own tab, every lesson link works, and ids are unique.
+      grouped: Object.keys(MG_T).filter(k => Object.entries(MG_GRP).flatMap(([t, G]) => G.flatMap(g => g[1].map(x => [x, t]))).filter(x => x[0] === k && x[1] === MG_T[k].tab).length !== 1),
+      links: MG_CH.flatMap(x => [...x.les.map(l => l[2]), ...x.do.map(q => q[1] && q[1].tool)]).filter(x => x && !MG_T[x]), ids: new Set(MG_CH.map(x => x.id)).size, no: Object.keys(MG_T).filter(k => !mgLesOf(k).length),
+      say: MG_CH.map(x => mgChSay(d, x)).filter(x => /NaN|undefined|Infinity/.test(x || '')), chk: mgCheck(d).items.map(x => x.id).filter(k => !mgChOfCheck(k)),
+    };
+  });
+  assert.ok(Math.abs(r.irr - 6) < .01, r.irr); assert.equal(r.endow, '0% a year'); assert.deepEqual(r.borrow, ['A bad one', 'A good one', 'Borderline', 'A bad one']); assert.deepEqual(r.ratio, ['good', 'good', 'bad', 'bad']);
+  const n = r.prepay.map(x => +x.replace(/[^\d]/g, '')); assert.ok(n[1] < n[0] && n[2] < n[1] && n[3] < n[0], JSON.stringify(n)); assert.equal(r.small, 'The EMI is too small'); assert.match(r.rise, /^\d+ years/); assert.equal(r.points, '₹0 a year'); assert.equal(r.cash, '₹1,003'); assert.equal(r.fx, '₹354');
+  assert.equal(r.fxl, '₹0'); assert.match(r.fxl3, /Indian loan costs less/); assert.ok(r.joint); assert.deepEqual(r.rentno, ['₹5,000 a month', '₹1,000 a month']); assert.deepEqual(r.sale, ['₹4,55,000', '₹0', '₹2,60,000']);
+  assert.deepEqual(r.risk, ['Keep it all safe', 'Careful', 'High growth', 'Balanced']); assert.deepEqual(r.kinds, ['Parking money', 'Short debt funds', 'Good quality debt', 'Hybrid funds', 'Index and flexi cap']); assert.equal(r.sweep, '₹8,000 a year'); assert.deepEqual(r.before, ['0 of 8', 'good', 'bad']);
+  assert.deepEqual(r.banks, [['HDFC', 700000], ['SBI', 100000]]); assert.deepEqual(r.sig, ['bad', 'good', 'good']); assert.match(r.mgr, /New fund manager/); assert.equal(r.find, '2 savings'); assert.equal(r.wait, '₹0'); assert.deepEqual(r.adv, ['good', 'bad']);
+  assert.deepEqual(r.goal, [5, 2, true, null, true]); assert.deepEqual(r.grouped, []); assert.deepEqual(r.links, []); assert.equal(r.ids, 18); assert.deepEqual(r.say, []); assert.deepEqual(r.chk, []); assert.deepEqual(r.no, []); assert.deepEqual(p.errors, []);
+});
+
+test('Playbook Learn: chapters, lessons that open calculators and back, steps, words, fund notebook, claim steps', async () => {
+  const p = await plnPage(), G = async () => (await stored(p)).calculators.guide, pg = () => p.locator('[data-mg="page"]').innerText(); await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400);
+  // From a check to the chapter that explains it, into a calculator, and all the way back.
+  await p.locator('[data-check="ef"] button').first().click(); await p.getByText('Why this matters').click(); await p.waitForTimeout(200); assert.equal(await p.locator('[data-chapter="efund"]').count(), 1); assert.match(await p.locator('[data-mg="ch-you"]').innerText(), /You have [\d.]+ months ready/);
+  await p.locator('[data-go="efund"]').click(); await p.waitForTimeout(200); assert.match(await p.locator('[data-mg="tool-efund"]').innerText(), /The lesson behind it/); await p.locator('[data-lesson="efund"]').first().click(); await p.waitForTimeout(200); assert.equal(await p.locator('[data-chapter="efund"]').count(), 1);
+  for (let i = 0; i < 3; i++) await p.getByLabel('back').first().click(); await p.waitForTimeout(200); assert.equal(await p.locator('[data-mg="check"]').count(), 1);
+  // Read one: a step is ticked, "Done" opens the next chapter and the count goes up.
+  await p.locator('[data-tab="learn"]').click(); assert.match(await p.locator('[data-mg="learn"]').innerText(), /0 of 18/); await p.locator('[data-ch="debt"]').click(); await p.waitForTimeout(200); assert.match(await pg(), /Mistakes to avoid/);
+  await p.getByRole('checkbox').first().click(); await p.waitForTimeout(200); assert.equal((await G()).chk.ch_debt[0], 1); await p.getByText('Done. Next: Income tax').click(); await p.waitForTimeout(300); assert.equal(await p.locator('[data-chapter="tax"]').count(), 1); assert.equal((await G()).chk.read.debt, 1);
+  await p.getByLabel('back').first().click(); await p.waitForTimeout(200); assert.match(await p.locator('[data-mg="learn"]').innerText(), /1 of 18/); assert.match(await p.locator('[data-ch="debt"]').innerText(), /1 of 3 steps/);
+  await p.getByLabel('Find a word').fill('nav'); await p.locator('[data-word="NAV"]').click(); await p.waitForTimeout(200); assert.equal(await p.locator('[data-chapter="mf"]').count(), 1);
+  // Fund notebook: add a fund, two years, the signal, edit, delete.
+  await p.locator('[data-go="log"]').click(); await p.waitForTimeout(200); await p.getByText('+ Add', { exact: true }).click(); await p.waitForTimeout(300); await p.getByLabel('Fund name').fill('Big Cap Fund'); await p.getByRole('button', { name: 'Add fund', exact: true }).click(); await p.waitForTimeout(400);
+  const yr = async (btn, ret, ben) => { await p.getByRole('button', { name: btn }).click(); await p.waitForTimeout(300); await p.locator('[data-in="f-ret"]').fill(ret); await p.locator('[data-in="f-ben"]').fill(ben); await p.getByRole('button', { name: 'Save year' }).click(); await p.waitForTimeout(400); };
+  await yr('Add the first year', '9', '12'); await yr('Add a year', '8', '11'); let f = (await G()).funds[0]; assert.deepEqual(f.rows.map(x => x.y).sort(), [2025, 2026]); assert.match(await p.locator('[data-fund]').innerText(), /Behind its benchmark in 2 of the last 2/);
+  await p.getByLabel('Edit 2026').click(); await p.waitForTimeout(300); await p.getByText('Delete this year').click(); await p.waitForTimeout(400); assert.equal((await G()).funds[0].rows.length, 1); await p.getByText('Big Cap Fund').click(); await p.waitForTimeout(300); await p.getByText('Delete fund').click(); await p.waitForTimeout(300); await p.getByText('Delete fund').last().click(); await p.waitForTimeout(400); assert.equal((await G()).funds.length, 0);
+  // Claim steps change with what happened, each with its own ticks. A tick chip is kept.
+  await p.getByLabel('back').first().click(); await p.getByLabel('back').first().click(); await p.locator('[data-tab="protect"]').click(); await p.locator('[data-tool="claim"]').click(); await p.getByRole('checkbox').first().click(); await p.waitForTimeout(200); await p.getByText('A death claim', { exact: true }).click(); await p.waitForTimeout(200);
+  assert.match(await pg(), /Death certificate/); assert.equal(await p.getByRole('checkbox').first().getAttribute('aria-checked'), 'false'); assert.equal((await G()).chk.claim_plan[0], 1); await p.getByLabel('back').first().click();
+  await p.locator('[data-tab="tax"]').click(); await p.locator('[data-tool="find"]').click(); await p.locator('[data-tick="rent"]').click(); await p.waitForTimeout(1200); assert.match(await pg(), /1 saving[\s\S]*80GG/); assert.equal((await G()).v.find.rent, 'y'); await p.locator('[data-tick="rent"]').click(); await p.waitForTimeout(1200); assert.ok(!((await G()).v.find || {}).rent);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Playbook: must-have goals come first, and a near goal says move to safe', async () => {
+  const p = await plnPage(); await p.evaluate(async () => { const d = JSON.parse((await window.storage.get('etp-data-' + localStorage.getItem('etp-active-user'))).value), g = (id, name, pri, years, y0, cost) => ({ id, name, emoji: '🎯', pri, cost, years, y0, by: mgBy(years), infl: 6, ret: null, have: 0, span: 1 });
+    d.calculators = { ...d.calculators, guide: { goals: [g('a', 'Camera', 3, 1, 1, 90000), g('b', 'College', 1, 2, 8, 200000)] } }; await window.storage.set('etp-data-' + localStorage.getItem('etp-active-user'), JSON.stringify(d)); });
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400); await p.locator('[data-tab="goals"]').click(); await p.waitForTimeout(200);
+  assert.deepEqual(await p.locator('[data-goal]').evaluateAll(L => L.map(e => e.dataset.goal)), ['b', 'a']); assert.match(await p.locator('[data-goal="b"]').innerText(), /Must have[\s\S]*Move it to safe places/); assert.match(await p.locator('[data-goal="a"]').innerText(), /Nice to have/); assert.equal(await p.locator('[data-mg="goal-shift"]').count(), 1); assert.deepEqual(p.errors, []);
+});
+
+// Every calculator and chapter fits a small phone. Split by tab so the workers share it.
+// A small PDF made here: one line of text on each page, n pages.
+const tinyPdf = lines => {
+  const O = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${lines.length}/Kids[${lines.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  for (const [i, l] of lines.entries()) {
+    const s = `BT /F1 24 Tf 40 700 Td (${l}) Tj ET`;
+    O.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${s.length}>>stream\n${s}\nendstream`);
+  }
+  let b = '%PDF-1.4\n'; const at = [];
+  O.forEach((x, i) => { at.push(b.length); b += `${i + 1} 0 obj\n${x}\nendobj\n`; });
+  const x = b.length;
+  b += `xref\n0 ${O.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${O.length + 1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(b, 'latin1');
+};
+const bookPages = (from, n) => tinyPdf(Array.from({ length: n }, (_, i) => ({ 32: 'Chapter 2 Money', 52: 'Chapter 3 Debts', 224: 'Chapter 8 Life' })[from + i] || `Text of page ${from + i}`));
+
+test('Playbook book: every chapter has a summary and pages, your PDF opens at the right ones and stays on the phone', async () => {
+  const p = await plnPage();
+  const bad = await p.evaluate(() => MG_CH.filter(x => { const P = MG_PG[x.id], S = MG_SUM[x.id];
+    return !P || !S || S.length < 2 || P.l.length !== x.les.length || [P.r, ...P.l].some(r => r[0] > r[1] || r[0] < 1 || r[1] > 400); }).map(x => x.id));
+  assert.deepEqual(bad, []);
+  const book = async () => ((await stored(p)).calculators.guide || {}).book;
+  await p.evaluate(() => window.__etpGo('playbook'));
+  await p.click('[data-tab=learn]'); await p.click('[data-ch=debt]');
+  assert.match(await p.locator('[data-mg=ch-sum]').innerText(), /Not every loan is bad/);
+  // No PDF yet: the button asks for it, then opens the pages that were asked for.
+  await p.locator('[data-les="0"] [data-pages]').click();
+  await p.waitForSelector('[data-mg=book-sheet]');
+  // The second part first and with a name that says nothing: the chapter pages place each file.
+  await p.setInputFiles('[aria-label="Book PDF"]', [
+    { name: 'b.pdf', mimeType: 'application/pdf', buffer: bookPages(21, 50) }, { name: 'a.pdf', mimeType: 'application/pdf', buffer: bookPages(221, 10) }]);
+  await p.waitForSelector('[data-page="53"] canvas[data-drawn]');
+  assert.deepEqual((await book()).files.map(f => [f.name, f.from, f.n]), [['b.pdf', 21, 50], ['a.pdf', 221, 10]]);
+  assert.match(await p.locator('[data-mg=reader-at]').innerText(), /Page 53 · pages 53–55/);
+  await p.getByText('Show the page before').click();
+  await p.waitForSelector('[data-page="52"] canvas[data-drawn]');
+  await p.getByLabel('Close the book').click();
+  // The page you stopped at is kept for the whole chapter.
+  await p.locator('[data-pages="52-67"]').click();
+  await p.waitForSelector('[data-page="52"] canvas[data-drawn]');
+  await p.locator('[data-page="60"]').evaluate(e => { e.parentElement.scrollTop = e.offsetTop; });
+  await p.waitForSelector('[data-page="60"] canvas[data-drawn]');
+  await p.getByLabel('Close the book').click();
+  await p.waitForSelector('[data-pages="60-60"]');
+  assert.equal((await book()).at.debt, 60);
+  // Saving something else in the Playbook keeps the book and the fund notebook.
+  await p.getByRole('button', { name: /^Done\. Next/ }).click(); await p.waitForTimeout(300);
+  assert.equal((await book()).files.length, 2);
+  assert.deepEqual(await p.evaluate(() => { const d = { calculators: { guide: { funds: [1], book: 2 } } }, g = mgPatch(d, { chk: { a: 1 } }).calculators.guide; return [g.funds, g.book]; }), [[1], 2]);
+  // A page you don't have asks for the other part. After a reload the PDF is still there.
+  await p.reload(); await mounted(p);
+  await p.evaluate(() => window.__etpGo('playbook'));
+  await p.click('[data-tab=learn]'); await p.click('[data-ch=gold]');
+  await p.locator('[data-les="0"] [data-pages]').click();
+  assert.match(await p.locator('[data-mg=book-sheet]').innerText(), /not in the files you added/);
+  await p.getByLabel('Remove a.pdf').click();
+  await p.getByRole('button', { name: 'Remove PDF' }).click();
+  await p.waitForFunction(() => document.querySelectorAll('[data-book]').length === 1);
+  assert.equal((await book()).files.length, 1);
+  await p.keyboard.press('Escape');
+});
+
+for (const tabs of [['check', 'protect'], ['decide'], ['tax', 'grow'], ['learn', 'goals']]) test('Playbook fits 340 px: ' + tabs.join(', '), async () => {
+  const p = await plnPage(); await p.setViewportSize({ width: 340, height: 700 }); await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400);
+  // A wide font, as some phones have: the tab names still fit.
+  await p.addStyleTag({ content: '[data-tab] span{font-family:"DejaVu Sans",Verdana,sans-serif!important;letter-spacing:.4px}' });
+  const fits = async k => assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-mg="page"] *')].filter(x => !x.closest('svg') && !x.closest('.hsc') && x.getBoundingClientRect().right > innerWidth + 1).slice(0, 2).map(x => x.outerHTML.slice(0, 160))), [], k + ' fits');
+  for (const tab of tabs) { await p.locator(`[data-tab="${tab}"]`).click(); await p.waitForTimeout(60); await fits(tab); assert.equal(await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(e => e.scrollWidth > e.clientWidth + 1).length), 0, 'tab names fit');
+    const [at, ids] = await p.evaluate(tab => tab === 'learn' ? ['ch', MG_CH.map(x => x.id)] : ['tool', mgTools(tab)], tab); for (const k of ids) { await p.locator(`[data-${at}="${k}"]`).click(); await p.waitForTimeout(60); await fits(k); await p.getByLabel('back').first().click(); } }
+  assert.deepEqual(p.errors, []);
 });
 
 // ---------- main ----------

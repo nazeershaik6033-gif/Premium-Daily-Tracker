@@ -63,7 +63,7 @@ test('stdio: initialize, list tools and prompts', async () => {
     const { tools } = (await c.rpc('tools/list')).result;
     const names = tools.map(t => t.name);
     for (const n of ['finance_overview', 'transactions', 'spending_breakdown', 'monthly_trend', 'budgets', 'accounts', 'credit_cards',
-      'upcoming_payments', 'recurring_and_bills', 'loans', 'lending_diary', 'goals_and_savings', 'investments', 'net_worth',
+      'upcoming_payments', 'recurring_and_bills', 'loans', 'lending_diary', 'goals_and_savings', 'investments', 'net_worth', 'money_playbook',
       'threads', 'financial_health', 'categories', 'data_section', 'data_info']) assert.ok(names.includes(n), n);
     for (const t of tools) { assert.equal(t.inputSchema.type, 'object', t.name); assert.equal(t.annotations.readOnlyHint, true, t.name); assert.ok(t.description.length > 40, t.name); }
     const { prompts } = (await c.rpc('prompts/list')).result;
@@ -98,6 +98,9 @@ test('stdio: every tool answers with the app\'s numbers', async () => {
     t = await text('budgets'); assert.match(t, /Shopping: .* over by/);
     t = await text('investments'); assert.match(t, /Total: invested ₹3,00,000/);
     t = await text('net_worth'); assert.match(t, /Liabilities/);
+    t = await text('money_playbook'); assert.match(t, /Money check-up: \d+ of \d+ good/); assert.match(t, /do this now/);
+    t = await text('money_playbook', { calculator: 'tax' }); assert.match(t, /Salary a year/); assert.match(await text('money_playbook', { calculator: 'zzz' }), /Use one of: payday/);
+    t = await text('money_playbook', { chapter: 'debt' }); assert.match(t, /Lessons[\s\S]*Mistakes[\s\S]*Steps/); assert.match(await text('money_playbook', { chapter: 'zzz' }), /Use one of: money/);
     t = await text('lending_diary'); assert.match(t, /Anil: owes you ₹3,000/);
     t = await text('goals_and_savings'); assert.match(t, /Goa trip/); assert.match(t, /Emergency fund/);
     t = await text('threads', { thread: 'weekend' }); assert.match(t, /OVER BUDGET|of ₹2,000 budget/);

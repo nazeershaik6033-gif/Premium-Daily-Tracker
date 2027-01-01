@@ -3,6 +3,7 @@
 // with a live number; the tools that also live in the side menu (Expense Planner, Investment Calculator,
 // Debt Destroyer) open the same screens from here. data.calculators.order keeps the tile order.
 const CALCULATORS=[
+  {id:"playbook",label:"Money playbook",emoji:"📖",view:"playbook",stat:d=>({sub:mgHomeSub(d).s+` · ${Object.keys(MG_T).length} tools`})},
   {id:"goalInvest",label:"Goal investing",emoji:"🎯",view:"goalInvest",stat:d=>{const T=giTotals(d.goalInvest||[]);return T.n?{sub:`${T.n} goal${T.n===1?"":"s"} · ${sumK(T.target,d.currency||"₹")} target`,ring:T.pct}:{sub:"Set a target, log what you invest"}}},
   {id:"bankStmt",label:"Bank statement",emoji:"🧾",view:"bankStmt",stat:d=>{const ss=d.bankStmts||[],open=ss.reduce((a,s)=>a+(s.rows||[]).filter(r=>r.st==="open").length,0);
     return ss.length?{sub:`${ss.length} statement${ss.length===1?"":"s"}${open?"":" · all reviewed"}`,badge:open?`${open} to review`:null}:{sub:"Match a statement line by line"}}},

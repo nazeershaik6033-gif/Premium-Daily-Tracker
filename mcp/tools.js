@@ -508,6 +508,35 @@ tool('net_worth', 'Net worth',
     return L.join('\n');
   });
 
+tool('money_playbook', 'Money playbook',
+  'Personal-finance check-up on the user\'s own averages (savings rate, emergency fund, EMIs, debt against net worth, costly loans, life and health cover, investing, goals), ' +
+  'with what to do first. Name a calculator to get its answer, for example tax (old or new regime), home, rentbuy, car, life, efund, debt. Values typed in the app are used.',
+  { calculator: { type: 'string', description: 'Calculator id. Leave out for the check-up and the list of ids.' },
+    chapter: { type: 'string', description: 'Chapter id for its lessons, mistakes, steps and the user\'s own numbers, for example debt, tax, goals, mf.' } }, [],
+  (H, a) => {
+    const { F, d } = H, T = F.MG_T;
+    if (a.calculator) {
+      const id = Object.keys(T).find(k => k === a.calculator.toLowerCase().trim());
+      if (!id) return `No calculator "${a.calculator}". Use one of: ${Object.keys(T).join(', ')}.`;
+      const R = F.mgRun(id, d), L = [`# ${T[id].l}`, `${R.lab}: ${R.val}`, R.say || '', '\n## Numbers used',
+        table(T[id].in.filter(x => x[2] !== 'pair' && (x[2] !== 'tick' || R.v[x[0]] === 'y')).map(x => `${x[1]}: ${R.v[x[0]]}${x[2] === '%' ? '%' : ''}${R.live[x[0]] ? ' (from the app)' : ''}`))];
+      if ((R.rules || []).length) L.push('\n## Rules', table(R.rules.map(r => `${r[0] ? 'Pass' : 'FAIL'}: ${r[1]} (${r[2]})`)));
+      if (R.table) L.push('\n## Compare', table(R.table.rows.map(r => r.map((x, i) => (i ? `${R.table.head[i]} ${x[0]}` : x)).join(' · '))));
+      if ((R.rows || []).length) L.push('\n## Details', table(R.rows.map(r => [r[0] + (r[1] ? ': ' + r[1] : ''), r[2]].filter(Boolean).join(' · '))));
+      return L.join('\n');
+    }
+    if (a.chapter) {
+      const x = F.mgCh(a.chapter.toLowerCase().trim());
+      if (!x) return `No chapter "${a.chapter}". Use one of: ${F.MG_CH.map(q => `${q.id} (${q.l})`).join(', ')}.`;
+      const say = F.mgChSay(d, x);
+      return [`# ${x.l}`, x.big, say ? `The user: ${say}` : '', '\n## Summary', F.MG_SUM[x.id].join('\n\n'), '\n## Lessons', table(x.les.map(l => `${l[0]}. ${l[1]}`)), '\n## Mistakes', table(x.no), '\n## Steps', table(x.do.map(q => q[0]))].join('\n');
+    }
+    const C = F.mgCheck(d);
+    return [`# Money check-up: ${C.good} of ${C.n} good`, table(C.items.map(x => `${F.MG_ST[x.st][0]} · ${x.l}: ${x.val} (rule: ${x.rule}). ${x.say}`)),
+      '\n## In this order', table(F.mgSteps(d, C).map((s, i) => `${i + 1}. ${s.l}${s.done ? ' (done)' : s.now ? ' (do this now)' : ''}`)),
+      `\nCalculators: ${Object.keys(T).join(', ')}.`, `Chapters: ${F.MG_CH.map(q => q.id).join(', ')}.`].join('\n');
+  });
+
 tool('threads', 'Threads',
   'Threads group entries around one topic (a trip, a car, a pregnancy…). Lists threads with spent against budget and entry counts; ' +
   'name one to see its entries and notes.',
