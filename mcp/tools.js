@@ -529,7 +529,7 @@ tool('money_playbook', 'Money playbook',
       const x = F.mgCh(a.chapter.toLowerCase().trim());
       if (!x) return `No chapter "${a.chapter}". Use one of: ${F.MG_CH.map(q => `${q.id} (${q.l})`).join(', ')}.`;
       const say = F.mgChSay(d, x);
-      return [`# ${x.l}`, x.big, say ? `The user: ${say}` : '', '\n## Lessons', table(x.les.map(l => `${l[0]}. ${l[1]}`)), '\n## Mistakes', table(x.no), '\n## Steps', table(x.do.map(q => q[0]))].join('\n');
+      return [`# ${x.l}`, x.big, say ? `The user: ${say}` : '', '\n## Summary', F.MG_SUM[x.id].join('\n\n'), '\n## Lessons', table(x.les.map(l => `${l[0]}. ${l[1]}`)), '\n## Mistakes', table(x.no), '\n## Steps', table(x.do.map(q => q[0]))].join('\n');
     }
     const C = F.mgCheck(d);
     return [`# Money check-up: ${C.good} of ${C.n} good`, table(C.items.map(x => `${F.MG_ST[x.st][0]} · ${x.l}: ${x.val} (rule: ${x.rule}). ${x.say}`)),

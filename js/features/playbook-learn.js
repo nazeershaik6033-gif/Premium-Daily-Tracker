@@ -10,18 +10,21 @@ function MgToolRow({id,data,U,act,label}){
 // "Why it matters" under a calculator: the lessons that lead here.
 function MgLesson({id,data,U}){
   const L=mgLesOf(id).slice(0,2);if(!L.length)return null;
-  return o(Fragment,{children:[plnHead("The lesson behind it"),plnCard(L.map(({ch,l},i)=>o("div",{key:i,style:{padding:"12px 0",borderTop:i?`1px solid ${c.brs}`:"none"},children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:l[0]}),
-    t("div",{style:{fontSize:15,lineHeight:1.5,color:c.td,marginTop:3},children:l[1]}),
-      t("button",{"data-lesson":ch.id,onClick:()=>U.act({ch:ch.id}),className:"act95",style:{background:"none",border:"none",padding:0,minHeight:36,color:c.ac,fontSize:13,fontWeight:600},
-      children:`Read the chapter: ${ch.l}`})]})))]});
+  return o(Fragment,{children:[plnHead("The lesson behind it"),plnCard(L.map(({ch,l},i)=>{const r=MG_PG[ch.id].l[ch.les.indexOf(l)];return o("div",{key:i,style:{padding:"12px 0",borderTop:i?`1px solid ${c.brs}`:"none"},children:[
+    t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:l[0]}),t("div",{style:{fontSize:15,lineHeight:1.5,color:c.td,margin:"3px 0 10px"},children:l[1]}),
+    o("div",{className:"f fw ia",style:{gap:8},children:[mgPgBtn(r,()=>U.act({read:{r,l:l[0],ch:ch.id}})),
+      t("button",{"data-lesson":ch.id,onClick:()=>U.act({ch:ch.id}),className:"act95",style:{background:"none",border:"none",padding:"0 6px",minHeight:40,color:c.ac,fontSize:13,fontWeight:600},children:`Chapter: ${ch.l}`})]})]})}))]});
 }
 function MgLearn({data,U}){
-  const n=MG_CH.filter(x=>mgChDone(data,x).read).length,nx=mgNextCh(data),[q,sQ]=useState(""),[all,sAll]=useState(false),s=q.trim().toLowerCase();
+  const size=mgBookSize(data),n=MG_CH.filter(x=>mgChDone(data,x).read).length,nx=mgNextCh(data),[q,sQ]=useState(""),[all,sAll]=useState(false),s=q.trim().toLowerCase();
   const W=useMemo(()=>MG_CH.flatMap(x=>x.words.map(w=>[...w,x])).sort((a,b)=>a[0].localeCompare(b[0])),[]),F=W.filter(w=>!s||(w[0]+" "+w[1]).toLowerCase().includes(s)),show=s||all?F:F.slice(0,6);
   return o(Fragment,{children:[
     mgH("learn","Chapters read",`${n} of ${MG_CH.length}`,nx?`Next: ${nx.l}. Two minutes, on your own numbers.`:"All read. Open any of them again.",o("div",{children:[
       t("div",{className:"f",style:{gap:3,margin:"14px 0 16px"},children:MG_CH.map(x=>t("i",{key:x.id,style:{flex:1,height:8,borderRadius:99,background:mgChDone(data,x).read?(c.aurora?"#7CF0B0":c.mt):c.aurora?"rgba(255,255,255,.3)":c.sf3}}))}),
       mgHBtn(nx?n?"Read the next one":"Start reading":"Start again",()=>U.act({ch:(nx||MG_CH[0]).id}))]})),
+    plnHead("Your book",size>0&&t("span",{style:{fontSize:13,color:c.tm},children:`${size} of 400 pages`})),plnCard([t("div",{key:"t",style:{fontSize:15,lineHeight:1.5,color:c.td},
+      children:size?"Every chapter and lesson opens at its own pages.":"Add your PDF of The Money Guide once. Then every chapter and lesson opens at its own pages, even with no internet."}),
+      t("div",{key:"b",style:{marginTop:12},children:plnBtn(size?"Change the files":"Add the PDF",()=>U.act({book:1}),!size,{minHeight:44,padding:"10px 18px",fontSize:15})})],{padding:16},{"data-mg":"book-card"}),
     plnHead("Chapters"),plnCard(MG_CH.map((x,i)=>{const D=mgChDone(data,x);return o("button",{key:x.id,"data-ch":x.id,onClick:()=>U.act({ch:x.id}),className:"w100 f ia act98 tl",
       style:{gap:12,minHeight:66,padding:"11px 0",background:"none",border:"none",borderTop:i?`1px solid ${c.brs}`:"none",color:c.tx},children:[t("span",{"aria-hidden":true,style:{fontSize:23,width:30,textAlign:"center",flexShrink:0},children:x.e}),
       o("span",{className:"f1 minw0",children:[t("span",{style:{display:"block",fontSize:15,fontWeight:600},children:`${i+1}. ${x.l}`}),t("span",{style:{display:"block",fontSize:13,color:c.tm,marginTop:2},children:`${x.les.length} lessons · ${D.n} of ${D.of} steps done`})]}),
@@ -33,14 +36,17 @@ function MgLearn({data,U}){
     !s&&!all&&t("div",{style:{marginTop:10},children:plnBtn("Show all words",()=>sAll(true))})]});
 }
 function MgChapter({id,data,persist,U}){
-  const x=mgCh(id),i=MG_CH.indexOf(x),G=mgOf(data),D=mgChDone(data,x),say=mgChSay(data,x),key="ch_"+id,S=G.chk[key]||{},nx=MG_CH[i+1];
+  const x=mgCh(id),i=MG_CH.indexOf(x),G=mgOf(data),D=mgChDone(data,x),say=mgChSay(data,x),key="ch_"+id,S=G.chk[key]||{},PG=MG_PG[id],at=mgBook(data).at[id]||0,nx=MG_CH[i+1];
   const read=()=>{if(!D.read)persist(mgPatch(data,{chk:{...G.chk,read:{...(G.chk.read||{}),[id]:1}}}));U.act(nx?{ch:nx.id,swap:true}:{tab:"learn"})};
   return o("div",{"data-mg":"chapter","data-chapter":id,children:[
     mgH("ch-hero",`Chapter ${i+1} of ${MG_CH.length}`,t("span",{style:{display:"block",fontSize:22,lineHeight:1.3,fontFamily:c.hf,letterSpacing:-.2},children:x.big}),null,null),
     say&&o("div",{"data-mg":"ch-you",className:"f",style:{gap:10,marginTop:12,padding:14,borderRadius:16,background:c.mt+"18",color:c.tx,fontSize:15,lineHeight:1.5},children:[t("span",{"aria-hidden":true,children:"📍"}),o("span",{children:[t("b",{children:"You: "}),say]})]}),
+    o("div",{className:"f fw",style:{gap:8,marginTop:12},children:[mgPgBtn(PG.r,()=>U.act({read:{r:PG.r,l:x.l,ch:id}})),at>PG.r[0]&&mgPgBtn([at,at],()=>U.act({read:{r:PG.r,l:x.l,ch:id,at}}))]}),
+    PG.old&&mgSmall("The book is from 2024, so some rates and rules on its pages are older. The calculators here use today's.",{marginTop:8}),
+    plnHead("Summary"),plnCard(MG_SUM[id].map((s,k)=>t("p",{key:k,style:{margin:k?"12px 0 0":0,fontSize:15,lineHeight:1.6,color:c.tx},children:s})),{padding:16},{"data-mg":"ch-sum"}),
     plnHead("Lessons"),...x.les.map((l,k)=>plnCard([o("div",{key:"t",className:"f",style:{gap:11},children:[t("span",{className:"f ia jc",style:{width:26,height:26,borderRadius:99,flexShrink:0,background:c.sf2,color:c.td,fontSize:13,fontWeight:700},children:k+1}),
       o("div",{className:"minw0",children:[t("div",{style:{fontSize:17,fontWeight:600,lineHeight:1.3,color:c.tx},children:l[0]}),t("div",{style:{fontSize:15,lineHeight:1.5,color:c.td,marginTop:4},children:l[1]})]})]}),
-      (l[2]||l[3])&&t(MgToolRow,{key:"g",id:l[2],act:l[3],label:"Your goals",data,U})],{padding:14,marginBottom:10},{key:k,"data-les":k})),
+      (l[2]||l[3])&&t(MgToolRow,{key:"g",id:l[2],act:l[3],label:"Your goals",data,U}),t("div",{key:"p",style:{marginTop:10},children:mgPgBtn(PG.l[k],()=>U.act({read:{r:PG.l[k],l:l[0],ch:id}}))})],{padding:14,marginBottom:10},{key:k,"data-les":k})),
     plnHead("Mistakes to avoid"),plnCard(x.no.map((n,k)=>o("div",{key:k,className:"f ia",style:{gap:12,padding:"11px 0",borderTop:k?`1px solid ${c.brs}`:"none",fontSize:15,lineHeight:1.4,color:c.tx},children:[t("span",{"aria-hidden":true,className:"f ia jc",
       style:{width:22,height:22,borderRadius:99,flexShrink:0,fontSize:13,fontWeight:700,background:c.ro+"22",color:c.ro},children:"✕"}),t("span",{children:n})]}))),
     plnHead("Do this",t("span",{style:{fontSize:13,color:c.tm},children:`${D.n} of ${D.of}`})),plnCard(x.do.map(([l,a],k)=>o("div",{key:k,className:"f ia",style:{gap:8,borderTop:k?`1px solid ${c.brs}`:"none"},children:[

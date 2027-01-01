@@ -2553,6 +2553,67 @@ test('Playbook: must-have goals come first, and a near goal says move to safe', 
 });
 
 // Every calculator and chapter fits a small phone. Split by tab so the workers share it.
+// A small PDF made here: one line of text on each page, n pages.
+const tinyPdf = lines => {
+  const O = ['<</Type/Catalog/Pages 2 0 R>>', `<</Type/Pages/Count ${lines.length}/Kids[${lines.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}]>>`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  for (const [i, l] of lines.entries()) {
+    const s = `BT /F1 24 Tf 40 700 Td (${l}) Tj ET`;
+    O.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents ${5 + i * 2} 0 R>>`, `<</Length ${s.length}>>stream\n${s}\nendstream`);
+  }
+  let b = '%PDF-1.4\n'; const at = [];
+  O.forEach((x, i) => { at.push(b.length); b += `${i + 1} 0 obj\n${x}\nendobj\n`; });
+  const x = b.length;
+  b += `xref\n0 ${O.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${O.length + 1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(b, 'latin1');
+};
+const bookPages = (from, n) => tinyPdf(Array.from({ length: n }, (_, i) => ({ 32: 'Chapter 2 Money', 52: 'Chapter 3 Debts', 224: 'Chapter 8 Life' })[from + i] || `Text of page ${from + i}`));
+
+test('Playbook book: every chapter has a summary and pages, your PDF opens at the right ones and stays on the phone', async () => {
+  const p = await plnPage();
+  const bad = await p.evaluate(() => MG_CH.filter(x => { const P = MG_PG[x.id], S = MG_SUM[x.id];
+    return !P || !S || S.length < 2 || P.l.length !== x.les.length || [P.r, ...P.l].some(r => r[0] > r[1] || r[0] < 1 || r[1] > 400); }).map(x => x.id));
+  assert.deepEqual(bad, []);
+  const book = async () => ((await stored(p)).calculators.guide || {}).book;
+  await p.evaluate(() => window.__etpGo('playbook'));
+  await p.click('[data-tab=learn]'); await p.click('[data-ch=debt]');
+  assert.match(await p.locator('[data-mg=ch-sum]').innerText(), /Not every loan is bad/);
+  // No PDF yet: the button asks for it, then opens the pages that were asked for.
+  await p.locator('[data-les="0"] [data-pages]').click();
+  await p.waitForSelector('[data-mg=book-sheet]');
+  // The second part first and with a name that says nothing: the chapter pages place each file.
+  await p.setInputFiles('[aria-label="Book PDF"]', [
+    { name: 'b.pdf', mimeType: 'application/pdf', buffer: bookPages(21, 50) }, { name: 'a.pdf', mimeType: 'application/pdf', buffer: bookPages(221, 10) }]);
+  await p.waitForSelector('[data-page="53"] canvas[data-drawn]');
+  assert.deepEqual((await book()).files.map(f => [f.name, f.from, f.n]), [['b.pdf', 21, 50], ['a.pdf', 221, 10]]);
+  assert.match(await p.locator('[data-mg=reader-at]').innerText(), /Page 53 · pages 53–55/);
+  await p.getByText('Show the page before').click();
+  await p.waitForSelector('[data-page="52"] canvas[data-drawn]');
+  await p.getByLabel('Close the book').click();
+  // The page you stopped at is kept for the whole chapter.
+  await p.locator('[data-pages="52-67"]').click();
+  await p.waitForSelector('[data-page="52"] canvas[data-drawn]');
+  await p.locator('[data-page="60"]').evaluate(e => { e.parentElement.scrollTop = e.offsetTop; });
+  await p.waitForSelector('[data-page="60"] canvas[data-drawn]');
+  await p.getByLabel('Close the book').click();
+  await p.waitForSelector('[data-pages="60-60"]');
+  assert.equal((await book()).at.debt, 60);
+  // Saving something else in the Playbook keeps the book and the fund notebook.
+  await p.getByRole('button', { name: /^Done\. Next/ }).click(); await p.waitForTimeout(300);
+  assert.equal((await book()).files.length, 2);
+  assert.deepEqual(await p.evaluate(() => { const d = { calculators: { guide: { funds: [1], book: 2 } } }, g = mgPatch(d, { chk: { a: 1 } }).calculators.guide; return [g.funds, g.book]; }), [[1], 2]);
+  // A page you don't have asks for the other part. After a reload the PDF is still there.
+  await p.reload(); await mounted(p);
+  await p.evaluate(() => window.__etpGo('playbook'));
+  await p.click('[data-tab=learn]'); await p.click('[data-ch=gold]');
+  await p.locator('[data-les="0"] [data-pages]').click();
+  assert.match(await p.locator('[data-mg=book-sheet]').innerText(), /not in the files you added/);
+  await p.getByLabel('Remove a.pdf').click();
+  await p.getByRole('button', { name: 'Remove PDF' }).click();
+  await p.waitForFunction(() => document.querySelectorAll('[data-book]').length === 1);
+  assert.equal((await book()).files.length, 1);
+  await p.keyboard.press('Escape');
+});
+
 for (const tabs of [['check', 'protect'], ['decide'], ['tax', 'grow'], ['learn', 'goals']]) test('Playbook fits 340 px: ' + tabs.join(', '), async () => {
   const p = await plnPage(); await p.setViewportSize({ width: 340, height: 700 }); await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400);
   // A wide font, as some phones have: the tab names still fit.

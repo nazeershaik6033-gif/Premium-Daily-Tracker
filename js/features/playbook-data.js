@@ -5,7 +5,7 @@
 //   goals:[{id,name,emoji,cost,years,by,y0,pri,infl,ret,have,span}], pol:[{id,kind,name,cover,premium,own,renew}], chk:{tool:{i:1}}}
 const mgOf=d=>{const G=(((d||{}).calculators||{}).guide)||{};
   return{v:G.v||{},goals:Array.isArray(G.goals)?G.goals:[],pol:Array.isArray(G.pol)?G.pol:[],chk:G.chk||{}}};
-const mgPatch=(d,p)=>({calculators:{...((d||{}).calculators||{}),guide:{...mgOf(d),...p}}});
+const mgPatch=(d,p)=>({calculators:{...((d||{}).calculators||{}),guide:{...((((d||{}).calculators||{}).guide)||{}),...mgOf(d),...p}}});
 const mgN=x=>{const n=Number(x);return isFinite(n)?n:0};
 
 // ---- rates, with the date they were checked ----

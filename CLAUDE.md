@@ -117,6 +117,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/playbook-tools.js | `MG_T`: every playbook calculator as data (boxes, live defaults, answer); `mgRun`; the check-up `mgCheck` and its order `mgSteps` |
 | js/features/playbook-more.js | More calculators added to `MG_T` (loans, cards, insurance, claims, tax finder, risk, funds…), the fund notebook's maths `mgFundSig`, and `MG_GRP`: the heading each calculator sits under (a new calculator must be added there) |
 | js/features/playbook-chapters.js | `MG_CH`: the 18 chapters as data (lessons tied to calculators, mistakes, steps, words, a line on your own numbers). Own words only, never the book's text |
+| js/features/playbook-book.js | Chapter summaries `MG_SUM`, the book pages of every chapter and lesson `MG_PG` (a new lesson in `MG_CH` needs its pages there), and the reader for the user's own PDF: `MgBookSheet`, `MgReader`. The PDF stays in IndexedDB; never put the book in the repo |
 | js/features/playbook-learn.js | `MgLearn` tab, `MgChapter` page, `MgLesson` under each calculator, `MgFundLog` fund notebook |
 | js/features/playbook.js | `PlaybookPage` (view `playbook`): seven tabs, one calculator (`MgTool`), goal, policy and save-every-month sheets |
 | js/features/budget-page.js | `BudgetPage` |

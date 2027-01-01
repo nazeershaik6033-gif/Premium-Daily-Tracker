@@ -232,7 +232,8 @@ function MgMore({tab,data,U}){
 
 function PlaybookPage({data,persist,onClose,onView}){
   const[ui,sU]=useState(_mgUi),go=p=>{sU(s=>_mgUi={...s,...p});setTimeout(mgTop,0)},[sh,sSh]=useState(null),T=ui.tool&&MG_T[ui.tool],C=!T&&ui.ch?mgCh(ui.ch):null,here=ui.tool||ui.ch?[...ui.back,{tool:ui.tool,ch:ui.ch}]:[];
-  const act=a=>{if(a.save)sSh(a);else if(a.goal)sSh(a);else if(a.policy)sSh(a);else if(a.editPol)sSh(a);else if(a.tool)go({tool:a.tool,ch:null,back:here});else if(a.ch)go({ch:a.ch,tool:null,back:a.swap?ui.back:here});
+  const act=a=>{if(a.book)sSh(a);else if(a.read)sSh(mgBookFile(data,a.read.r[0])?a:{book:1,then:a.read});else if(a.save)sSh(a);else if(a.goal)sSh(a);else if(a.policy)sSh(a);else if(a.editPol)sSh(a);
+    else if(a.tool)go({tool:a.tool,ch:null,back:here});else if(a.ch)go({ch:a.ch,tool:null,back:a.swap?ui.back:here});
     else if(a.tab)go({tab:a.tab,tool:null,ch:null,back:[]});else if(a.view)onView(a.view)},U={act};
   const back=()=>{if(!ui.tool&&!ui.ch)return onClose();const b=[...ui.back],p=b.pop()||{tool:null,ch:null};go({...p,back:b})};
   const nav=ui.tool||ui.ch?null:ui.tab==="goals"?["Add a goal",()=>sSh({goal:{}})]:ui.tab==="protect"?["Add a policy",()=>sSh({policy:"health"})]:null;
@@ -248,6 +249,7 @@ function PlaybookPage({data,persist,onClose,onView}){
         style:{display:"flex",flexDirection:"column",alignItems:"center",flex:"1 1 auto",gap:4,minWidth:0,minHeight:52,padding:"8px 0",border:"none",borderRadius:12,fontSize:12,fontWeight:600,background:on?c.sf3:"transparent",
           color:on?c.tx:c.td,whiteSpace:"nowrap"},children:[t(PLN_IC[ic].I,{size:19,color:on?c.ac:c.td}),t("span",{children:l})]})})}),
       ui.tab==="learn"?t(MgLearn,{data,U}):ui.tab==="check"?t(MgCheckUp,{data,persist,U}):ui.tab==="protect"?t(MgProtect,{data,U}):ui.tab==="goals"?t(MgGoals,{data,persist,U}):t(MgMore,{tab:ui.tab,data,U})]}),
-    sh&&(sh.save?t(MgSaveSheet,{f:sh.save,data,persist,onClose:close,onDone:sh.goal2&&(r=>mgPatch(data,{goals:mgOf(data).goals.map(x=>x.id===sh.goal2.id?{...x,auto:r.plan.id,...(x.link?{}:{link:"pot:"+r.pot.id})}:x)}))})
+    sh&&(sh.read?t(MgReader,{key:"rd",read:sh.read,data,persist,onClose:close,onFiles:()=>sSh({book:1})}):sh.book?t(MgBookSheet,{data,persist,then:sh.then,onClose:close,onRead:read=>sSh({read})}):sh.save?t(MgSaveSheet,
+      {f:sh.save,data,persist,onClose:close,onDone:sh.goal2&&(r=>mgPatch(data,{goals:mgOf(data).goals.map(x=>x.id===sh.goal2.id?{...x,auto:r.plan.id,...(x.link?{}:{link:"pot:"+r.pot.id})}:x)}))})
       :sh.goal?t(MgGoalSheet,{goal:sh.goal,data,persist,onClose:close}):t(MgPolSheet,{pol:sh.editPol||{kind:sh.policy},data,persist,onClose:close}))]});
 }
