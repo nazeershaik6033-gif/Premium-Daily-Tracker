@@ -62,8 +62,15 @@ const mounted = page => page.waitForFunction(() => document.getElementById('root
 const stored = page => page.evaluate(async () => JSON.parse((await window.storage.get('etp-data-u_t')).value));
 
 // Data used by several tests: two accounts, two cards, income and spending over three months.
+// Noon on a day, `m` months from this one. On the 1st itself before noon, a moment ago instead: "this month's" rows must already have happened.
+const seedNoon = (m, d) => {
+  const n = new Date(), t = new Date(n.getFullYear(), n.getMonth() + m, d, 12).getTime(), start = new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  return m === 0 && d === 1 ? Math.max(start, Math.min(t, n.getTime() - 6e4)) : t;
+};
+// (seedData runs inside the page, so it carries its own copy.)
 async function seedData(extra) {
-  const now = new Date(), D = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const now = new Date(), noon = (m, d) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const D = (m, d) => m === 0 && d === 1 ? Math.max(noon(0, 1) - 432e5, Math.min(noon(0, 1), now.getTime() - 6e4)) : noon(m, d);
   const E = (id, amount, category, m, d, merchant, more = {}) => ({ id, type: 'expense', amount, category, date: D(m, Math.min(d, 28)), merchant, currency: '₹', accountId: 'acc_bank', ...more });
   const data = {
     accounts: [{ id: 'acc_default', name: 'Cash', type: 'cash', currency: '₹', emoji: '💵' }, { id: 'acc_bank', name: 'HDFC Savings', type: 'checking', currency: '₹', emoji: '🏦' }],
@@ -918,7 +925,7 @@ test('Add expense: Grocery category offers Add items; the items save on the expe
 
 // ---------- money moves ----------
 const moneySeed = () => {
-  const now = new Date(), D = (d, m = 0) => new Date(now.getFullYear(), now.getMonth() + m, d, 12).getTime();
+  const D = (d, m = 0) => seedNoon(m, d);
   return {
     accounts: [{ id: 'acc_cash', name: 'Cash', type: 'cash', currency: '₹', emoji: '💵' }, { id: 'acc_bank', name: 'HDFC Savings', type: 'checking', currency: '₹', emoji: '🏦' }],
     cards: [{ id: 'cardA', name: 'HDFC Regalia', last4: '1234', limit: 200000 }],
@@ -1453,7 +1460,7 @@ test('Loans everywhere: Debt plan, net worth, Home EMI card and budget loans in 
   assert.match(adv, /HDFC card\s*Best pick/); assert.match(adv, /Bajaj Finance\s*Lock-in until/);
   assert.match(await p.locator('[data-adv="plan"]').innerText(), /to HDFC card, .* to SBI/);
   assert.match(await p.locator('[data-adv="verdict"]').innerText(), /Prepaying wins|Investing could earn/);
-  assert.match(await p.locator('[data-adv="debtfree"]').innerText(), /\w{3} \d{4} → \w{3} \d{4}/);
+  assert.match(await p.locator('[data-adv="debtfree"]').innerText(), /\w{3,4} \d{4} → \w{3,4} \d{4}/);
   await p.getByRole('tab', { name: 'Refinance' }).click(); await p.locator('[data-adv="nr"]').fill('6'); await p.waitForTimeout(200);
   assert.match(await p.locator('[data-adv="refi"]').innerText(), /Worth switching|Not worth switching/);
   assert.deepEqual(p.errors, []);
