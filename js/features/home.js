@@ -149,10 +149,11 @@ const available=incomeAll-fixedForPeriod-variableSpent-cardPayForPeriod-savingsF
 // g = group in the Edit sheet. e = emoji instead of an icon. Keys starting "g_" are category circles:
 // tapping one fans its tools out in an arc (HomeFan). "g_off" is a saved marker: you removed them all.
 const HOME_GRPS=["g_money","g_debt","g_save","g_spend"];
-const HOME_SC_DEF=["paste","scan","planner","cards","loans","summary","goals","salary",...HOME_GRPS];
+const HOME_SC_DEF=["paste","scan","planner","playbook","cards","loans","summary","goals","salary",...HOME_GRPS];
 const HOME_SC={
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
   planner:{l:"Planner",I:()=>PLN_IC.cal.I,col:()=>c.ac,view:"planner",g:"Basics"},
+  playbook:{l:"Playbook",I:()=>PLN_IC.book.I,col:()=>c.mt,view:"playbook",g:"Basics"},
   summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary",g:"Basics"},salary:{l:"Salary",I:()=>IcBriefcase,col:()=>c.mt,view:"payslips",g:"Basics"},
   cards:{l:"Cards",I:()=>CC,col:()=>c.sk,view:"cards",g:"Debt"},loans:{l:"Loans",I:()=>TrendingDown,col:()=>c.co,view:"loanTracker",g:"Debt"},
   debtPlan:{l:"Debt plan",I:()=>Zap,col:()=>c.co,view:"debtPlan",g:"Debt"},las:{l:"LAS",I:()=>IcFile,col:()=>c.co,view:"las",g:"Debt"},
@@ -185,6 +186,8 @@ const homeScKeys=d=>{const s=Array.isArray(d.homeShortcuts)&&d.homeShortcuts.len
   if(!k.includes("salary")&&!k.includes("salary_off")){const i=k.findIndex(x=>x.startsWith("g_"));k.splice(i<0?k.length:i,0,"salary")}
   // The Planner joins them in third place; "planner_off" = you removed it.
   if(!k.includes("planner")&&!k.includes("planner_off"))k.splice(Math.min(2,k.length),0,"planner");
+  // So does the Playbook, next to it; "playbook_off" = you removed it.
+  if(!k.includes("playbook")&&!k.includes("playbook_off")){const i=k.indexOf("planner");k.splice(i<0?Math.min(2,k.length):i+1,0,"playbook")}
   return k.filter(x=>HOME_SC[x])};
 const homeScIcon=(S,size)=>S.e?t("span",{style:{fontSize:Math.round(size*1.05),lineHeight:1},children:S.e}):t(S.I(),{size});
 let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't jump
@@ -202,7 +205,7 @@ function homeScSubs(data,upiDot,cDue){
   out.summary={s:`${fs(spent,cur)} in ${d.toLocaleDateString("en-GB",{month:"short"})}`};
   const gs=data.goals||[],gDone=gs.filter(g=>(g.currentBalance||0)>=(g.target||1)).length,gLate=gs.filter(g=>g.deadline&&g.deadline<now&&(g.currentBalance||0)<(g.target||1)).length;
   out.goals=!gs.length?{s:"Set a goal"}:gLate?{s:`${gLate} overdue`,warn:true}:{s:`${gDone} of ${gs.length} done`};
-  out.planner=plnHomeSub(data);
+  out.planner=plnHomeSub(data);out.playbook=mgHomeSub(data);
   const slip=psLive(psOf(data))[0];out.salary={s:slip?`${fs(psTotals(slip).net,cur)} · ${psMon(slip.ym).slice(0,3)}`:"Add payslip"};
   out.budget={s:"This month"};out.debtPlan={s:"Payoff plan"};out.wealth={s:"Portfolio"};out.bills={s:"Due dates"};out.savings={s:"Pots · moves"};
   out.las={s:"Pledged shares"};out.loanFlow={s:"Loan money"};out.cashback={s:"Card rewards"};out.netWorth={s:"Assets − debts"};
@@ -227,7 +230,7 @@ const homeRefunds=d=>(d.expenses||[]).filter(e=>e.type==="expense"&&(e.refunded|
 function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
   const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null);
   const keys=homeScKeys(data);
-  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,upiDot,cDue]);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
   // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
   React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
@@ -258,7 +261,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
 function HomeScSheet({data,keys,persist,onClose}){
   const[gEd,sGEd]=useState(null);
   // With no category circle left, "g_off" is saved so they are not added back (see homeScKeys).
-  const save=k=>persist({homeShortcuts:k&&[...k,...(k.some(x=>x.startsWith("g_"))?[]:["g_off"]),...["salary","planner"].filter(x=>!k.includes(x)).map(x=>x+"_off")]}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
+  const save=k=>persist({homeShortcuts:k&&[...k,...(k.some(x=>x.startsWith("g_"))?[]:["g_off"]),...["salary","planner","playbook"].filter(x=>!k.includes(x)).map(x=>x+"_off")]}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
   const move=(i,d)=>{const k=[...keys],j=i+d;if(j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];save(k)};
   const sym={"Move up":"↑","Move down":"↓",Remove:"−",Add:"+"};
   const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",

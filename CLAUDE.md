@@ -113,6 +113,9 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/planner-cmd.js | Typed commands: `plnCmd` (sentence → patch, offline, through the same `PLN_KIND` forms) and `PlnCmdSheet` |
 | js/features/planner-auto-ui.js | `PlnAuto`: the Auto tab, its pages `PlaPages` (group, waiting, one automation), `PlaEdit`, `PlaTest` |
 | js/features/planner-board.js | `PlnBoard`: the Dashboard whiteboard, upright or sideways |
+| js/features/playbook-data.js | Money playbook maths: `mgBase` (your average month), income tax `mgTax` (rates in `MG_TAX`), scheme rates `MG_SCH`, goals, life cover, rent or buy. Saved in `calculators.guide` |
+| js/features/playbook-tools.js | `MG_T`: every playbook calculator as data (boxes, live defaults, answer); `mgRun`; the check-up `mgCheck` and its order `mgSteps` |
+| js/features/playbook.js | `PlaybookPage` (view `playbook`): six tabs, one calculator (`MgTool`), goal, policy and save-every-month sheets |
 | js/features/budget-page.js | `BudgetPage` |
 | js/features/reinvest-dashboard.js | Reinvestment portfolio/timeline and hub data helpers |
 | js/features/loan-flow-data.js | Loan money flow ("Where it went") data |
