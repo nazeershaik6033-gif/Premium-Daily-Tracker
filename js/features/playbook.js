@@ -243,9 +243,9 @@ function PlaybookPage({data,persist,onClose,onView}){
       children:[t(BB,{onClick:back}),o("div",{className:"minw0",children:[t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,lineHeight:1.2},children:T?T.l:C?C.l:"Money playbook"}),
       t("div",{style:{fontSize:13,color:c.tm,marginTop:2},children:T?T.q:C?"Short lessons, on your own numbers":"Simple money rules, on your own numbers"})]})]}),
     T?t(MgTool,{key:ui.tool,id:ui.tool,data,persist,U}):C?t(MgChapter,{key:ui.ch,id:ui.ch,data,persist,U}):o(Fragment,{children:[
-      t("div",{role:"tablist",className:"g",style:{gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:1,padding:4,background:c.sf2,borderRadius:16},
+      t("div",{role:"tablist",className:"f",style:{gap:1,padding:4,background:c.sf2,borderRadius:16},
         children:MG_TABS.map(([k,l,ic])=>{const on=ui.tab===k;return o("button",{key:k,role:"tab","aria-selected":on,"data-tab":k,onClick:()=>go({tab:k}),className:"act95 tr",
-        style:{display:"flex",flexDirection:"column",alignItems:"center",gap:4,minWidth:0,minHeight:52,padding:"8px 0",border:"none",borderRadius:12,fontSize:12,fontWeight:600,background:on?c.sf3:"transparent",
+        style:{display:"flex",flexDirection:"column",alignItems:"center",flex:"1 1 auto",gap:4,minWidth:0,minHeight:52,padding:"8px 0",border:"none",borderRadius:12,fontSize:12,fontWeight:600,background:on?c.sf3:"transparent",
           color:on?c.tx:c.td,whiteSpace:"nowrap"},children:[t(PLN_IC[ic].I,{size:19,color:on?c.ac:c.td}),t("span",{children:l})]})})}),
       ui.tab==="learn"?t(MgLearn,{data,U}):ui.tab==="check"?t(MgCheckUp,{data,persist,U}):ui.tab==="protect"?t(MgProtect,{data,U}):ui.tab==="goals"?t(MgGoals,{data,persist,U}):t(MgMore,{tab:ui.tab,data,U})]}),
     sh&&(sh.save?t(MgSaveSheet,{f:sh.save,data,persist,onClose:close,onDone:sh.goal2&&(r=>mgPatch(data,{goals:mgOf(data).goals.map(x=>x.id===sh.goal2.id?{...x,auto:r.plan.id,...(x.link?{}:{link:"pot:"+r.pot.id})}:x)}))})

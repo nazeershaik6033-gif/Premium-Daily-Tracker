@@ -2555,6 +2555,8 @@ test('Playbook: must-have goals come first, and a near goal says move to safe', 
 // Every calculator and chapter fits a small phone. Split by tab so the workers share it.
 for (const tabs of [['check', 'protect'], ['decide'], ['tax', 'grow'], ['learn', 'goals']]) test('Playbook fits 340 px: ' + tabs.join(', '), async () => {
   const p = await plnPage(); await p.setViewportSize({ width: 340, height: 700 }); await p.evaluate(() => window.__etpGo('playbook')); await p.waitForTimeout(400);
+  // A wide font, as some phones have: the tab names still fit.
+  await p.addStyleTag({ content: '[data-tab] span{font-family:"DejaVu Sans",Verdana,sans-serif!important;letter-spacing:.4px}' });
   const fits = async k => assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-mg="page"] *')].filter(x => !x.closest('svg') && !x.closest('.hsc') && x.getBoundingClientRect().right > innerWidth + 1).slice(0, 2).map(x => x.outerHTML.slice(0, 160))), [], k + ' fits');
   for (const tab of tabs) { await p.locator(`[data-tab="${tab}"]`).click(); await p.waitForTimeout(60); await fits(tab); assert.equal(await p.evaluate(() => [...document.querySelectorAll('[data-tab]')].filter(e => e.scrollWidth > e.clientWidth + 1).length), 0, 'tab names fit');
     const [at, ids] = await p.evaluate(tab => tab === 'learn' ? ['ch', MG_CH.map(x => x.id)] : ['tool', mgTools(tab)], tab); for (const k of ids) { await p.locator(`[data-${at}="${k}"]`).click(); await p.waitForTimeout(60); await fits(k); await p.getByLabel('back').first().click(); } }
