@@ -197,7 +197,7 @@ function PrNote({n=0,ai=0,whole,msg,busy,err,onAI}){
   return o("div",{"data-pr":"note",style:{marginBottom:12,padding:"12px 14px",borderRadius:14,background:col+"18",fontSize:13,lineHeight:1.5,color:c.td},children:[
     t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:msg||(ai?`Read on your phone, ${ai} line${ai===1?"":"s"} by AI`:"Read on your phone")}),
     t("div",{children:n>0?`${n} line${n===1?" is":"s are"} not clear. Check ${n===1?"it":"them"} below.`:whole?"Nothing has left your phone.":"Check the amounts, then save."}),
-    want&&can&&t("button",{"data-pr":"ai",disabled:busy,onClick:onAI,className:"act95 tr",style:{marginTop:10,minHeight:44,padding:"10px 16px",borderRadius:999,border:"none",background:busy?c.sf2:c.ac,color:busy?c.tm:c.onAc||"#fff",fontSize:15,fontWeight:600},
+    want&&can&&t("button",{"data-pr":"ai",disabled:busy,onClick:onAI,className:"act95 tr",style:{marginTop:10,minHeight:44,padding:"10px 16px",borderRadius:999,border:"none",background:busy?c.sf2:c.ac,color:busy?c.tm:c.onAc||fgOn(c.ac),fontSize:15,fontWeight:600},
       children:busy?"Asking AI…":whole?"Read the photo with AI":`Ask AI about ${n===1?"this line":`these ${n} lines`}`}),
     want&&can&&t("div",{style:{fontSize:12,color:c.tm,marginTop:6},children:whole?`Sends the photo to ${prAIName()}.`:`Sends only ${n===1?"that line":"those lines"} to ${prAIName()}, not the whole photo.`}),
     want&&!can&&t("div",{style:{fontSize:12,color:c.tm,marginTop:6},children:"AI can help here if you add a key that reads photos in Settings."}),

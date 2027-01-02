@@ -126,7 +126,7 @@ function CbRulesSheet({card,data,onSave,onClose,onPick}){
       ai&&o(Fragment,{children:[t("div",{style:{fontSize:12,color:c.tm,margin:"6px 0 8px"},children:"Paste the cashback section from the bank's site or welcome kit."}),
         t("textarea",{value:txt,onChange:e=>sTxt(e.target.value),rows:5,placeholder:"e.g. 5% cashback on online spends, 1% on others. Fuel, rent and wallet loads excluded. Max ₹1,500 per statement.",
           style:{width:"100%",boxSizing:"border-box",borderRadius:12,border:"none",background:c.sfg,color:c.tx,fontSize:13,padding:10,resize:"vertical"}}),
-        t("button",{onClick:read,disabled:busy||!txt.trim(),className:"w100 act95 trt",style:{marginTop:8,height:44,borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:13,fontWeight:600,opacity:busy||!txt.trim()?.5:1},
+        t("button",{onClick:read,disabled:busy||!txt.trim(),className:"w100 act95 trt",style:{marginTop:8,height:44,borderRadius:999,border:"none",background:c.ac,color:c.onAc||fgOn(c.ac),fontSize:13,fontWeight:600,opacity:busy||!txt.trim()?.5:1},
           children:busy?"Reading…":"Fill rules from terms"})]}),
       msg&&t("div",{style:{fontSize:12,color:c.td,marginTop:8,lineHeight:1.45},children:msg})]}),
     cbLab("Default rate"),cbIn(def,sDef,"e.g. 1","Default percent"),
@@ -156,7 +156,7 @@ function CbRulesSheet({card,data,onSave,onClose,onPick}){
 function CbWhichSheet({data,onClose,onRules}){
   const cur=data.currency||"₹",[am,sAm]=useState("1000"),[cat,sCat]=useState("shopping"),[mer,sMer]=useState(""),[ch,sCh]=useState("auto");
   const x={amount:parseFloat(am)||0,category:cat,merchant:mer,channel:ch==="auto"?null:ch},list=cbBest(data,x),top=list[0];
-  const seg=(k,l)=>t("button",{onClick:()=>sCh(k),"aria-pressed":ch===k,className:"act95 trt",style:{flex:1,height:40,borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:ch===k?c.ac:c.sf2,color:ch===k?(c.onAc||"#fff"):c.td},children:l});
+  const seg=(k,l)=>t("button",{onClick:()=>sCh(k),"aria-pressed":ch===k,className:"act95 trt",style:{flex:1,height:40,borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:ch===k?c.ac:c.sf2,color:ch===k?(c.onAc||fgOn(c.ac)):c.td},children:l});
   return t(Sht,{onClose,children:o("div",{"data-cbwhich":"1",children:[
     t("div",{style:{fontFamily:c.hf,fontSize:22,fontWeight:700,color:c.tx},children:"Which card?"}),
     t("div",{style:{fontSize:13,color:c.tm,margin:"2px 0 4px"},children:"Cards ranked by cashback for this spend right now, counting what's left of each cap."}),

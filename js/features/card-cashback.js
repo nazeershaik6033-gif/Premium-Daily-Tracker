@@ -153,7 +153,7 @@ function CashbackSummary({data,onClose,onSelectCard,onSaveCard,onBulkEdit}){
     t(SH,{title:t("em",{children:"Cashback"}),onBack:onClose}),
     t("div",{style:{fontSize:13,color:c.td,marginBottom:14,lineHeight:1.5},children:"Cashback you've logged on your cards. Cards have different billing cycles, so each one uses its own dates unless you pick a shared range."}),
     o("div",{className:"f",style:{gap:8,marginBottom:12},children:[
-      t("button",{"data-cb":"which",onClick:()=>sWhich(true),className:"f1 act95 trt",style:{height:44,borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:13,fontWeight:600},children:"🏆 Which card?"}),
+      t("button",{"data-cb":"which",onClick:()=>sWhich(true),className:"f1 act95 trt",style:{height:44,borderRadius:999,border:"none",background:c.ac,color:c.onAc||fgOn(c.ac),fontSize:13,fontWeight:600},children:"🏆 Which card?"}),
       cards.length>0&&onSaveCard&&t("button",{"data-cb":"rules",onClick:()=>sRules(cards[0]),className:"f1 act95 trt",style:{height:44,borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:13,fontWeight:600},children:"⚙️ Card rules"})]}),
     o("div",{className:"f",style:{gap:6,overflowX:"auto",paddingBottom:2},children:CBS_MODES.map(([k,l])=>cbChip(mode===k,l,()=>sMode(k),k))}),
     mode==="custom"&&o("div",{className:"f ia",style:{gap:8,marginTop:10},children:[

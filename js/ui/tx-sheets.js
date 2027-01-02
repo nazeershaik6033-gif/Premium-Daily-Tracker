@@ -24,7 +24,7 @@ function RefundSht({expense:e,data,onSave,onClose}){
   const amt=Math.round((parseFloat(am)||0)*100)/100,ok=amt>0&&amt<=e.amount+0.005,full=Math.abs(amt-e.amount)<0.005;
   const dStr=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const who=e.merchant||e.payee||co(e.category).label,cat=co(e.category),mon=new Date(e.date).toLocaleDateString("en-GB",{month:"short"});
-  const seg=(on,l,f)=>t("button",{onClick:f,"aria-pressed":on,className:"act95 trt",style:{flex:1,padding:"10px 0",borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:on?c.ac:c.sf2,color:on?(c.onAc||"#fff"):c.td},children:l});
+  const seg=(on,l,f)=>t("button",{onClick:f,"aria-pressed":on,className:"act95 trt",style:{flex:1,padding:"10px 0",borderRadius:999,border:"none",fontSize:13,fontWeight:600,background:on?c.ac:c.sf2,color:on?(c.onAc||fgOn(c.ac)):c.td},children:l});
   const dest=[...accs.map(a=>({k:"a:"+a.id,l:a.name,i:"🏦"})),...cards.map(x=>({k:"c:"+x.id,l:x.name+(x.last4?" ··"+x.last4:""),i:"💳"}))];
   const lab=x=>t("div",{style:{fontSize:13,fontWeight:500,color:c.td,margin:"16px 0 6px"},children:x});
   const save=()=>{if(!ok)return;const[kind,id]=to.split(":");onSave({amount:amt,date:dt,pending:pend,accountId:kind==="a"?id:null,cardId:kind==="c"?id:null})};
