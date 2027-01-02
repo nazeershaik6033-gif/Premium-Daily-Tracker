@@ -49,13 +49,14 @@ function grocNeedsItems(data,allGroc){
   return (data.expenses||[]).filter(e=>e&&!e.archived&&e.type==="expense"&&!e.groceryIgnore&&e.date>=since&&!grocItemsOf(e).length&&(grocIsExp(e)||(e.merchant&&shops.has(grocKey(e.merchant))))).sort((a,b)=>b.date-a.date)}
 
 // Opens the item editor for an expense that already exists — from an expense's detail sheet or
-// from Groceries' "Needs items" list. Only the items change; the expense amount stays as logged.
-function GrocItemsHost({data,persist,expense,onClose}){
+// from Groceries (GlLink). Only the items change; the expense amount stays as logged.
+// start: {file} scans it at once, {paste:true} opens the paste box, {items} are filled in already.
+function GrocItemsHost({data,persist,expense,start,onClose}){
   const itemNames=useMemo(()=>{const m=new Map();for(const e of (data.expenses||[]))for(const it of grocItemsOf(e)){const n=String(it.n||"").trim();if(n&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n)}return[...m.values()].sort((a,b)=>a.localeCompare(b))},[data.expenses]);
   const cur=(data.expenses||[]).find(x=>x.id===expense.id)||expense;
-  const save=pl=>{const items=pl.groceryItems&&pl.groceryItems.length?pl.groceryItems:null;persist({expenses:(data.expenses||[]).map(x=>x.id===cur.id?{...x,groceryItems:items,grocery:items?true:x.grocery,groceryIgnore:items?undefined:x.groceryIgnore}:x)});onClose()};
+  const save=pl=>{const items=pl.groceryItems&&pl.groceryItems.length?pl.groceryItems:null;persist({expenses:(data.expenses||[]).map(x=>x.id===cur.id?{...x,groceryItems:items,grocery:items?true:x.grocery,groceryIgnore:items?undefined:x.groceryIgnore}:x)});onClose(!!items)};
   const clear=()=>{persist({expenses:(data.expenses||[]).map(x=>x.id===cur.id?{...x,groceryItems:null}:x)});onClose()};
-  return t(GroceryEditor,{data,itemsOnly:true,linked:true,editing:cur,itemNames,onSave:save,onDelete:clear,onClose});
+  return t(GroceryEditor,{data,itemsOnly:true,linked:true,editing:cur,start,itemNames,onSave:save,onDelete:clear,onClose});
 }
 function GrocStapleSht({data,persist,editing,buysAll,onClose}){
   const plan=grocPlan(data);const iE=!!(editing&&editing.id);
@@ -144,7 +145,7 @@ function GroceriesView({data,persist,onClose,onView}){
   const[q,sQ]=useState("");const[itemSort,sItemSort]=useState("spend");const[subF,sSubF]=useState(null);
   const[listWhen,sListWhen]=useState("soon");const[extraNm,sExtraNm]=useState("");
   const[expanded,sExpanded]=useState(null),[editorOpen,sEditorOpen]=useState(false),[editing,sEditing]=useState(null),[delId,sDelId]=useState(null);
-  const[linkFor,sLinkFor]=useState(null),[findQ,sFindQ]=useState("");
+  const[linkAt,sLinkAt]=useState(null),openLink=x=>{sLinkAt(x);sScreen("link")};
   const[showCatMgr,sShowCatMgr]=useState(false),[showSubMgr,sShowSubMgr]=useState(false);
   const[stapleEd,sStapleEd]=useState(null),[itemSel,sItemSel]=useState(null);
   const plan=grocPlan(data),staples=plan.staples;
@@ -205,14 +206,12 @@ function GroceriesView({data,persist,onClose,onView}){
   const openEdit=e=>{sEditing(e);sEditorOpen(true)};
   const saveEntry=exp=>{const full=data.expenses||[];let next;if(exp.id)next=full.map(x=>x.id===exp.id?{...x,...exp}:x);else next=[{...exp,id:"g_"+uid(),createdAt:Date.now()},...full];persist({expenses:next.sort((a,b)=>b.date-a.date)});sEditorOpen(false);sEditing(null)};
   const doDeleteEntry=()=>{persist({expenses:(data.expenses||[]).filter(x=>x.id!==delId)});sDelId(null);sEditorOpen(false);sEditing(null);sExpanded(null)};
-  const ignore=id=>persist({expenses:(data.expenses||[]).map(x=>x.id===id?{...x,groceryIgnore:true}:x)});
   const LBL=(txt,right)=>o("div",{className:"f ia jb",style:{margin:"18px 2px 8px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:txt}),right||null]});
   const cardBox=(children,extra)=>t("div",{style:{background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,overflow:"hidden",boxShadow:cardSh(),...(extra||{})},children});
   const pill=(on,label,onClick,key)=>thrChip(on,label,onClick,key,c.mt);
   const addBtn=t("button",{onClick:openAdd,"aria-label":"Add grocery bill",className:"act90 f ia jc",style:{width:38,height:38,borderRadius:999,background:c.mt,border:"none"},children:t(Plus,{size:19,color:fgOn(c.mt)})});
   const overlays=[
     editorOpen&&t(GroceryEditor,{key:"ed",data,editing,itemNames,onSave:saveEntry,onDelete:id=>sDelId(id),onClose:()=>{sEditorOpen(false);sEditing(null)}}),
-    linkFor&&t(GrocItemsHost,{key:"lk",data,persist,expense:linkFor,onClose:()=>sLinkFor(null)}),
     delId&&t(CSht,{key:"del",title:"Delete this bill?",subtitle:"This also removes the expense from your tracker — it can't be undone.",onClose:()=>sDelId(null),onConfirm:doDeleteEntry,confirmLabel:"Delete",danger:true}),
     showCatMgr&&t(GroceryCatSht,{key:"cm",data,persist,onClose:()=>sShowCatMgr(false)}),
     showSubMgr&&t(GrocSubMgrSht,{key:"sm",data,persist,onClose:()=>sShowSubMgr(false)}),
@@ -234,23 +233,7 @@ function GroceriesView({data,persist,onClose,onView}){
       t("div",{style:{fontSize:12,color:c.tm,marginTop:14,lineHeight:1.5,textAlign:"center"},children:"Subcategory lists are shared with Settings → Categories, so a list edited here is the list everywhere."})]}),...overlays]})}
   // ---- Price watch ----------------------------------------------------------
   if(screen==="watch")return o("div",{style:{padding:"8px 0 40px"},children:[t(SH,{title:t("em",{children:"Price watch"}),onBack:()=>sScreen("home")}),t("div",{style:{padding:"0 24px"},children:t(PriceWatchView,{data,persist,onView:onView||(()=>{})})}),...overlays]});
-  // ---- Needs items: attach items to expenses that were logged elsewhere -----
-  if(screen==="link"){const fq=findQ.trim().toLowerCase();const needIds=new Set(needs.map(e=>e.id));
-    const found=fq?(data.expenses||[]).filter(e=>e&&!e.archived&&e.type==="expense"&&!needIds.has(e.id)&&!grocItemsOf(e).length&&now-e.date<120*864e5&&[e.merchant,e.payee,e.note,co(e.category).label,String(e.amount)].join(" ").toLowerCase().includes(fq)).sort((a,b)=>b.date-a.date).slice(0,20):[];
-    const row=(e,i,len,canIgnore)=>{const cat=co(e.category);return o("div",{key:e.id,className:"f ia",style:{gap:10,padding:"11px 13px",borderBottom:i===len-1?"none":`1px solid ${c.brs}`},children:[
-      t("div",{style:{width:36,height:36,borderRadius:10,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:16,flexShrink:0},children:(e.photos||[]).length?"🧾":cat.emoji}),
-      o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:13.5,fontWeight:500,color:c.tx},children:e.merchant||e.payee||e.note||cat.label}),t("div",{style:{fontSize:12,color:c.tm,marginTop:1},children:[rdt(e)," · ",cat.label,(e.photos||[]).length?" · has bill photo":""]})]}),
-      o("div",{style:{textAlign:"right",flexShrink:0},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:13,fontWeight:600,color:c.tx},children:fm(e.amount||0,cur)}),
-        o("div",{className:"f ia",style:{gap:6,marginTop:4,justifyContent:"flex-end"},children:[canIgnore&&t("button",{onClick:()=>ignore(e.id),"aria-label":"Not groceries",style:{background:"transparent",border:"none",padding:0,fontFamily:'var(--nf)',fontSize:12,color:c.tm,cursor:"pointer"},children:"Not groceries"}),
-          t("button",{onClick:()=>sLinkFor(e),"aria-label":"Add items to "+(e.merchant||cat.label),style:{background:c.mt+"22",border:`1px solid ${c.mt}55`,borderRadius:999,padding:"3px 9px",fontFamily:'var(--nf)',fontSize:12,fontWeight:700,color:c.mt,cursor:"pointer"},children:"＋ Items"})]})]})]})};
-    return o("div",{style:{padding:"8px 0 40px"},children:[t(SH,{title:t("em",{children:"Needs items"}),onBack:()=>sScreen("home")}),
-      o("div",{style:{padding:"0 24px"},children:[
-        t("div",{style:{fontSize:12,color:c.td,marginBottom:14,lineHeight:1.5},children:"Grocery spends already in your expenses (card, UPI, cash) that have no items yet. Tap ＋ ITEMS, then scan the bill, paste a list or type — the expense amount stays as logged, and anything the items don't cover is kept as “"+GROC_UNLISTED+"”."}),
-        needs.length===0?t("div",{style:{textAlign:"center",padding:"26px 20px",fontSize:12.5,color:c.tm,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14},children:"All caught up — every grocery spend has its items."})
-          :cardBox(needs.map((e,i)=>row(e,i,needs.length,true))),
-        LBL("Find another expense"),
-        o("div",{className:"f ia",style:{gap:8,background:c.sfg,border:`1px solid ${findQ?c.mt+"88":c.brs}`,borderRadius:12,padding:"11px 13px",marginBottom:10},children:[t(Srch,{size:15,color:findQ?c.mt:c.tm}),t("input",{value:findQ,onChange:e=>sFindQ(e.target.value),placeholder:"Merchant, note or amount…","aria-label":"Find an expense",style:{flex:1,minWidth:0,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:14,fontFamily:'var(--tf)'}}),findQ&&t("button",{onClick:()=>sFindQ(""),style:{background:"transparent",border:"none",color:c.tm,display:"flex"},children:t(X,{size:14})})]}),
-        fq&&(found.length?cardBox(found.map((e,i)=>row(e,i,found.length,false))):t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",padding:"10px 0"},children:"No matching expense in the last 4 months."}))]}),...overlays]})}
+  if(screen==="link")return t(GlLink,{data,persist,needs,allGroc,start:linkAt,onBack:()=>sScreen("home"),onView});
 
   // ---- Home -----------------------------------------------------------------
   const d=stat.total-stat.prev;
@@ -268,9 +251,6 @@ function GroceriesView({data,persist,onClose,onView}){
       t("div",{style:{height:6,borderRadius:999,background:c.sf2,overflow:"hidden"},children:t("div",{style:{width:Math.round(planTotals.cov/staples.length*100)+"%",height:"100%",background:c.mt,borderRadius:999,transition:"width .5s"}})})]}),
     o("div",{className:"f",style:{gap:8,marginTop:12},children:[
       ["Items",String(stat.items)],["Bills",String(stat.bills)],stat.saved>0?["Saved vs MRP",fs(stat.saved,cur)]:["Still to buy",planTotals.left>0?"≈ "+fs(planTotals.left,cur):"—"]].map(([k,v])=>o("div",{key:k,className:"f1 minw0",style:{background:c.aurora?"rgba(255,255,255,.16)":c.sf2,border:c.aurora?"1px solid rgba(255,255,255,.24)":`1px solid ${c.brs}`,borderRadius:12,padding:"8px 10px"},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:k}),t("div",{className:"tru",style:{fontFamily:'var(--nf)',fontSize:14,fontWeight:600,color:c.tx,marginTop:3},children:v})]}))})]});
-  const needsBanner=needs.length>0&&o("button",{onClick:()=>sScreen("link"),className:"w100 act98 trc f ia jb",style:{gap:10,padding:"12px 14px",marginBottom:12,background:`linear-gradient(135deg,${c.gd}1c,${c.sfg})`,border:`1px solid ${c.gd}55`,borderRadius:14,textAlign:"left",cursor:"pointer"},children:[
-    o("div",{className:"f ia minw0",style:{gap:10},children:[t("span",{style:{fontSize:18},children:"🔗"}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:13.5,fontWeight:600,color:c.tx},children:needs.length+" grocery spend"+(needs.length===1?" needs":"s need")+" items"}),t("div",{className:"tru",style:{fontSize:12,color:c.tm,marginTop:1},children:needs.slice(0,3).map(e=>(e.merchant||co(e.category).label)+" "+fs(e.amount||0,cur)).join(" · ")})]})]}),
-    t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.gd,fontWeight:700,flexShrink:0},children:"Add →"})]});
   let body=null;
   if(tab==="plan"){
     body=o(Fragment,{children:[
@@ -351,7 +331,7 @@ function GroceriesView({data,persist,onClose,onView}){
       o("div",{className:"f ia",style:{gap:8,background:c.sfg,border:`1px solid ${q?c.mt+"88":c.brs}`,borderRadius:12,padding:"10px 12px",marginBottom:10},children:[t(Srch,{size:15,color:q?c.mt:c.tm}),t("input",{value:q,onChange:e=>sQ(e.target.value),placeholder:"Search bills or items…","aria-label":"Search bills",style:{flex:1,minWidth:0,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:14,fontFamily:'var(--tf)'}}),q&&t("button",{onClick:()=>sQ(""),style:{background:"transparent",border:"none",color:c.tm,display:"flex"},children:t(X,{size:14})})]}),
       (stat.unl>0||stat.bareN>0)&&t("div",{style:{fontSize:12,color:c.tm,margin:"0 2px 10px",lineHeight:1.5},children:[stat.unl>0?fm(stat.unl,cur)+" of this month is "+GROC_UNLISTED.toLowerCase():"",stat.bareN>0?stat.bareN+" bill"+(stat.bareN===1?"":"s")+" ("+fm(stat.bare,cur)+") without items":""].filter(Boolean).join(" · ")}),
       bills.length===0?o("div",{style:{textAlign:"center",padding:"34px 20px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16},children:[t("div",{style:{fontSize:34,marginBottom:8},children:"🛒"}),t("div",{style:{fontSize:13,color:c.td,marginBottom:12},children:allGroc.length?"No bills here.":"No grocery bills yet."}),t("button",{onClick:openAdd,className:"act95 tr",style:{padding:"10px 18px",background:c.mt,border:"none",borderRadius:12,color:fgOn(c.mt),fontSize:13,fontWeight:600},children:"＋ Add a bill"})]})
-        :t("div",{className:"f fc",style:{gap:10},children:bills.map(e=>t(GrocBillCard,{key:e.id,e,cur,isOpen:expanded===e.id,onToggle:()=>sExpanded(expanded===e.id?null:e.id),onEdit:x=>grocItemsOf(x).length?openEdit(x):sLinkFor(x),onDelete:id=>sDelId(id)}))}),
+        :t("div",{className:"f fc",style:{gap:10},children:bills.map(e=>t(GrocBillCard,{key:e.id,e,cur,isOpen:expanded===e.id,onToggle:()=>sExpanded(expanded===e.id?null:e.id),onEdit:x=>grocItemsOf(x).length?openEdit(x):openLink({v:"one",id:x.id}),onDelete:id=>sDelId(id)}))}),
       bills.length>0&&o("div",{className:"f ia noprint",style:{gap:8,marginTop:16},children:[
         t("button",{onClick:()=>exportGrocXlsx(exportTitle,bills,cur),className:"act90 trt f ia jc f1",style:{gap:6,padding:"11px 0",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,fontSize:12,fontFamily:'var(--nf)',color:c.tx,fontWeight:600},children:[t(Dl,{size:13}),"EXCEL"]}),
         t("button",{onClick:()=>exportGrocPdf(exportTitle,bills,cur),className:"act90 trt f ia jc f1",style:{gap:6,padding:"11px 0",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,fontSize:12,fontFamily:'var(--nf)',color:c.tx,fontWeight:600},children:[t(Dl,{size:13}),"PDF"]}),
@@ -360,10 +340,10 @@ function GroceriesView({data,persist,onClose,onView}){
   return o("div",{style:{padding:"8px 0 40px"},children:[
     t(SH,{title:t("em",{children:"Groceries"}),onBack:onClose,right:addBtn}),
     o("div",{style:{padding:`0 ${GUT}px`},children:[
-      hero,isNow&&t(GsBudget,{data,persist,allGroc}),needsBanner,tabBar,body,
+      hero,isNow&&t(GsBudget,{data,persist,allGroc}),t(GlStrip,{data,needs,scoped,onOpen:openLink}),tabBar,body,
       LBL("More"),
       cardBox([
-        needs.length===0&&linkRow("🔗","Add items to an expense","Attach a bill to a spend logged elsewhere",()=>sScreen("link")),
+        needs.length===0&&linkRow("🔗","Add items to an expense","Attach a bill to a spend logged elsewhere",()=>openLink({v:"all"})),
         onView&&linkRow("📅","Calendar","Your bills on a month grid",()=>onView("groceryCalendar")),
         onView&&linkRow("📊","Price & savings","Monthly spend, savings vs MRP, item price history",()=>onView("groceryAnalytics")),
         linkRow("🎯","Price watch","Target prices, alerts & check-ins",()=>sScreen("watch")),

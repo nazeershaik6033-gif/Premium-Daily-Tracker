@@ -882,7 +882,7 @@ test('Groceries: staples planned vs bought, items this month, unlisted charges r
   let txt = await p.locator('#root').innerText();
   assert.match(txt, /Sona Rice/); assert.match(txt, /5 kg of 10 kg/, 'one 5 kg pack counts as 5 kg'); assert.match(txt, /5 kg left/);
   assert.match(txt, /Amul Milk/, 'suggested as a staple from history');
-  assert.match(txt, /1 grocery spend needs items/, 'the DMART card spend is flagged');
+  assert.match(txt, /1 bill without items/, 'the DMART card spend is flagged');
   await p.getByRole('tab', { name: 'Items' }).click();
   txt = await p.locator('#root').innerText();
   assert.match(txt, /Unlisted \/ charges/); assert.match(txt, /Sunflower Oil 1L/); assert.match(txt, /2 L/);
@@ -935,8 +935,8 @@ test('Groceries: this week list, best shop, budget, waste and overbuying come fr
 test('Groceries: add items to a spend logged elsewhere — amount stays, gap becomes unlisted', async () => {
   const p = await newPage({ seed: grocSeed() });
   await p.goto(base + '?view=groceries'); await mounted(p);
-  await p.locator('button:has-text("grocery spend needs items")').click(); await p.waitForTimeout(300);
-  await p.locator('button[aria-label="Add items to DMART"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-gl-rec="u1"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-gl="bill"] button', { hasText: /^Type$/ }).click(); await p.waitForTimeout(300);
   assert.match(await p.locator('body').innerText(), /Add items to this bill/);
   await p.locator('input[placeholder="Item name"]').first().fill('Toor Dal');
   await p.locator('div:has(> span:text-matches("^paid$", "i")) input').first().fill('160');
@@ -945,7 +945,7 @@ test('Groceries: add items to a spend logged elsewhere — amount stays, gap bec
   const e = (await stored(p)).expenses.find(x => x.id === 'u1');
   assert.equal(e.amount, 640, 'expense amount unchanged');
   assert.equal(e.groceryItems.length, 1); assert.equal(e.groceryItems[0].n, 'Toor Dal'); assert.equal(e.grocery, true, 'now counts in Groceries');
-  assert.doesNotMatch(await p.locator('#root').innerText(), /Add items to DMART/, 'leaves the needs-items list');
+  assert.equal(await p.locator('[data-gl-rec]').count(), 0, 'its receipt is gone');
   assert.deepEqual(p.errors, []);
 });
 
@@ -1155,6 +1155,42 @@ test('Photo sorter: gallery and attached photos are read offline, sorted, checke
   assert.match(await p.locator('[data-ph-card]').innerText(), /The items go on that expense/); const n0 = (await stored(p)).expenses.length; await save();
   d = await stored(p); assert.equal(d.expenses.length, n0, 'no second expense'); assert.deepEqual([d.expenses.find(e => e.id === 'd').groceryItems.length, d.expenses.find(e => e.id === 'd').amount], [3, 5200]);
   assert.deepEqual(p.errors, []);
+});
+
+test('Groceries: tap your usual items on a receipt, and pair many bill photos with their expenses', async () => {
+  const day = 864e5, it = (n, q, p) => ({ n, q, u: 'pc', p, s: 'Staples', mrp: null, disc: null }), now = Date.now();
+  const E = (id, merchant, amount, date, x = {}) => ({ id, type: 'expense', amount, category: 'groceries', date, createdAt: date, merchant, currency: '₹', accountId: 'acc_bank', ...x });
+  const p = await newPage({ seed: { groceryPlan: { staples: [], lists: {} }, expenses: [
+    E('h1', 'Ratnadeep', 500, now - 20 * day, { grocery: true, groceryItems: [it('Eggs 12', 1, 90), it('Curd 1kg', 2, 70)] }), E('h2', 'Ratnadeep', 90, now - 30 * day, { grocery: true, groceryItems: [it('Eggs 12', 1, 85)] }),
+    E('n1', 'RATNADEEP', 300, now - 2 * day), E('n2', 'Zepto', 120, now - 3 * day), E('n3', 'Uber', 99, now - 4 * day)] } });
+  const near = await p.evaluate(() => { const e = (id, merchant, amount, ago) => ({ id, type: 'expense', merchant, amount, date: Date.now() - ago * 864e5, category: 'groceries' }), T = Date.now();
+    const d = { expenses: [e('a', 'DMart', 825, 1), e('b', 'Blinkit', 462, 2), e('c', 'DMart', 825, 20), { ...e('x', 'DMart', 825, 0), groceryItems: [{ n: 'A', q: 1, p: 1 }] }] }, ids = r => glMatches(d, r).map(m => [m.e.id, m.sure]);
+    return [ids({ store: 'DMART SUPERMART', total: 825, date: T - 864e5 }), ids({ store: 'Blinkit', total: 458, date: T - 2 * 864e5 }), ids({ store: 'Croma', total: 9000, date: T }), ids({ store: 'DMart', total: null })]; });
+  assert.deepEqual(await p.evaluate(() => glShare([{ amount: 100, groceryItems: [{ n: 'A', q: 2, p: 20 }] }, { amount: 60 }])), { all: 160, has: 40 });
+  assert.deepEqual(near, [[['a', true]], [['b', false]], [], []], 'same total and shop is sure; a near total is only offered; a spend with items never');
+  await p.goto(base + '?view=groceries'); await mounted(p);
+  assert.match(await p.locator('[data-gl="strip"]').innerText(), /3 bills without items/);
+  await p.locator('[data-gl-rec="n1"]').click(); await p.waitForTimeout(300);
+  const bill = p.locator('[data-gl="bill"]'); assert.match(await bill.innerText(), /Your usual at RATNADEEP[\s\S]*Eggs 12[\s\S]*Curd 1kg/);
+  await bill.getByRole('button', { name: '+ Eggs 12' }).click(); await bill.getByRole('button', { name: '+ Curd 1kg' }).click();
+  await bill.locator('[aria-label="Less Curd 1kg"]').click(); await bill.locator('[aria-label="Price of one Eggs 12"]').fill('95');
+  assert.equal(await bill.locator('[data-gl="sum"]').innerText(), '₹165'); assert.match(await bill.innerText(), /₹135 stays as/);
+  await bill.getByText('Save 2 items').click(); await p.waitForTimeout(500);
+  let d = await stored(p), e = d.expenses.find(x => x.id === 'n1'); assert.deepEqual([e.amount, e.grocery, e.groceryItems.map(x => [x.n, x.q, x.p])], [300, true, [['Eggs 12', 1, 95], ['Curd 1kg', 1, 70]]]);
+  assert.match(await p.locator('[data-gl="bill"]').innerText(), /Zepto/, 'the next receipt opens'); await p.getByText('Later', { exact: true }).click(); await p.waitForTimeout(200);
+  await p.getByText('Not groceries', { exact: true }).click(); await p.waitForTimeout(500); assert.equal((await stored(p)).expenses.find(x => x.id === 'n3').groceryIgnore, true);
+  // Photos: one agrees with an expense, one has none and becomes a new expense.
+  await p.evaluate(async t => { const g = JSON.parse((await window.storage.get('etp-data-u_t')).value); g.expenses.push({ id: 'ph', type: 'expense', amount: 825, category: 'groceries', date: t, merchant: 'DMart', accountId: 'acc_bank' }); await window.storage.set('etp-data-u_t', JSON.stringify(g)); },
+    now - 5 * day);
+  const w = new Date(now - 5 * day), dd = [w.getDate(), w.getMonth() + 1].map(x => String(x).padStart(2, '0')).join('/') + '/' + w.getFullYear();
+  const recent = DMART.map(x => x.replace(/\b\d{2}\/\d{2}\/\d{4}\b/, dd));
+  await p.goto(base + '?view=groceries'); await mounted(p); await p.getByText('Match photos', { exact: true }).click();
+  await p.locator('input[aria-label="Choose bill photos"]').setInputFiles([{ name: 'a.png', mimeType: 'image/png', buffer: await billPng(p, recent) }]);
+  const pair = p.locator('[data-gl-pair="ph"]'); await pair.waitFor({ timeout: 40000 }); assert.match(await pair.innerText(), /3 items[\s\S]*DMart/);
+  await pair.getByText('Not this one').click(); await p.waitForTimeout(300); const none = p.locator('[data-gl-pair="none"]'); assert.match(await none.innerText(), /No match/);
+  await none.locator('select').selectOption('ph'); await p.waitForTimeout(300); const n0 = (await stored(p)).expenses.length; await p.locator('[data-gl-pair="ph"]').getByText('Link them').click(); await p.waitForTimeout(600);
+  d = await stored(p); e = d.expenses.find(x => x.id === 'ph'); assert.deepEqual([d.expenses.length, e.amount, e.groceryItems.length, e.photos.length, d.photoSort.items.length], [n0, 825, 3, 1, 0]);
+  assert.match(await p.locator('[data-gl="match"]').innerText(), /DMart: 3 items linked/); assert.deepEqual(p.errors, []);
 });
 
 // A stand-in for the iPhone app Scriptable: runs the copied script and writes down every box and text.
