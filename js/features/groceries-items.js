@@ -3,7 +3,7 @@
 // what you actually bought, when each thing usually runs out, and the list for next month.
 // Bills are just where items come from. data.groceryPlan = {staples:[{id,name,emoji,qty,unit,
 // aliases:[]}], lists:{"YYYY-MM":{checked:{[key]:true},extras:[{id,name,qty,unit}]}}}.
-function grocPlan(data){const p=(data&&data.groceryPlan)||{};return{staples:Array.isArray(p.staples)?p.staples:[],lists:(p.lists&&typeof p.lists==="object")?p.lists:{}}}
+function grocPlan(data){const p=(data&&data.groceryPlan)||{};return{...p,staples:Array.isArray(p.staples)?p.staples:[],lists:(p.lists&&typeof p.lists==="object")?p.lists:{}}}
 const GROC_SIZE_U={kg:"kg",kgs:"kg",g:"g",gm:"g",gms:"g",gram:"g",grams:"g",l:"L",lt:"L",ltr:"L",ltrs:"L",litre:"L",litres:"L",liter:"L",liters:"L",ml:"ml"};
 const GROC_DIM={g:["w",1],kg:["w",1000],ml:["v",1],L:["v",1000],pc:["n",1],dozen:["n",12],pack:["p",1],box:["b",1]};
 const GROC_SIZE_RE=/(\d+(?:\.\d+)?)\s*(kgs?|gms?|grams?|g|ltrs?|lt|litres?|liters?|l|ml)\b/i;
@@ -134,7 +134,7 @@ function GrocBillCard({e,isOpen,onToggle,onEdit,onDelete,cur}){
         t("button",{onClick:()=>onEdit(e),className:"f1 act95 tr",style:{padding:"10px 0",background:items.length?c.sf2:c.mt,border:items.length?`1px solid ${c.brs}`:"none",borderRadius:10,color:items.length?c.tx:fgOn(c.mt),fontSize:12.5,fontWeight:600},children:items.length?"Edit bill":"＋ Add items"}),
         onDelete&&t("button",{onClick:()=>onDelete(e.id),"aria-label":"Delete bill",className:"act95 tr",style:{padding:"10px 14px",background:"transparent",border:`1px solid ${c.co}40`,borderRadius:10,color:c.co,display:"flex",alignItems:"center"},children:t(Trash2,{size:14,color:c.co})})]})]})]});
 }
-const GROC_TABS=[["plan","Plan"],["items","Items"],["runout","Run-out"],["list","Shop list"],["bills","Bills"]];
+const GROC_TABS=[["plan","Plan"],["items","Items"],["runout","Run-out"],["list","Shop list"],["shops","Best shop"],["waste","Waste"],["bills","Bills"]];
 function GroceriesView({data,persist,onClose,onView}){
   const cur=data.currency;const msd=data.monthStartDay||1;const now=Date.now();
   const[screen,sScreen]=useState("home");
@@ -142,7 +142,7 @@ function GroceriesView({data,persist,onClose,onView}){
   const sTab=v=>{sTab0(v);try{localStorage.setItem("etp-groc-tab",v)}catch(e){}};
   const[monOff,sMonOff]=useState(0);
   const[q,sQ]=useState("");const[itemSort,sItemSort]=useState("spend");const[subF,sSubF]=useState(null);
-  const[listWhen,sListWhen]=useState("next");const[extraNm,sExtraNm]=useState("");
+  const[listWhen,sListWhen]=useState("soon");const[extraNm,sExtraNm]=useState("");
   const[expanded,sExpanded]=useState(null),[editorOpen,sEditorOpen]=useState(false),[editing,sEditing]=useState(null),[delId,sDelId]=useState(null);
   const[linkFor,sLinkFor]=useState(null),[findQ,sFindQ]=useState("");
   const[showCatMgr,sShowCatMgr]=useState(false),[showSubMgr,sShowSubMgr]=useState(false);
@@ -180,6 +180,7 @@ function GroceriesView({data,persist,onClose,onView}){
   // Suggested staples: bought in two or more of the last three months.
   const suggestions=useMemo(()=>{const since=ps(new Date(),msd)-92*864e5;const m=new Map();for(const b of buysAll){if(b.date<since)continue;if(grocMatchStaple(staples,b.key))continue;let x=m.get(b.key);if(!x){x={key:b.key,name:b.name,unit:grocPrefUnit(b.it),months:new Set(),qty:0,n:0};m.set(b.key,x)}x.months.add(grocMonKey(b.date));x.n++;const v=grocQtyIn(b.it,x.unit);if(v!=null)x.qty+=v}
     return[...m.values()].filter(x=>x.months.size>=2||x.n>=3).map(x=>({...x,perMonth:Math.round(x.qty/3*10)/10})).sort((a,b)=>b.n-a.n).slice(0,8)},[buysAll,staples,msd]);
+  const gsList=useMemo(()=>gsItems(data,buysAll,now),[buysAll,data.groceryPlan]);
   const needs=useMemo(()=>grocNeedsItems(data,allGroc),[data.expenses,allGroc]);
   // Shopping list for the rest of this month or the next one.
   const listKey=listWhen==="next"?grocMonKey(new Date(new Date(ps(new Date(),msd)).setMonth(new Date(ps(new Date(),msd)).getMonth()+1))):grocMonKey(ps(new Date(),msd));
@@ -253,7 +254,7 @@ function GroceriesView({data,persist,onClose,onView}){
 
   // ---- Home -----------------------------------------------------------------
   const d=stat.total-stat.prev;
-  const tabBar=o("div",{role:"tablist",className:"f sx",style:{gap:4,padding:4,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:14,overflowX:"auto",marginBottom:4},children:GROC_TABS.map(([k,l])=>{const on=tab===k;return t("button",{key:k,role:"tab","aria-selected":on,onClick:()=>sTab(k),className:"act95 tr",style:{flex:"1 0 auto",padding:"9px 11px",borderRadius:10,border:"none",background:on?c.sfg:"transparent",boxShadow:on?cardSh():"none",color:on?c.tx:c.tm,fontSize:12.5,fontWeight:on?600:500,whiteSpace:"nowrap",cursor:"pointer"},children:l})})});
+  const tabBar=o("div",{role:"tablist",className:"f sx",style:{gap:4,padding:4,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:14,overflowX:"auto",marginBottom:4},children:GROC_TABS.map(([k,l])=>{const on=tab===k;return t("button",{key:k,role:"tab","aria-selected":on,onClick:()=>sTab(k),className:"act95 tr",style:{flex:"1 0 auto",padding:"9px 7px",borderRadius:10,border:"none",background:on?c.sfg:"transparent",boxShadow:on?cardSh():"none",color:on?c.tx:c.tm,fontSize:12.5,fontWeight:on?600:500,whiteSpace:"nowrap",cursor:"pointer"},children:l})})});
   const hero=o("div",{"data-hero":"groceries",className:c.aurora?"au-hero":undefined,style:{position:"relative",overflow:"hidden",background:`linear-gradient(145deg,${c.mt}26 0%,${c.sfg} 60%)`,border:`1px solid ${c.mt}40`,borderRadius:22,padding:"14px 16px 16px",marginBottom:12,boxShadow:cardSh()},children:[
     o("div",{className:"f ia jb",style:{marginBottom:8},children:[
       t("button",{onClick:()=>monShift(-1),"aria-label":"Previous month",className:"act90 trt",style:{width:32,height:32,borderRadius:10,background:c.sfg,border:`1px solid ${c.brs}`,display:"flex",alignItems:"center",justifyContent:"center"},children:t(CL,{size:16,color:c.tx})}),
@@ -331,13 +332,16 @@ function GroceriesView({data,persist,onClose,onView}){
       r.est!=null&&t("span",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.td,flexShrink:0},children:"≈ "+fm(r.est,cur)}),
       r.extra&&t("button",{onClick:()=>rmExtra(r.extra.id),"aria-label":"Remove "+r.name,style:{background:"transparent",border:"none",color:c.tm,padding:2,display:"flex",flexShrink:0},children:t(X,{size:14})})]});
     body=o(Fragment,{children:[
-      o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,margin:"12px 0 4px"},children:[["rest","Rest of "+new Date().toLocaleDateString("en-US",{month:"long"})],["next","Next month"]].map(([k,l])=>{const on=listWhen===k;return t("button",{key:k,onClick:()=>sListWhen(k),className:"f1 act95 tr",style:{padding:"9px 0",background:on?c.mt:"transparent",color:on?fgOn(c.mt):c.td,borderRadius:9,fontSize:12.5,fontWeight:on?700:400,border:"none"},children:l})})}),
+      o("div",{className:"f",style:{gap:4,padding:4,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,margin:"12px 0 4px"},children:[["soon","This week"],["rest","Rest of "+new Date().toLocaleDateString("en-US",{month:"long"})],["next","Next month"]].map(([k,l])=>{const on=listWhen===k;return t("button",{key:k,onClick:()=>sListWhen(k),className:"f1 act95 tr",style:{padding:"9px 0",background:on?c.mt:"transparent",color:on?fgOn(c.mt):c.td,borderRadius:9,fontSize:12.5,fontWeight:on?700:400,border:"none"},children:l})})}),
+      listWhen==="soon"?t(GsSoon,{data,persist,items:gsList,onItem:sItemSel}):o(Fragment,{children:[
       o("div",{className:"f ia jb",style:{margin:"10px 2px 10px"},children:[o("div",{children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:open.length+" To buy"}),est>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:20,fontWeight:300,color:c.tx,marginTop:2},children:"≈ "+fm(est,cur)})]}),
         open.length>0&&t("button",{onClick:shareList,className:"act95 tr f ia",style:{gap:6,padding:"8px 13px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:999,color:c.tx,fontSize:12},children:[t(Share2,{size:13}),"Share list"]})]}),
       listRows.length===0?t("div",{style:{textAlign:"center",padding:"24px 18px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,fontSize:12.5,color:c.tm,lineHeight:1.5},children:staples.length?"Nothing needed — your staples are covered and nothing is due.":"Add staples on the Plan tab and this list fills itself in — with quantities and estimated cost."})
         :cardBox([...open,...done].map((r,i,all)=>lr(r,i,all.length))),
       o("div",{className:"f ia",style:{gap:8,marginTop:10},children:[t("input",{value:extraNm,onChange:e=>sExtraNm(e.target.value),onKeyDown:e=>{if(e.key==="Enter")addExtra()},placeholder:"Add something else…","aria-label":"Add to list",style:{flex:1,minWidth:0,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"11px 13px",color:c.tx,fontSize:13.5,outline:"none",fontFamily:'var(--tf)'}}),t("button",{onClick:addExtra,disabled:!extraNm.trim(),className:"act95 tr",style:{padding:"11px 15px",borderRadius:12,border:"none",background:extraNm.trim()?c.mt:c.sf2,color:extraNm.trim()?fgOn(c.mt):c.tm,fontSize:13,fontWeight:600},children:"Add"})]}),
-      done.length>0&&t("button",{onClick:()=>setList({checked:{}}),style:{display:"block",margin:"10px auto 0",background:"transparent",border:"none",color:c.tm,fontSize:12,cursor:"pointer"},children:"Uncheck all"})]});
+      done.length>0&&t("button",{onClick:()=>setList({checked:{}}),style:{display:"block",margin:"10px auto 0",background:"transparent",border:"none",color:c.tm,fontSize:12,cursor:"pointer"},children:"Uncheck all"})]})]});
+  }else if(tab==="shops"){body=t(GsShops,{data,items:gsList,onItem:sItemSel})
+  }else if(tab==="waste"){body=t(GsWaste,{data,persist,items:gsList,onItem:sItemSel})
   }else{
     const ql=q.trim().toLowerCase();
     const bills=scoped.filter(e=>!ql||[e.merchant,e.note,rd(e.date)].join(" ").toLowerCase().includes(ql)||grocItemsOf(e).some(it=>String(it.n||"").toLowerCase().includes(ql)));
@@ -356,7 +360,7 @@ function GroceriesView({data,persist,onClose,onView}){
   return o("div",{style:{padding:"8px 0 40px"},children:[
     t(SH,{title:t("em",{children:"Groceries"}),onBack:onClose,right:addBtn}),
     o("div",{style:{padding:`0 ${GUT}px`},children:[
-      hero,needsBanner,tabBar,body,
+      hero,isNow&&t(GsBudget,{data,persist,allGroc}),needsBanner,tabBar,body,
       LBL("More"),
       cardBox([
         needs.length===0&&linkRow("🔗","Add items to an expense","Attach a bill to a spend logged elsewhere",()=>sScreen("link")),
