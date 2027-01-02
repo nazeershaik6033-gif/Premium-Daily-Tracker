@@ -248,3 +248,26 @@ function LendingDiary({data,onClose,onAddPerson,onUpdatePerson,onDeletePerson,on
   ]});
 }
 
+
+// "Lent to someone?" on quick forms: pick a person from the diary or add a new one.
+// value: null or {personId or null, name, amt (text; "" = the whole amount)}
+const lendOk=(v,total)=>!v||!!(v.personId||(v.name||"").trim())&&(v.amt===""||parseFloat(v.amt)>0&&parseFloat(v.amt)<=total+.005);
+const lendOf=(v,total)=>v&&{personId:v.personId||null,name:(v.name||"").trim(),amount:v.amt===""?total:parseFloat(v.amt)};
+function LendPick({data,total,value:v,onChange,only}){
+  const ppl=useMemo(()=>{const at=p=>Math.max(p.createdAt||0,...(p.entries||[]).map(e=>e.date||0));return[...(data.ledger||[])].sort((a,b)=>at(b)-at(a))},[data.ledger]),[all,sAll]=useState(false);
+  const inp={width:"100%",boxSizing:"border-box",minHeight:44,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"10px 12px",color:c.tx,fontSize:16,outline:"none",fontFamily:"var(--tf)"};
+  const pick=p=>onChange({amt:"",...(v||{}),personId:p?p.id:null,name:p?p.name:""}),chip=(key,on,l,f)=>t("button",{key,role:"radio","aria-checked":on,onClick:f,className:"act95 trt tru",
+    style:{maxWidth:190,minHeight:44,padding:"0 14px",borderRadius:999,border:`1px solid ${on?c.ac:c.brs}`,background:on?c.ac+"1f":c.sfg,color:on?c.ac:c.tx,fontSize:15,fontWeight:on?600:500},children:l});
+  const amt=v?v.amt===""?total:parseFloat(v.amt)||0:0;
+  return o("div",{"data-lend":"pick",style:{marginTop:only?0:14,background:c.sf2,borderRadius:14,padding:"4px 14px 4px"},children:[
+    !only&&o("button",{role:"switch","aria-checked":!!v,onClick:()=>onChange(v?null:{personId:ppl[0]?ppl[0].id:null,name:ppl[0]?ppl[0].name:"",amt:""}),className:"w100 f ia trt",style:{gap:12,minHeight:52,background:"transparent",border:"none",color:"inherit",textAlign:"left"},children:[
+      t("span",{style:{color:c.gd,display:"flex"},children:t(IcUsers,{size:20})}),
+      o("span",{className:"f1 minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:"Lent to someone?"}),t("div",{style:{fontSize:13,color:c.tm},children:"Adds it to the Lending Diary"})]}),
+      t("span",{"aria-hidden":"true",style:{width:44,height:26,borderRadius:99,background:v?c.ac:c.br,position:"relative",flexShrink:0,transition:"background .2s"},children:t("span",{style:{position:"absolute",top:3,left:v?21:3,width:20,height:20,borderRadius:99,background:"#fff",transition:"left .2s"}})})]}),
+    v&&o("div",{style:{padding:"8px 0 10px"},children:[
+      o("div",{role:"radiogroup","aria-label":"Person",className:"f",style:{gap:8,flexWrap:"wrap"},children:[...(all?ppl:ppl.slice(0,5)).map(p=>chip(p.id,v.personId===p.id,p.name||"Unnamed",()=>pick(p))),
+        !all&&ppl.length>5&&chip("all",false,`All ${ppl.length}`,()=>sAll(true)),chip("new",!v.personId,"+ New person",()=>pick(null))]}),
+      !v.personId&&t("input",{"aria-label":"New person's name",value:v.name,placeholder:"Name",onChange:e=>onChange({...v,name:e.target.value.slice(0,40)}),style:{...inp,marginTop:10}}),
+      o("label",{style:{display:"block",fontSize:13,color:c.tm,marginTop:10},children:["Amount lent",t("input",{"aria-label":"Amount lent",value:v.amt,inputMode:"decimal",placeholder:String(total||""),onChange:e=>onChange({...v,amt:e.target.value.replace(/[^\d.]/g,"")}),style:{...inp,marginTop:4,fontFamily:"var(--nf)"}})]}),
+      t("div",{role:"status",style:{fontSize:13,color:amt>total+.005?c.ro:c.td,marginTop:8},children:amt>total+.005?"More than the amount paid.":amt>=total?"The whole amount comes back to you.":`Your own share: ${fm(total-amt,data.currency)}`})]})]});
+}

@@ -2,6 +2,15 @@
 const RECONCILABLE_TYPES=new Set(["savings","checking","cash","other"]);
 const tsToIso=(ts)=>{const d=new Date(ts);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
 const isoToTs=(iso)=>{const[y,m,dd]=(iso||"").split("-").map(Number);return new Date(y||1970,(m||1)-1,dd||1,23,59,59,999).getTime()};
+// When the balance was true. "now": this moment. "end"/"start": the end or start of the chosen day.
+const obWhen=(iso,w)=>{const end=isoToTs(iso);return w==="now"?{date:Date.now(),at:Date.now(),now:true}:w==="start"?{date:ds(new Date(end)),at:ds(new Date(end))-1}:{date:end,at:end}};
+// The marker kept with it. For "now", entries dated later today that you had already added are part of the balance.
+const obMark=(exp,accId,at,now)=>({at,now:!!now,had:now?(exp||[]).filter(e=>e.accountId===accId&&e.date>at&&e.date<ds(new Date(at))+864e5).map(e=>e.id):[]});
+const obSay=ob=>ob.at==null||ob.date===obDay(ob)?"start of day":ob.now?new Date(ob.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"end of day";
+function ObWhenPick({value,today,onChange}){
+  return o("div",{role:"radiogroup","aria-label":"When was this the balance",className:"f",style:{gap:4,padding:4,background:c.sf2,borderRadius:12,marginTop:8},children:[["end",today?"Right now":"End of that day"],["start","Start of that day"]].map(([k,l])=>
+    t("button",{key:k,role:"radio","aria-checked":value===k,onClick:()=>onChange(k),className:"f1 act95 trt",style:{minHeight:44,borderRadius:9,border:"none",fontSize:13,fontWeight:value===k?600:400,background:value===k?c.sfg:"transparent",color:value===k?c.tx:c.td},children:l}))});
+}
 function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
   const recon=(data.accounts||[]).filter(a=>RECONCILABLE_TYPES.has(a.type));
   const trackerAccts=recon.filter(a=>!a.isBank);
@@ -9,18 +18,18 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
   const[bals,sBals]=useState(()=>Object.fromEntries(recon.map(a=>[a.id,""])));
   const todayIso=tsToIso(Date.now());
   const[dateIso,sDateIso]=useState(todayIso);
-  const[editId,sEditId]=useState(null);
+  const[editId,sEditId]=useState(null),[when,sWhen]=useState("end"),[eWhen,sEWhen]=useState("end");
   const[eAmt,sEAmt]=useState("");
   const[eDate,sEDate]=useState("");
   const monthLabel=new Date(isoToTs(dateIso)).toLocaleDateString("en-US",{month:"long",year:"numeric"});
   const filled=a=>bals[a.id]!==''&&!isNaN(parseFloat(bals[a.id]));
   const trackerFilled=trackerAccts.every(filled);
   const canSubmit=recon.length>0&&(trackerAccts.length>0?trackerFilled:recon.some(filled));
-  const handle=()=>{if(!canSubmit)return;const dt=isoToTs(dateIso);const entries=recon.filter(filled).map(a=>({accountId:a.id,amount:parseFloat(bals[a.id]),date:dt}));if(!entries.length)return;onReconcile(entries);};
+  const handle=()=>{if(!canSubmit)return;const w=obWhen(dateIso,when==="end"&&dateIso===todayIso?"now":when);const entries=recon.filter(filled).map(a=>({accountId:a.id,amount:parseFloat(bals[a.id]),...w}));if(!entries.length)return;onReconcile(entries);};
   const accMap=Object.fromEntries((data.accounts||[]).map(a=>[a.id,a]));
   const log=[...(data.openingBalances||[])].sort((a,b)=>b.date-a.date);
-  const startEdit=(ob)=>{sEditId(ob.id);sEAmt(String(ob.amount));sEDate(tsToIso(ob.date))};
-  const saveEdit=()=>{const amt=parseFloat(eAmt);if(isNaN(amt)||!eDate)return;onEditEntry&&onEditEntry(editId,{amount:amt,date:isoToTs(eDate)});sEditId(null)};
+  const startEdit=(ob)=>{sEditId(ob.id);sEAmt(String(ob.amount));sEDate(tsToIso(ob.date));sEWhen(ob.at==null||ob.date===obDay(ob)?"start":"end")};
+  const saveEdit=()=>{const amt=parseFloat(eAmt);if(isNaN(amt)||!eDate)return;onEditEntry&&(()=>{const ob=(data.openingBalances||[]).find(x=>x.id===editId)||{},same=ob.now&&eWhen==="end"&&tsToIso(ob.date)===eDate;onEditEntry(editId,{amount:amt,...(same?{}:obWhen(eDate,eWhen==="end"&&eDate===todayIso?"now":eWhen))})})();sEditId(null)};
   const dateInpSty={width:"100%",boxSizing:"border-box",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:12,padding:"12px 14px",color:c.tx,fontSize:15,fontFamily:'var(--nf)',outline:"none",colorScheme:c.dk?"dark":"light"};
   const row=(a)=>{
     const curBal=ab(a,data.expenses,data.openingBalances);
@@ -46,11 +55,12 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
     o("div",{style:{padding:"0 24px"},children:[
       o("div",{style:{background:c.ac+"18",border:`1px solid ${c.ac}40`,borderRadius:14,padding:"12px 14px",marginBottom:18},children:[
         t("div",{style:{fontFamily:c.hf,fontSize:14,fontWeight:600,color:c.tx},children:"Reconcile · "+monthLabel}),
-        t("div",{style:{fontSize:12,color:c.td,marginTop:4,lineHeight:1.5},children:"Enter each account's opening balance at the start of the date below. Transactions on or after that date keep counting; earlier ones no longer affect the balance."})
+        t("div",{style:{fontSize:12,color:c.td,marginTop:4,lineHeight:1.5},children:"Type the balance your bank app shows. Anything before that moment is already in it and is not counted again; only later entries change it."})
       ]}),
       o("div",{style:{marginBottom:18},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"As of date"}),
-        t("input",{type:"date",value:dateIso,max:todayIso,onChange:e=>sDateIso(e.target.value),style:dateInpSty})
+        t("input",{type:"date",value:dateIso,max:todayIso,onChange:e=>sDateIso(e.target.value),style:dateInpSty}),
+        t(ObWhenPick,{value:when,today:dateIso===todayIso,onChange:sWhen})
       ]}),
       recon.length===0&&t("div",{style:{padding:"32px 0",textAlign:"center",color:c.tm,fontSize:13},children:"No savings, checking, cash, or other accounts found."}),
       trackerAccts.length>0&&bankAccts.length>0&&t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Accounts to reset"}),
@@ -60,7 +70,7 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
         t("div",{style:{fontSize:12,color:c.tm,marginTop:3,lineHeight:1.4},children:"Only fill these to correct a bank balance — they're not part of the monthly reset."})
       ]}),
       ...bankAccts.map(row),
-      recon.length>0&&t("button",{disabled:!canSubmit,onClick:handle,className:"w100 act98 tr",style:{marginTop:10,padding:"16px 0",background:canSubmit?c.ac:c.sf2,color:canSubmit?(c.onAc||"#0a0a0a"):c.tm,borderRadius:14,fontWeight:600,fontSize:15,letterSpacing:.3,border:"none"},children:canSubmit?"Set Opening Balance":(trackerAccts.length>0?"Fill in all accounts to reset":"Enter at least one balance")}),
+      recon.length>0&&t("button",{disabled:!canSubmit,onClick:handle,className:"w100 act98 tr",style:{marginTop:10,padding:"16px 0",background:canSubmit?c.ac:c.sf2,color:canSubmit?(c.onAc||"#0a0a0a"):c.tm,borderRadius:14,fontWeight:600,fontSize:15,letterSpacing:.3,border:"none"},children:canSubmit?"Set balance":(trackerAccts.length>0?"Fill in all accounts to reset":"Enter at least one balance")}),
       log.length>0&&o("div",{style:{marginTop:28},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:10},children:"Reconcile log · "+log.length}),
         t("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,overflow:"hidden"},children:log.map((ob,i)=>{
@@ -71,7 +81,8 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
               t("span",{style:{color:c.td,fontFamily:'var(--nf)',fontSize:15},children:cur}),
               t("input",{type:"text",inputMode:"decimal",value:eAmt,onChange:e=>sEAmt(e.target.value.replace(/[^\d.\-]/g,"")),placeholder:"Amount",style:{flex:1,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:15,fontFamily:'var(--nf)'}})
             ]}),
-            t("input",{type:"date",value:eDate,max:todayIso,onChange:e=>sEDate(e.target.value),style:{...dateInpSty,borderRadius:10,padding:"10px 12px",fontSize:14,marginBottom:10}}),
+            t("input",{type:"date",value:eDate,max:todayIso,onChange:e=>sEDate(e.target.value),style:{...dateInpSty,borderRadius:10,padding:"10px 12px",fontSize:14}}),
+            t("div",{style:{marginBottom:10},children:t(ObWhenPick,{value:eWhen,today:eDate===todayIso,onChange:sEWhen})}),
             o("div",{className:"g g2",style:{gap:8},children:[
               t("button",{onClick:saveEdit,className:"act95 tr",style:{padding:"10px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:10,fontWeight:600,fontSize:13,border:"none"},children:"Save"}),
               t("button",{onClick:()=>sEditId(null),className:"act95 tr",style:{padding:"10px 0",background:c.sf2,color:c.td,borderRadius:10,fontSize:13,border:`1px solid ${c.brs}`},children:"Cancel"})
@@ -83,7 +94,7 @@ function Reconcile({data,onClose,onReconcile,onEditEntry,onDeleteEntry}){
               t("span",{style:{fontSize:18},children:acc?acc.emoji:"💼"}),
               o("div",{className:"tl minw0",children:[
                 t("div",{style:{fontSize:14,fontWeight:500,color:c.tx},children:acc?acc.name:"Unknown account"}),
-                t("div",{style:{fontSize:12,color:c.tm,marginTop:1,fontFamily:'var(--nf)'},children:new Date(ob.date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})})
+                t("div",{style:{fontSize:12,color:c.tm,marginTop:1,fontFamily:'var(--nf)'},children:new Date(ob.date).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+", "+obSay(ob)})
               ]})
             ]}),
             t("div",{style:{fontFamily:'var(--nf)',fontSize:14,color:c.tx,fontWeight:500,flexShrink:0},children:fm(ob.amount,cur)})

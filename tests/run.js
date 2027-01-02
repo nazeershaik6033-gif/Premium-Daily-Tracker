@@ -1080,6 +1080,83 @@ test('offline: after one online visit the app opens without network', async () =
   assert.deepEqual(p.errors, []);
 });
 
+// ---------- reconcile, lending from a statement line, photo sorter ----------
+test('Reconcile: a balance read now is not charged again for what was already spent today; older ones keep their rule', async () => {
+  const p = await newPage({ seed: {} });
+  const r = await p.evaluate(() => {
+    const d0 = ds(new Date()), at = d0 + 15 * 36e5, a = { id: 'x', opening: 0 }, E = (id, h, amount, type = 'expense') => ({ id, accountId: 'x', amount, type, date: d0 + h * 36e5 });
+    const now = { accountId: 'x', amount: 10000, date: at, ...obMark([E('am', 9, 500), E('late', 20, 70)], 'x', at, true) };
+    const all = [E('am', 9, 500), E('late', 20, 70), E('new', 16, 200), E('pay', 18, 1000, 'income')];
+    const old = { accountId: 'x', amount: 10000, date: d0 + 864e5 - 1 };
+    const iso = tsToIso(d0), y = tsToIso(d0 - 36e5), Y = w => ({ accountId: 'x', amount: 100, ...obWhen(y, w) }), ye = [{ ...E('y', -5, 30) }, E('t', 1, 5)];
+    return { now: ab(a, all, [now]), old: ab(a, all, [old]), oldThenNow: ab(a, all, [old, now]), end: ab(a, ye, [Y('end')]), start: ab(a, ye, [Y('start')]), asOf: abAsOf(a, all, [now], d0 + 17 * 36e5) };
+  });
+  assert.deepEqual(r, { now: 10800, old: 10230, oldThenNow: 10800, end: 95, start: 65, asOf: 9800 });
+  await p.evaluate(() => window.__etpGo('reconcile')); await p.waitForTimeout(400);
+  assert.match(await p.locator('#root').innerText(), /Right now/);
+  const boxes = p.locator('input[placeholder="Actual balance"]'); for (let i = 0; i < await boxes.count(); i++) await boxes.nth(i).fill('4321');
+  await p.getByText('Set balance', { exact: true }).click(); await p.waitForTimeout(500);
+  const b = await balances(p); assert.equal(b['HDFC Savings'], 4321, 'the app shows what the bank shows');
+  await p.evaluate(() => window.__etpGo('reconcile')); await p.waitForTimeout(400);
+  await p.locator('button', { hasText: 'HDFC Savings' }).last().click();
+  await p.locator('[role="radio"]', { hasText: 'Start of that day' }).last().click(); await p.getByText('Save', { exact: true }).click(); await p.waitForTimeout(400);
+  const ob = (await stored(p)).openingBalances.find(x => x.accountId === 'acc_bank'); assert.equal(ob.now, false); assert.equal(new Date(ob.date).getHours(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Statement line: lent to someone goes to the Lending Diary, to a person there or a new one', async () => {
+  const p = await newPage({ seed: { ledger: [{ id: 'ld_r', name: 'Ravi', note: '', createdAt: 1, entries: [] }] } });
+  await p.evaluate(() => { const n = new Date(); window.__csv = [3, 4].map(k => tsToYMD(new Date(n.getFullYear(), n.getMonth() - 1, k).getTime())); });
+  const days = await p.evaluate(() => window.__csv);
+  await p.evaluate(() => window.__etpGo('stmtAnalyze')); await p.waitForTimeout(400);
+  const png = await billPng(p, ['Card transactions', ...days.map((x, i) => { const [y, m, d] = x.split('-'); return `${d}/${m}/${y}   ${['Hotel Paradise', 'Croma Stores'][i]}    ${['900.00', '2500.00'][i]}`; })]);
+  if (!await p.locator('input[type="file"][accept="image/*"]').count()) await p.getByText(/Photo/).first().click();
+  await p.locator('input[type="file"][accept="image/*"]').first().setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: png });
+  await p.locator('[data-pr="note"]').waitFor({ timeout: 40000 });
+  const q = p.locator('button', { hasText: '+ Quick' });
+  await q.first().click(); await p.locator('[data-lend] [role="switch"]').click();
+  await p.locator('[data-lend] [role="radio"]', { hasText: 'Ravi' }).click(); await p.locator('[aria-label="Amount lent"]').fill('400');
+  await p.locator('button', { hasText: /^Add / }).last().click(); await p.waitForTimeout(500);
+  await q.first().click(); await p.locator('[data-lend] [role="switch"]').click(); await p.locator('[data-lend] [role="radio"]', { hasText: 'New person' }).click();
+  await p.locator('[aria-label="New person\'s name"]').fill('Sana'); await p.locator('button', { hasText: /^Add / }).last().click(); await p.waitForTimeout(500);
+  const d = await stored(p), by = n => d.ledger.find(x => x.name === n), e = d.expenses.filter(x => x.source === 'statement').sort((a, b) => a.amount - b.amount);
+  assert.deepEqual(e.map(x => [x.amount, x.lends.map(l => l.amount)[0]]), [[900, 900], [2500, 400]], 'newest line first'); assert.ok(!('lend' in e[0]));
+  assert.deepEqual([by('Ravi').entries[0].amount, by('Ravi').entries[0].expenseId, by('Sana').entries[0].amount], [400, e[1].id, 900]);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Photo sorter: gallery and attached photos are read offline, sorted, checked and saved to their sections', async () => {
+  const p = await newPage({ seed: { ledger: [{ id: 'ld_r', name: 'Ravi Kumar', note: '', createdAt: 1, entries: [] }], threads: [{ id: 'th_1', name: 'House', emoji: '🏠', notes: [], createdAt: 1 }] } }), out = [];
+  const P = async () => (await stored(p)).photoSort;
+  await p.waitForFunction(async () => { const v = await window.storage.get('etp-data-u_t'); return !!(JSON.parse(v.value).photoSort || {}).seen; }, null, { timeout: 8000 });
+  p.on('request', q => { if (/^https?:/.test(q.url()) && !/localhost|127\.0\.0\.1|fonts\./.test(q.url())) out.push(q.url()); });
+  const mk = async (name, L) => ({ name, mimeType: 'image/png', buffer: await billPng(p, L) });
+  const files = [await mk('a.png', DMART), await mk('b.png', ['Ravi Kumar', 'Hand loan given 03/12/2026', 'Amount given      2000.00']),
+    await mk('c.png', ['STATE ELECTRICITY BOARD', 'Bill date 05/12/2026', 'Bill amount      1240.00', 'Due date 20/12/2026']), await mk('d.png', ['Plumber visit on Monday', 'Kitchen tap and shower to change', 'Ask for the brass fitting'])];
+  await p.locator('[data-sc="scan"]').click(); await p.getByText('Sort many photos').click();
+  await p.locator('input[aria-label="Choose photos"]').setInputFiles(files);
+  await p.waitForFunction(() => document.querySelectorAll('[data-ph-sec]').length === 4 && /4 photos/.test(document.querySelector('[data-ph="count"]').textContent), null, { timeout: 60000 });
+  assert.deepEqual(await p.locator('[data-ph-sec]').evaluateAll(a => a.map(x => x.getAttribute('data-ph-sec'))), ['groceries', 'threads', 'lending', 'bills']);
+  const open = async k => { await p.locator(`[data-ph-sec="${k}"]`).click(); await p.waitForTimeout(250); }, save = async () => { await p.locator('[data-ph-card] button', { hasText: /^Save$/ }).first().click(); await p.waitForTimeout(600); };
+  await open('groceries'); assert.match(await p.locator('[data-ph-card]').innerText(), /same as the bill's total/); await save();
+  await open('lending'); assert.equal(await p.locator('select[aria-label="Person"]').inputValue(), 'ld_r'); await save();
+  await open('bills'); await save();
+  await open('threads'); await p.locator('select[aria-label="Thread"]').selectOption('th_1'); await save();
+  let d = await stored(p); const g = d.expenses.find(e => e.source === 'photo_sort');
+  assert.deepEqual([g.amount, g.category, g.groceryItems.map(x => [x.n, x.q, x.p]), g.photos.length], [825, 'groceries', [['Aashirvaad Atta', 1, 285], ['Toor Dal', 2, 168], ['Amul Milk', 3, 68]], 1]);
+  assert.deepEqual([d.ledger[0].entries[0].kind, d.ledger[0].entries[0].amount, d.ledger[0].entries[0].photos.length], ['gave', 2000, 1]);
+  assert.deepEqual([d.bills[0].amount, d.bills[0].dueDay], [1240, 20]); assert.match(d.threads.find(x => x.id === 'th_1').notes[0].text, /Kitchen tap/); assert.equal(d.photoSort.items.length, 0);
+  assert.deepEqual(out, [], 'nothing left the phone');
+  // By itself: a bill attached to an expense already in the app adds its items to that expense.
+  await p.evaluate(async () => { await idbPutFile('pp1', await idbGetFile(JSON.parse((await window.storage.get('etp-data-u_t')).value).expenses.find(e => e.source === 'photo_sort').photos[0].id));
+    const v = JSON.parse((await window.storage.get('etp-data-u_t')).value); v.expenses = v.expenses.filter(e => e.source !== 'photo_sort').map(e => e.id === 'd' ? { ...e, photos: [{ id: 'pp1', name: 'x.png' }] } : e); await window.storage.set('etp-data-u_t', JSON.stringify(v)); });
+  await p.reload(); await mounted(p);
+  await p.getByText('1 photo read, check it').click({ timeout: 40000 }); await open('groceries');
+  assert.match(await p.locator('[data-ph-card]').innerText(), /The items go on that expense/); const n0 = (await stored(p)).expenses.length; await save();
+  d = await stored(p); assert.equal(d.expenses.length, n0, 'no second expense'); assert.deepEqual([d.expenses.find(e => e.id === 'd').groceryItems.length, d.expenses.find(e => e.id === 'd').amount], [3, 5200]);
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- Aurora redesign safeguards (docs/aurora-spec.md) ----------
 test('every screen opens: each routed view renders without errors', async () => {
   const views = [...new Set([...fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8').matchAll(/v==="([a-zA-Z]+)"/g)].map(m => m[1]))];
