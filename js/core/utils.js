@@ -6,8 +6,8 @@ const _r2=x=>Math.round((+x||0)*100)/100;
 const _ad=(s,v)=>Math.round((s+(+v||0))*100)/100;
 const _rAmt=a=>{let ch=false;const o=a.map(e=>{if(!e||typeof e.amount!=="number"||!isFinite(e.amount))return e;const r=Math.round(e.amount*100)/100;if(r===e.amount)return e;ch=true;return{...e,amount:r}});return ch?o:a};
 /* "Needs a look": entries created from AI or OCR reads (scans, UPI, SMS paste, statements, chat,
-   voice) get rv:0 when first saved, and show in Home → Review until you tap "Looks right" (rv:1).
-   Editing the amount, merchant, category or date, or checking it against the photo, also counts. */
+   voice) get rv:0 when first saved (a mark only: Home no longer lists them).
+   Editing the amount, merchant, category or date, or checking it against the photo, sets rv:1. */
 const _AI_SRC=new Set(["statement","bill-scan","receipt_scan","multi_photo_scan","grocery","sms","upi","chat","voice","payslip-scan"]);
 const _rvMark=(prev,next)=>{if(!Array.isArray(next)||next===prev)return next;const old=new Map();for(const e of prev||[])if(e&&e.id!=null)old.set(e.id,e);let ch=false;
  const out=next.map(e=>{if(!e||e.id==null)return e;const o2=old.get(e.id);

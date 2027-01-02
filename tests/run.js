@@ -232,7 +232,7 @@ test('review marks: new AI entries need a look, edits and photo checks clear it'
   assert.deepEqual(r, { fresh: [0, null], amountEdit: 1, noteEdit: 0, photo: 1 });
 });
 
-test('pasted statement CSV: matching, reasons, Log all and the Review card', async () => {
+test('pasted statement CSV: matching, reasons, Log all, and no review card on Home', async () => {
   const p = await newPage({ seed: {} });
   await p.evaluate(async () => {
     const g = JSON.parse((await window.storage.get('etp-data-u_t')).value), D = d => new Date(2026, 9, d, 12).getTime();
@@ -257,9 +257,9 @@ test('pasted statement CSV: matching, reasons, Log all and the Review card', asy
   await p.waitForTimeout(800);
   const logged = (await stored(p)).expenses.filter(e => e.source === 'statement');
   assert.equal(logged.length, 2, 'the two lines with no likely entry are logged');
-  assert.ok(logged.every(e => e.rv === 0), 'statement entries need a look');
+  assert.ok(logged.every(e => e.rv === 0), 'statement entries are marked as read by the app');
   await p.goto(base); await mounted(p);
-  assert.match(await p.locator('text=/entries need a look/').innerText(), /^2 entries need a look/);
+  await p.locator('[data-home="shortcuts"]').waitFor(); assert.equal(await p.locator('text=/need a look/').count(), 0);
   assert.deepEqual(p.errors, []);
 });
 

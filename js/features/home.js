@@ -727,7 +727,6 @@ const row=(lbl,val,col,sign,kind,total)=>o("div",{className:"f ia jb",children:[
             o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:12,fontWeight:600,color:lc,marginBottom:3},children:"Today's money lesson"}),t("div",{style:{fontFamily:c.hf,fontWeight:600,fontSize:15,color:c.tx,lineHeight:1.3},children:Lz.title}),t("div",{className:"tru",style:{fontSize:13,color:c.tm,marginTop:3},children:Lz.takeaway})]}),
             t(CR,{size:16,color:c.tm})]})]}),
         o("div",{className:"f jc",style:{gap:6,marginTop:8},"aria-hidden":"true",children:[0,1].map(i=>t("span",{key:i,style:{width:i===bIdx?18:6,height:6,borderRadius:999,background:i===bIdx?c.ac:c.br,transition:"width 200ms"}}))})]})})(),
-t(ReviewCard,{data,persist,onTx}),
 data.expenses.length===0&&!(data.cards||[]).length&&!(data.investments||[]).length&&!_lsGet("etp-restore-offer-off")&&t(RestoreOfferCard,{onRestore:()=>onView("backup"),onDismiss:()=>{_lsSet("etp-restore-offer-off","1");onView("home")}}),
 data.accounts.length===0&&data.expenses.length===0&&!localStorage.getItem("welcomeDismissed")&&t(WelcomeCard,{onView,onTour:onTour||function(){},onDismiss:()=>{localStorage.setItem("welcomeDismissed","1");onView("home")}}),
     t(AlertsSection,{data}),
