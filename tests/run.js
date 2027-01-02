@@ -892,6 +892,46 @@ test('Groceries: staples planned vs bought, items this month, unlisted charges r
   assert.match(txt, /Sona Rice/); assert.match(txt, /10 kg · Staple/);
   assert.deepEqual(p.errors, []);
 });
+test('Groceries: this week list, best shop, budget, waste and overbuying come from the bills', async () => {
+  const day = 864e5, now = Date.now(), it = (n, q, u, p) => ({ n, q, u, p, s: 'Staples', mrp: null, disc: null });
+  const G = (id, ago, merchant, items) => ({ id, type: 'expense', amount: items.reduce((a, x) => a + x.q * x.p, 0), category: 'groceries', date: now - ago * day, createdAt: now - ago * day, merchant, currency: '₹', accountId: 'acc_bank', grocery: true, groceryItems: items });
+  const p = await newPage({ seed: {
+    expenses: [G('a', 10, 'DMart', [it('Atta 5kg', 1, 'pc', 280)]), G('b', 20, 'BigBasket', [it('Atta 5kg', 1, 'pc', 310), it('Soap', 1, 'pc', 40)]), G('c', 30, 'DMart', [it('Atta 10kg', 1, 'pc', 540)]),
+      G('d', 150, 'DMart', [it('Honey', 1, 'pc', 200)]), G('e', 160, 'DMart', [it('Honey', 1, 'pc', 200)])],
+    groceryPlan: { staples: [], lists: {} },
+  } });
+  const r = await p.evaluate(() => {
+    const T = Date.now(), D = 864e5, data = { groceryPlan: {}, expenses: [] }, L = (ago, q, p, shop, n = 'Rice 1kg') => ({ key: grocKey(n), name: n, date: T - ago * D, e: { merchant: shop, date: T - ago * D }, it: { n, q, u: 'pc', p }, line: q * p });
+    const items = gsItems(data, [L(5, 1, 60, 'A'), L(12, 2, 50, 'B'), L(19, 1, 60, 'A')], T), x = items[0], best = gsBest(items, T)[0];
+    const mid = new Date(2027, 5, 15, 12).getTime(), e = (m, d, amount) => ({ date: new Date(2027, m, d, 12).getTime(), amount });
+    const B = gsBudget({ monthStartDay: 1, groceryPlan: { budget: 3000 } }, [e(5, 2, 1000), e(5, 9, 500), e(4, 9, 3000)], mid);
+    const buys = [[5, 5, 9], [4, 5, 3], [3, 5, 3], [2, 5, 3]].map(([m, d, q]) => { const t = new Date(2027, m, d, 12).getTime(); return { key: 'onion', name: 'Onion', date: t, e: { merchant: 'A', date: t }, it: { n: 'Onion', q, u: 'kg', p: 30 }, line: q * 30 }; });
+    const over = gsOver(gsItems(data, buys, mid), mid, 1)[0];
+    return { soon: gsSoon(items, grocPlan(data), T).map(q => [q.name, q.run.left, q.usual]), snoozed: gsSoon(items, { ...grocPlan(data), snooze: { rice: { until: T + D } } }, T).length,
+      best: [best.best.shop, best.best.price, best.save], basket: gsBasket([x]).map(b => [b.shop, b.cost, b.save]), B: [B.spent, B.left, B.daysLeft, Math.round(B.perDay), Math.round(B.forecast)], over: [over.extra, over.cost, over.norm] };
+  });
+  assert.deepEqual(r.soon, [['Rice 1kg', 2, 1]]); assert.equal(r.snoozed, 0, 'still have it hides the item');
+  assert.deepEqual(r.best, ['B', 50, 20]); assert.deepEqual(r.basket, [['B', 50, 10], ['A', 60, 0]]);
+  assert.deepEqual(r.B, [1500, 1500, 16, 94, 3000], '100 a day for 30 days, and your usual month is 3,000'); assert.deepEqual(r.over, [6, 180, 3]);
+  await p.goto(base + '?view=groceries'); await mounted(p);
+  await p.getByRole('tab', { name: 'Shop list' }).click();
+  const soon = p.locator('[data-gs="soon"]'); let txt = await soon.innerText();
+  assert.match(txt, /Atta 5kg[\s\S]*Runs out today[\s\S]*Cheapest at DMart/); assert.doesNotMatch(txt, /Honey/, 'stopped buying it');
+  await soon.getByRole('checkbox', { name: 'Atta 5kg' }).click(); await p.waitForTimeout(200);
+  assert.equal(await soon.getByRole('checkbox', { name: 'Atta 5kg' }).getAttribute('aria-checked'), 'true'); await soon.getByRole('checkbox', { name: 'Atta 5kg' }).click();
+  await soon.locator('[aria-label="Add to this week"]').fill('Candles'); await soon.getByText('Add', { exact: true }).click(); await p.waitForTimeout(200);
+  await soon.locator('[aria-label="Still have Atta 5kg"]').click(); await p.waitForTimeout(200);
+  txt = await soon.innerText(); assert.doesNotMatch(txt, /Atta/); assert.match(txt, /Candles/);
+  await p.getByText('Set a monthly grocery budget').click(); await p.locator('[aria-label="Grocery budget"]').fill('5000'); await p.getByText('Save', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('[data-gs="budget"]').innerText(), /left[\s\S]*of ₹5,000 this month/);
+  await p.getByRole('tab', { name: 'Best shop' }).click(); assert.match(await p.locator('[data-gs="shops"]').innerText(), /Atta 5kg[\s\S]*DMart ₹56[\s\S]*BigBasket ₹62[\s\S]*per kg/);
+  await p.getByRole('tab', { name: 'Waste' }).click(); const w = p.locator('[data-gs="waste"]');
+  await w.getByText('Add', { exact: true }).click(); await p.locator('[aria-label="Wasted item"]').fill('atta'); await p.getByText('Atta 5kg', { exact: true }).last().click();
+  await p.locator('[aria-label="Wasted quantity"]').fill('2'); await p.getByText('Save', { exact: true }).click(); await p.waitForTimeout(300);
+  const g = (await stored(p)).groceryPlan; assert.equal(g.waste.length, 1); assert.equal(g.waste[0].cost, 113); assert.equal(g.budget, 5000, 'one save keeps the others'); assert.equal(g.lists.soon.extras[0].name, 'Candles');
+  assert.match(await w.innerText(), /₹113 thrown away/); await w.getByText('Atta 5kg').last().click(); await p.getByText('Delete', { exact: true }).click(); await p.waitForTimeout(300);
+  assert.equal((await stored(p)).groceryPlan.waste.length, 0); assert.deepEqual(p.errors, []);
+});
 test('Groceries: add items to a spend logged elsewhere — amount stays, gap becomes unlisted', async () => {
   const p = await newPage({ seed: grocSeed() });
   await p.goto(base + '?view=groceries'); await mounted(p);
@@ -1025,8 +1065,16 @@ test('fonts: optional Settings fonts load only when needed', async () => {
 test('offline: after one online visit the app opens without network', async () => {
   const p = await newPage();
   await p.reload(); await mounted(p);
-  await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 });
+  const served = () => p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(async () => {
+    // Say what state the worker is in, so a rare failure can be traced.
+    throw new Error('page not served by the worker: ' + await p.evaluate(async () => JSON.stringify((await navigator.serviceWorker.getRegistrations()).map(r => [r.installing, r.waiting, r.active].map(w => w && w.state)))));
+  });
+  await served();
   await p.waitForTimeout(1500); // let the install-time cache finish
+  // A page that opened without the worker (here a forced reload) is picked up by it.
+  const cdp = await p.context().newCDPSession(p);
+  await Promise.all([p.waitForNavigation(), cdp.send('Page.reload', { ignoreCache: true })]); await mounted(p);
+  await served();
   await p.context().setOffline(true);
   await p.reload(); await mounted(p);
   assert.deepEqual(p.errors, []);
@@ -1592,7 +1640,15 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-sc="loans"]').click(); await p.waitForTimeout(300);
   assert.match(await p.locator('#root').innerText(), /You owe/);
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.locator('[data-sc="search"]').click(); await p.waitForTimeout(300);
-  assert.equal(await p.locator('input[placeholder^="Merchant, amount"]').count(), 1, 'search opens');
+  // Search finds the row's options, also tools inside a category and by another word for them.
+  const found = async q => { await p.locator('input[aria-label="Search options"]').fill(q); return p.locator('[data-find]').evaluateAll(es => es.map(e => e.getAttribute('data-find'))); };
+  const every = await found(''); assert.equal(every.length, 8); assert.ok(!every.includes('search')); assert.ok(every.indexOf('loans') < every.indexOf('scan'), 'what needs you comes before the rest');
+  const dial = await p.locator('[data-home="find"] > div').boundingBox(); assert.ok(dial.height < 360 && Math.abs(dial.height - dial.width) < 1, 'a round plate, not the whole page');
+  await p.locator('[aria-label^="More options"]').click(); assert.ok(!(await p.locator('[data-find]').evaluateAll(es => es.map(e => e.getAttribute('data-find')))).some(k => every.includes(k)), 'the next eight');
+  assert.equal((await found('groc'))[0], 'groceries', 'inside a category');
+  assert.equal((await found('emi'))[0], 'loans'); assert.ok((await found('zerodha')).includes('wealth')); assert.deepEqual(await found('qqq'), []);
+  await found('net w'); await p.locator('input[aria-label="Search options"]').press('Enter'); await p.waitForTimeout(400);
+  assert.match(await p.locator('#root').innerText(), /net worth/i, 'opens the tool');
   // Edit: remove Summary, add Budget, move Budget up; saved. Reset goes back to the default.
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);

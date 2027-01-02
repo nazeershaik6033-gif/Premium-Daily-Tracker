@@ -140,6 +140,7 @@ self.addEventListener('notificationclick', e => {
 
 self.addEventListener('message', e => {
   if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data?.type === 'CLAIM') e.waitUntil(self.clients.claim());
   if (e.data?.type === 'SHOW_REMINDER') {
     self.registration.showNotification(e.data.title || '💰 Expense Reminder', {
       body: e.data.body || "Time to log today's expenses!",

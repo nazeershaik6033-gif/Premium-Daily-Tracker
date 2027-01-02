@@ -151,7 +151,7 @@ const available=incomeAll-fixedForPeriod-variableSpent-cardPayForPeriod-savingsF
 const HOME_GRPS=["g_money","g_debt","g_save","g_spend"];
 const HOME_SC_DEF=["search","paste","scan","planner","playbook","cards","loans","summary","goals","salary",...HOME_GRPS];
 const HOME_SC={
-  search:{l:"Search",I:()=>Srch,col:()=>c.ac,view:"search",g:"Basics"},
+  search:{l:"Search",I:()=>Srch,col:()=>c.ac,g:"Basics"},
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
   planner:{l:"Planner",I:()=>PLN_IC.cal.I,col:()=>c.ac,view:"planner",g:"Basics"},
   playbook:{l:"Playbook",I:()=>PLN_IC.book.I,col:()=>c.mt,view:"playbook",g:"Basics"},
@@ -197,7 +197,7 @@ let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't 
 // Live line under each circle; warn = something needs you (shown in red).
 function homeScSubs(data,upiDot,cDue){
   const cur=data.currency,now=Date.now(),out={};
-  out.search={s:"Any entry"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
+  out.search={s:"Find a tool"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
   const due=(cDue||[]).reduce((a,x)=>a+x.cycle.outstanding,0);out.cards={s:due>0?fs(due,cur)+" due":"Card dues"};
   let late=0,next=null;
   for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;try{const st=loanState(L);if(st.closed)continue;late+=st.overdue.length;
@@ -231,7 +231,7 @@ function homeScSubs(data,upiDot,cDue){
 const homeRefunds=d=>(d.expenses||[]).filter(e=>e.type==="expense"&&(e.refunded||e.refundPending))
   .sort((a,b)=>(!!b.refundPending&&!b.reimbursedBy)-(!!a.refundPending&&!a.reimbursedBy)||b.date-a.date);
 function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
-  const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null);
+  const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null),[find,sFind]=useState(false);
   const keys=homeScKeys(data);
   const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
@@ -242,7 +242,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
-  const go=k=>k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
+  const go=k=>k==="search"?sFind(true):k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
   const item=(k,l,I,col,s,warn,onClick,dot,grp)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
     style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
     o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
@@ -256,9 +256,52 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     o("div",{ref,className:"hsc",role:"list","data-home":"shortcuts",style:{margin:`0 -${GUT}px`,padding:`0 ${GUT}px 2px`,scrollPaddingInline:GUT},children:[
       ...keys.map(k=>{const S=homeScOf(data,k),sb=subs[k]||{s:""};return item(k,S.l,S.e?()=>homeScIcon(S,22):S.I(),S.col(),sb.s,sb.warn,()=>go(k),k==="paste"&&upiDot,S.fan?S.fan.length:null)}),
       item("edit","Edit",Pencil,c.tm,"Shortcuts",false,()=>sEdit(true))]}),
+    find&&t(HomeFindDial,{data,keys,subs,onClose:()=>sFind(false),onPick:k=>{sFind(false);go(k)}}),
     edit&&t(HomeScSheet,{data,keys,persist,onClose:()=>sEdit(false)}),
     gEd&&t(HomeGrpSheet,{data,k:gEd,persist,onClose:()=>sGEd(null)}),
     fan&&t(HomeFan,{k:fan,G:homeGrp(data,fan),subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
+}
+// Search icon: finds any option of the row by name, also the tools inside categories and those not on Home.
+const HOME_FIND={paste:"sms upi message receipt",scan:"photo bill camera receipt",planner:"month calendar plan",playbook:"book tax advice calculator",summary:"report overview",salary:"payslip pay slip income",
+  cards:"credit card due statement",loans:"emi loan borrow",debtPlan:"payoff repay",las:"pledge shares loan against",loanFlow:"loan money used",refunds:"return cancel",diary:"lending diary lent borrow friend",
+  reimb:"reimbursement office claim",cashback:"reward points",goals:"target save",savings:"pot fund",wealth:"portfolio zerodha stock",netWorth:"assets",invest:"mutual fund fd gold sip",goalInvest:"sip",
+  budget:"limit monthly planner",bills:"electricity due reminder",subs:"recurring subscription netflix rent",catBud:"category limit",groceries:"kirana vegetables milk shop list",subAudit:"subscription waste unused",tips:"health score"};
+function homeFind(data,keys,q){
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean),all=[...keys,...Object.keys(HOME_SC).filter(k=>!keys.includes(k))].filter(k=>k!=="search");
+  const hit=k=>{const l=homeScOf(data,k).l.toLowerCase(),x=(" "+l+" "+(HOME_FIND[k]||""));return !words.every(w=>x.includes(" "+w))?0:l.startsWith(words[0]||"")?3:words.every(w=>(" "+l).includes(" "+w))?2:1};
+  return all.map((k,i)=>({k,i,r:words.length?hit(k):1})).filter(x=>x.r).sort((a,b)=>b.r-a.r||a.i-b.i).map(x=>x.k);
+}
+// What the dial suggests before you type: what needs you, then what you opened from here most, then row order.
+const HOME_USE_K="etp-find-use",homeUse=()=>{try{return JSON.parse(localStorage.getItem(HOME_USE_K))||{}}catch(e){return{}}};
+const homeRec=(L,subs)=>{const u=homeUse();return L.map((k,i)=>({k,i,w:subs[k]&&subs[k].warn&&!HOME_SC[k].fan?1:0,u:u[k]||0})).sort((a,b)=>b.w-a.w||b.u-a.u||a.i-b.i).map(x=>x.k)};
+// The search dial: a round plate with the search in its middle and up to eight options around it. Home stays in view.
+function HomeFindDial({data,keys,subs,onClose,onPick}){
+  const[q,sQ]=useState(""),[pg,sPg]=useState(0),[open,sOpen]=useState(false),shut=useRef(false),N=8;
+  const calm=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const found=homeFind(data,keys,q),res=q.trim()?found:homeRec(found,subs),pages=Math.max(1,Math.ceil(res.length/N)),p=Math.min(pg,pages-1),L=res.slice(p*N,p*N+N);
+  const S=Math.min(356,window.innerWidth-16),R=S/2-50,mid=126;
+  const at=useMemo(()=>{const e=document.querySelector('[data-sc="search"] .hsc-ic'),b=e&&e.getBoundingClientRect(),top=Math.max(64,Math.min((b?b.top:200)-40,window.innerHeight-S-110)),left=(window.innerWidth-S)/2;
+    return{top,left,o:b?`${b.left+b.width/2-left}px ${b.top+b.height/2-top}px`:"50% 50%"}},[]);
+  const close=k=>{if(shut.current)return;shut.current=true;if(k)try{const u=homeUse();u[k]=(u[k]||0)+1;localStorage.setItem(HOME_USE_K,JSON.stringify(u))}catch(e){}
+    sOpen(false);setTimeout(()=>k?onPick(k):onClose(),calm?0:170)};
+  useEffect(()=>{const r=requestAnimationFrame(()=>sOpen(true)),kd=e=>{if(e.key==="Escape")close()};window.addEventListener("keydown",kd);return()=>{cancelAnimationFrame(r);window.removeEventListener("keydown",kd)}},[]);
+  const spring="cubic-bezier(.34,1.4,.64,1)",white=c.aurora?"#fff":c.onAc||c.bg;
+  return createPortal(o("div",{role:"dialog","aria-label":"Search options","data-home":"find",onClick:()=>close(),style:{position:"fixed",inset:0,zIndex:96,background:open?"rgba(10,12,30,.34)":"rgba(10,12,30,0)",transition:calm?"none":"background .2s"},children:[
+    o("div",{onClick:e=>e.stopPropagation(),style:{position:"absolute",left:at.left,top:at.top,width:S,height:S,borderRadius:"50%",background:c.sf,boxShadow:`0 18px 50px rgba(10,12,40,.38),inset 0 0 0 1px ${c.brs}`,
+      transformOrigin:at.o,transform:open?"scale(1)":"scale(.12)",opacity:open?1:0,transition:calm?"none":`transform .34s ${spring},opacity .16s`},children:[
+      t("span",{"aria-hidden":"true",style:{position:"absolute",left:S/2-R,top:S/2-R,width:R*2,height:R*2,boxSizing:"border-box",borderRadius:"50%",border:`1.5px dashed ${c.ac}44`}}),
+      ...L.map((k,i)=>{const a=(-90+i*360/L.length)*Math.PI/180,S2=homeScOf(data,k),sb=subs[k]||{s:""};return o("button",{key:k+p,"data-find":k,title:sb.s,"aria-label":S2.l+(sb.s?", "+sb.s:""),onClick:()=>close(k),className:"act90",
+        style:{position:"absolute",left:S/2+Math.cos(a)*R-47,top:S/2+Math.sin(a)*R-34,width:94,height:68,padding:0,border:"none",background:"transparent",color:"inherit",textAlign:"center",
+          animation:calm?"none":`hfd .3s ${spring} ${i*22}ms both`},children:[
+          o("span",{className:"f ia jc",style:{width:48,height:48,margin:"0 auto",borderRadius:"50%",background:c.sfg,color:S2.col(),position:"relative",boxShadow:`0 3px 10px rgba(20,24,60,.16),inset 0 0 0 1px ${c.brs}`},children:[homeScIcon(S2,21),
+            sb.warn&&t("span",{"aria-hidden":"true",style:{position:"absolute",top:1,right:1,width:10,height:10,borderRadius:"50%",background:c.ro,boxShadow:`0 0 0 2px ${c.sfg}`}})]}),
+          t("span",{className:"tru",style:{display:"inline-block",maxWidth:94,marginTop:3,padding:"0 4px",boxSizing:"border-box",borderRadius:6,background:c.sf,fontSize:12,fontWeight:600,color:c.tx},children:S2.l})]})}),
+      o("div",{style:{position:"absolute",left:(S-mid)/2,top:(S-mid)/2,width:mid,height:mid,borderRadius:"50%",background:c.aurora?`linear-gradient(135deg,${c.g1},${c.g2} 55%,${c.g3})`:c.ac,color:white,textAlign:"center",boxShadow:`0 8px 22px ${(c.g2||c.ac)}66`},children:[
+        t("span",{"aria-hidden":"true",style:{position:"absolute",left:0,right:0,top:15,display:"flex",justifyContent:"center"},children:t(Srch,{size:18})}),
+        t("input",{value:q,onChange:e=>{sQ(e.target.value);sPg(0)},onKeyDown:e=>{if(e.key==="Enter"&&q.trim()&&res.length)close(res[0])},placeholder:"Search","aria-label":"Search options",className:"hfd-in",enterKeyHint:"go",
+          style:{position:"absolute",left:6,right:6,top:36,width:mid-12,height:44,boxSizing:"border-box",background:"transparent",border:"none",outline:"none",boxShadow:"none",color:white,caretColor:white,textAlign:"center",fontSize:17,fontWeight:600,fontFamily:"var(--tf)",padding:"0 6px"}}),
+        pages>1?t("button",{onClick:()=>sPg((p+1)%pages),"aria-label":`More options, ${p+1} of ${pages}`,className:"act90",style:{position:"absolute",left:28,right:28,top:78,height:44,border:"none",background:"transparent",color:white,fontSize:13,fontWeight:600},children:`More ${p+1}/${pages}`})
+          :t("span",{role:"status",style:{position:"absolute",left:14,right:14,top:82,fontSize:12,lineHeight:1.3},children:!res.length?"Not found":q.trim()?`${res.length} found`:""})]})]})]}),document.body);
 }
 // Pick which circles show and their order. Saved with your data straight away.
 function HomeScSheet({data,keys,persist,onClose}){

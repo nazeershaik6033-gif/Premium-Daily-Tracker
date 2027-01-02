@@ -297,3 +297,7 @@ html[data-fz="lg"] .nb-lbl{display:none}
 .hsc-ic{transition:transform .14s cubic-bezier(.4,0,.2,1)}
 .hsc-it:active .hsc-ic{transform:scale(.93)}
 @media (prefers-reduced-motion:reduce){.hsc{transition:none}.hsc-ic{transition:none}}
+/* Home search dial */
+@keyframes hfd{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.hfd-in::placeholder{color:currentColor;opacity:.85}
+.hfd-in:focus{box-shadow:none!important;border:none!important;outline:none!important}

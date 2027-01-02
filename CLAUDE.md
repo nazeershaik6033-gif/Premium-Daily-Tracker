@@ -50,7 +50,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/ai-notify-rules.js | Claude-app handoff, AI mode, notifications, `Rules`, `ReimbLinkSht` |
 | js/app.js | `App()`: state, load/save, routing between views, modals; `useNavAction` |
 | js/ui/nav.js | Bottom nav `Nav` (Home, Calendar, add, Stats, Summary) |
-| js/features/home.js | `Home`, shortcut row (`HOME_SC`, `HomeShortcuts`, `HomeScSheet`), special income, alerts, filtered transaction sheet |
+| js/features/home.js | `Home`, shortcut row (`HOME_SC`, `HomeShortcuts`, `HomeScSheet`, its search `homeFind`), special income, alerts, filtered transaction sheet |
 | js/features/daily-lesson.js | `DailyLesson` |
 | js/features/autopilot-wrapped.js | Merchant rules view, `Autopilot`, `Wrapped` year in review |
 | js/features/las-pledge.js | LAS pledge receipts: parsing, `LASView` |
@@ -69,6 +69,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/core/photo-read.js | Reads bills, screenshots and lists on the phone (`prLines`, `prBill`, `prStmt`, `prDated`); AI sees cut-outs of unclear lines only after a tap (`prAskAI`, `PrNote`). Every photo reader must go through this first |
 | js/features/groceries-trips.js | `GroceryEditor`, `GrocTripCard`, grocery calendar, category/sub-category sheets, grocery PDF |
 | js/features/groceries-items.js | Monthly items/staples, `GroceriesView`, `GroceryAnalytics` |
+| js/features/groceries-smart.js | Groceries: what runs out this week (`gsSoon`, `GsSoon`), cheapest shop (`gsBest`, `gsBasket`), monthly budget (`gsBudget`), waste and overbuying (`gsOver`, `GsWaste`). Saved in `groceryPlan` |
 | js/features/price-watch-ui.js | `PriceWatchView`, check-in, log, product sheets |
 | js/features/calendar-view.js | `Calend` calendar screen and its filter sheet |
 | js/ui/charts.js | `SvgBar`, `SvgDonut`, `SvgArea` |
