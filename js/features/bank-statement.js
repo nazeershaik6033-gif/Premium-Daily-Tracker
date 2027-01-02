@@ -172,9 +172,9 @@ function bsPdfToRows(pages){
 async function bsParsePdf(buf,password){
   const{pages}=await bsPdfItems(buf,password);
   const nText=pages.reduce((a,p)=>a+p.length,0);
-  if(!nText)return{err:"This PDF has no text layer (it's a scan). Use Photos (AI) instead."};
+  if(!nText)return{err:"This PDF has no text layer (it's a scan). Take a photo of it and use Photos instead."};
   const{rows,headTxt}=bsPdfToRows(pages);
-  if(!rows.length)return{err:"Couldn't find the transaction table in this PDF. Try the Excel/CSV export from your bank, or Photos (AI)."};
+  if(!rows.length)return{err:"Couldn't find the transaction table in this PDF. Try the Excel/CSV export from your bank, or Photos."};
   const r=bsFromTable(rows);
   if(r.err)return r;
   const flat=pages.map(p=>p.map(x=>x.s).join(" ")).join(" ");
@@ -302,7 +302,16 @@ function BsImport({data,onCancel,onDone}){
       const wb=/\.csv$/i.test(nm)?X.read(new TextDecoder().decode(buf),{type:"string",raw:false}):X.read(buf,{type:"array"});
       let best=null;for(const sn of wb.SheetNames){const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:""});const r=bsFromTable(rows);if(!r.err&&(!best||r.tx.length>best.tx.length))best=r;if(!best&&r.err)best=best||null}
       finish(best||{err:"Couldn't find the transaction table in this file."},nm)}catch(e2){sErr(/password|encrypt/i.test(String(e2&&e2.message))?"This spreadsheet is password-protected. Open it once, save it without a password, then import.":"Couldn't read this file: "+(e2&&e2.message||e2))}sBusy(null)};
-  const onPhotos=async e=>{const fs2=Array.from(e.target.files||[]);e.target.value="";if(!fs2.length)return;sErr(null);sRes(null);
+  const[pr,sPr]=useState(null);
+  // Photos are read on the phone. The user can then send them to AI with a tap.
+  const onPhotos=async e=>{const fs2=Array.from(e.target.files||[]);e.target.value="";if(!fs2.length)return;sErr(null);sRes(null);sPr(null);
+    const all=[];let bank=null,opening=null,closing=null,ok=true,miss=0;
+    for(let i=0;i<fs2.length;i++){sBusy(`Reading photo ${i+1} of ${fs2.length} on your phone…`);
+      try{const r=prBank((await prLines(fs2[i])).lines);if(!r){miss++;continue}
+        all.push(...r.tx);ok=ok&&r.ok;bank=bank||r.bank;if(opening==null)opening=r.opening;if(r.closing!=null)closing=r.closing}catch(e2){miss++}}
+    sBusy(null);sPr({files:fs2,miss,ok:ok&&!miss,none:!all.length});
+    if(all.length)finish({tx:all,bank,opening,closing},fs2.length===1?(fs2[0].name||"Photo"):fs2.length+" photos")};
+  const photosAI=async fs2=>{sErr(null);sRes(null);
     if(!gAK()){sErr("Add an AI API key in Settings first, or import the PDF / Excel file instead.");return}
     const all=[];let bank=null,opening=null,closing=null;
     for(let i=0;i<fs2.length;i++){sBusy(`Reading photo ${i+1} of ${fs2.length}…`);
@@ -312,7 +321,7 @@ function BsImport({data,onCancel,onDone}){
         bank=bank||j.bank||null;if(opening==null&&j.opening!=null)opening=+j.opening;if(j.closing!=null)closing=+j.closing;
         for(const x of j.transactions||[]){const ts=x.printed&&!stmtHasYear(x.printed)?stmtRowDate(x.date,x.printed).ts:bsDate(x.date),dr=+x.debit||0,cr=+x.credit||0;if(!ts||!(dr>0||cr>0))continue;all.push({date:ts,amount:_r2(dr>0?dr:cr),dir:dr>0?"dr":"cr",nar:String(x.narration||""),bal:x.balance!=null&&isFinite(+x.balance)?_r2(+x.balance):null})}
       }catch(e2){sErr(`Photo ${i+1}: `+(describeErr?describeErr(e2):(e2&&e2.message||e2)))}}
-    sBusy(null);if(all.length){bsFixDirs(all,opening);finish({tx:all,bank,opening,closing},fs2.length===1?(fs2[0].name||"Photo"):fs2.length+" photos")}};
+    sBusy(null);if(all.length){sPr({byAI:true});bsFixDirs(all,opening);finish({tx:all,bank,opening,closing},fs2.length===1?(fs2[0].name||"Photo"):fs2.length+" photos")}};
   const a=accts.find(x=>x.id===accId);
   const dr=res?res.tx.filter(x=>x.dir==="dr"):[],cr=res?res.tx.filter(x=>x.dir==="cr"):[];
   const sum=l=>l.reduce((s2,x)=>s2+x.amount,0);
@@ -322,10 +331,10 @@ function BsImport({data,onCancel,onDone}){
     lnLbl("Which account is this statement for?"),
     t("div",{className:"f fw",style:{gap:6},children:accts.map(x=>t("button",{key:x.id,onClick:()=>sAccId(x.id),className:"act95 tr",style:{padding:"8px 12px",borderRadius:999,fontSize:13,background:accId===x.id?c.sf3:"transparent",border:`1px solid ${accId===x.id?c.ac:c.brs}`,color:accId===x.id?c.tx:c.td},children:(x.emoji||"🏦")+" "+x.name}))}),
     lnLbl("Statement file"),
-    o("div",{className:"f",style:{gap:10},children:[lnBtn("📄 PDF / Excel / CSV",()=>fileRef.current&&fileRef.current.click(),true),lnBtn("📷 Photos (AI)",()=>photoRef.current&&photoRef.current.click())]}),
+    o("div",{className:"f",style:{gap:10},children:[lnBtn("📄 PDF / Excel / CSV",()=>fileRef.current&&fileRef.current.click(),true),lnBtn("📷 Photos",()=>photoRef.current&&photoRef.current.click())]}),
     t("input",{ref:fileRef,type:"file",accept:".pdf,.xlsx,.xls,.csv,application/pdf",style:{display:"none"},onChange:onFile}),
     t("input",{ref:photoRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:onPhotos}),
-    t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:"Works with SBI, HDFC, ICICI, Axis and IDFC FIRST statements, and most others with Date / Narration / Debit / Credit / Balance columns. The file is read on this phone and never uploaded. Photos are sent to your AI provider."}),
+    t("div",{style:{fontSize:12,color:c.tm,marginTop:8,lineHeight:1.5},children:"Works with SBI, HDFC, ICICI, Axis and IDFC FIRST statements, and most others with Date / Narration / Debit / Credit / Balance columns. Files and photos are read on this phone. A photo goes to AI only if you ask for it."}),
     needPw&&o("div",{style:{marginTop:14,padding:14,background:c.sfg,border:`1px solid ${needPw.bad?c.ro+"88":c.ac+"55"}`,borderRadius:14},children:[
       t("div",{style:{fontSize:13.5,fontWeight:600,color:c.tx,marginBottom:4},children:needPw.bad?"Wrong password, try again":"🔒 This PDF is password-protected"}),
       t("div",{style:{fontSize:12,color:c.tm,marginBottom:8,lineHeight:1.45},children:"Banks usually use part of your name and date of birth, or your customer ID. It's only used to open the file here."}),
@@ -333,6 +342,8 @@ function BsImport({data,onCancel,onDone}){
       t("div",{className:"f",style:{marginTop:10},children:lnBtn("Open PDF",()=>pw&&readPdf(needPw.name),true,pw?undefined:{opacity:.45})})]}),
     busy&&t("div",{style:{marginTop:14,fontSize:13,color:c.td},children:"⏳ "+busy}),
     err&&t("div",{style:{marginTop:14,padding:"10px 12px",background:"#7f1d1d33",border:"1px solid #ef444488",borderRadius:12,fontSize:12.5,color:c.tx,lineHeight:1.5},children:err}),
+    pr&&!busy&&t("div",{style:{marginTop:14},children:t(PrNote,pr.byAI?{msg:"Read by AI"}:pr.ok?{msg:"Read on your phone. Every balance adds up"}:{whole:true,onAI:()=>photosAI(pr.files),
+      msg:pr.none?"Your phone could not read this":pr.miss?`${pr.miss} photo${pr.miss===1?"":"s"} could not be read`:"Read on your phone, but the balances don't add up"})}),
     res&&o("div",{style:{marginTop:16,padding:16,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16},children:[
       t("div",{style:{fontSize:14.5,fontWeight:600,color:c.tx},children:(res.bank?res.bank+" · ":"")+res.tx.length+" transactions found"}),
       t("div",{style:{fontSize:12,color:c.td,marginTop:4},children:lnFmtD(Math.min(...res.tx.map(x=>x.date)))+" → "+lnFmtD(Math.max(...res.tx.map(x=>x.date)))}),

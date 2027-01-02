@@ -231,7 +231,16 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,onP
   const autoFit=useRef(false);
   const setPh=(id,patch)=>sPhotos(p=>p.map(x=>x.id===id?{...x,...patch}:x));
   const photoBusy=photos.some(p=>p.st==="queued"||p.st==="reading");
+  // Read on the phone. ph.ai = the user tapped "Read with AI" for this photo.
   const readPhoto=async(ph)=>{
+    if(!ph.ai){
+      const L=await prLines(ph.file),year=new Date().getFullYear(),rows=[];
+      for(const it of prStmt(L.lines,null,currency)){if(!(it.amount>0))continue;
+        const iso=`${it.year||year}-${String(it.month).padStart(2,"0")}-${String(it.day).padStart(2,"0")}`,{ts,noYear}=stmtRowDate(iso,it.year?iso:`${it.day} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][it.month-1]}`,Date.now());if(!ts)continue;
+        const merchant=String(it.name||"Unknown").slice(0,60);
+        rows.push({date:ts,amount:it.amount,merchant,category:guessCat(merchant),photoId:ph.id,rawLine:it.rawLine||null,alt:it.alt||null,amtFix:it.amtFix||null,...(noYear?{noYear:true}:{})})}
+      if(!rows.length){const e=new Error("No transactions found on your phone.");e.off=true;throw e}
+      return{rows,cut:false}}
     const now=Date.now(),today=new Date(now).toLocaleDateString("en-CA");
     const sys="You extract transactions from a bank or credit card statement image, or a payments-app screenshot. Be thorough and accurate.";
     const ask=(photoPrompt.trim()?photoPrompt.trim()+"\n\n":"")+`Today is ${today}. Extract ALL spending transactions visible. Respond with ONLY one JSON object — no markdown, no explanation — in this exact shape: {"t":[{"d":"YYYY-MM-DD","p":"the date exactly as printed","a":N,"m":"merchant","x":"the amount exactly as printed, with any currency symbol"}]}.\nDates: copy the printed date into p as-is (e.g. "13 Nov", "Yesterday"). If it shows no year, give d the latest such date on or before today.\nIf the image is blurry or shows no transactions, return {"t":[]} — never prose alone.\nAmount rules — the most common source of error:\n• A ₹ flush against the number is NOT a 3.\n• Never drop the amount's own leading digit. ₹350.00 is 350.00, not 50.00.\n• Copy every digit exactly; do not round or infer.\n• a is a positive plain number: no symbol, commas or spaces.`;
@@ -272,17 +281,18 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,onP
   };
   const pickPhotos=async(files)=>{
     const arr=Array.from(files||[]).filter(Boolean);if(!arr.length)return;sErr(null);
-    if(!gAK()){sErr("Add an AI API key in Settings first, or use a CSV / Excel file.");return}
     const tooBig=arr.find(f=>f.size>2.5e7);if(tooBig){sErr(`"${tooBig.name||"One photo"}" is too large to read.`);return}
     // First photo of a new check: start a fresh list and fit the compare dates to the statement.
     if(!photos.length){sParsed([]);sResult(null);sSrcPhotos([]);csvSrcRef.current={};autoFit.current=true}
     const n0=photos.length;
-    const loaded=await Promise.all(arr.map(async(f,i)=>{try{const{b64}=await normalizePhotoForAI(f,1600,0.82);return{id:uid(),preview:b64,st:"queued",label:`Photo #${n0+i+1}`}}catch(e2){sErr(`Could not open "${f.name||"one photo"}" — ${describeErr(e2)||"try a different photo"}.`);return null}}));
+    const loaded=await Promise.all(arr.map(async(f,i)=>{try{const{b64}=await normalizePhotoForAI(f,1600,0.82);return{id:uid(),file:f,preview:b64,st:"queued",label:`Photo #${n0+i+1}`}}catch(e2){sErr(`Could not open "${f.name||"one photo"}" — ${describeErr(e2)||"try a different photo"}.`);return null}}));
     const ok=loaded.filter(Boolean);if(!ok.length)return;
     sPhotos(p=>[...p,...ok]);sSrcPhotos(p=>[...p,...ok.map(x=>({id:x.id,preview:x.preview,label:x.label}))]);
     runRef.current.queue.push(...ok);pump();
   };
   const retryPhoto=(ph)=>{setPh(ph.id,{st:"queued",err:null});runRef.current.queue.push(ph);pump()};
+  const aiPhotos=()=>{const L=photos.filter(p=>!p.ai&&(p.st==="done"||p.st==="err"));for(const p of L){const q={...p,ai:true};setPh(p.id,{ai:true,st:"queued",err:null,n:0,dup:0});
+    runRef.current.queue.push(q)}sParsed(prev=>(prev||[]).filter(x=>!L.some(p=>p.id===x.photoId)));pump()};
   const removePhoto=(id)=>{runRef.current.gone.add(id);sPhotos(p=>p.filter(x=>x.id!==id));sSrcPhotos(p=>p.filter(x=>x.id!==id));sParsed(prev=>prev?prev.filter(x=>x.photoId!==id):prev)};
   const resetPhotos=()=>{const R=runRef.current;R.gen++;R.active=0;R.queue=[];R.gone=new Set();sPhotos([])};
   // Name the check once every photo is read, for history ("2 photos · 7 txns").
@@ -536,6 +546,8 @@ function StmtAnalyze({data,onClose,onAddExpenses,onViewImports,onMarkChecked,onP
       o("div",{className:"f",style:{gap:8,marginTop:16},children:[pickBtn("🖼️ Photo library",()=>photoRef.current&&photoRef.current.click(),true),pickBtn("📷 Camera",()=>camRef.current&&camRef.current.click(),false)]})
     ]}):o("div",{key:"t",className:"f",style:{gap:10,overflowX:"auto",paddingBottom:2},children:[...photos.map(thumb),
       t("button",{key:"add",onClick:()=>photoRef.current&&photoRef.current.click(),"aria-label":"Add more photos",className:"act95 tr",style:{width:74,height:98,flex:"none",borderRadius:12,background:c.sf2,border:`1.5px dashed ${c.br}`,color:c.ac,fontSize:26},children:"+"})]}),
+    !photoBusy&&photos.some(p=>p.st==="done"||p.st==="err")&&(()=>{const off=photos.filter(p=>!p.ai),rows=(parsed||[]).filter(x=>x.photoId).length;
+      return t("div",{key:"pr",style:{marginTop:12},children:t(PrNote,{whole:off.length>0,msg:!off.length?"Read by AI":rows?`${rows} row${rows===1?"":"s"} read on your phone. Missing some?`:"Your phone could not read this",onAI:off.length?aiPhotos:null})})})(),
     phErrs.map(p=>t("div",{key:"e"+p.id,style:{fontSize:12,color:c.co,marginTop:8,lineHeight:1.4},children:`${phName(p)}: ${p.err}`})),
     phCut.length>0&&t("div",{key:"cut",style:{fontSize:12,color:c.gd||c.tm,marginTop:8,lineHeight:1.4},children:`${phCut.map(phName).join(", ")} ${phCut.length===1?"was":"were"} cut off part-way, so rows at the bottom may be missing. Add a photo of the lower part.`}),
     phDup>0&&t("div",{key:"dup",style:{fontSize:12,color:c.tm,marginTop:8},children:`Skipped ${phDup} row${phDup===1?"":"s"} that appeared on two photos.`}),

@@ -1153,13 +1153,95 @@ test('Smart paste and receipts: date and time are read from the text', async () 
   assert.deepEqual(p.errors, []);
 });
 
-test('Aurora Stats and AI: spending hero with forecast; orb greeting on the AI screens', async () => {
+// A picture of printed lines, drawn in the page.
+const billPng = async (p, lines) => Buffer.from(await p.evaluate(L => {
+  const cv = document.createElement('canvas'); cv.width = 1300; cv.height = 80 + L.length * 46; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#111'; x.font = '28px monospace';
+  L.forEach((l, i) => x.fillText(l, 40, 60 + i * 46)); return cv.toDataURL('image/png').split(',')[1];
+}, lines), 'base64');
+const DMART = ['          DMART AVENUE', 'Bill No: 48213  Date: 02/12/2026 18:42', 'Item              Qty    Rate    Amount', 'Aashirvaad Atta    1   285.00    285.00',
+  'Toor Dal           2   168.00    336.00', 'Amul Milk          3    68.00    204.00', 'Sub Total                        825.00', 'Grand Total                      825.00'];
+
+test('bills are read on the phone with no internet and no AI key: scan, snap a bill, groceries, statement photo', async () => {
+  const p = await newPage({ seed: {} }), out = [];
+  p.on('request', q => { if (/^https?:/.test(q.url()) && !/localhost|127\.0\.0\.1/.test(q.url())) out.push(q.url()); });
+  const png = await billPng(p, DMART), file = { name: 'b.png', mimeType: 'image/png', buffer: png };
+  await p.locator('[data-sc="scan"]').click(); await p.getByText('Single receipt').click();
+  out.length = 0;
+  await p.locator('input[type="file"][accept*="pdf"]').last().setInputFiles(file);
+  await p.locator('[data-pr="note"]').waitFor({ timeout: 40000 });
+  assert.match(await p.locator('[data-pr="note"]').innerText(), /Read on your phone/);
+  assert.equal(await p.locator('[data-pr="ai"]').count(), 0, 'nothing unclear, so no AI button');
+  const at = await p.evaluate(() => document.body.innerText); assert.match(at, /DMART AVENUE/i); assert.match(at, /825/);
+  await p.evaluate(() => window.__etpGo('billScan')); await p.waitForTimeout(400);
+  await p.locator('input[type="file"]').last().setInputFiles(file);
+  await p.locator('[aria-label="Bill total"]').waitFor({ timeout: 40000 });
+  assert.equal(await p.locator('[aria-label="Bill total"]').inputValue(), '825'); assert.match(await p.locator('[aria-label="Shop"]').inputValue(), /DMART/);
+  const g = await p.evaluate(async b => { const f = new File([Uint8Array.from(atob(b), x => x.charCodeAt(0))], 'b.png', { type: 'image/png' });
+    const r = prBill((await prLines(f)).lines); return { ...r, date: prIso(r.date) }; }, png.toString('base64'));
+  assert.deepEqual(g.items.map(x => [x.name, x.qty, x.paid]), [['Aashirvaad Atta', 1, 285], ['Toor Dal', 2, 336], ['Amul Milk', 3, 204]]);
+  assert.deepEqual([g.date, g.time, g.total, g.adds], ['2026-12-02', '18:42', 825, true]);
+  const st = await billPng(p, ['Card transactions', '04 Dec 2026   Abhiruchi Foods    330.00', '06 Dec 2026   Swiggy             412.50', '09 Dec 2026   Apollo Pharmacy    193.50']);
+  await p.evaluate(() => window.__etpGo('stmtAnalyze')); await p.waitForTimeout(400);
+  if (!await p.locator('input[type="file"][accept="image/*"]').count()) await p.getByText(/Photo/).first().click();
+  await p.locator('input[type="file"][accept="image/*"]').first().setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: st });
+  await p.locator('[data-pr="note"]').waitFor({ timeout: 40000 });
+  assert.match(await p.locator('[data-pr="note"]').innerText(), /3 rows read on your phone/);
+  assert.deepEqual(out.filter(u => !/fonts\./.test(u)), [], 'nothing left the phone'); assert.deepEqual(p.errors, []);
+});
+
+test('bank statement and holdings photos are read on the phone, and proved by their own numbers', async () => {
+  const p = await newPage({ seed: {} });
+  const bank = await billPng(p, ['HDFC BANK', 'Date        Narration            Withdrawal   Deposit     Balance', '01/12/2026  UPI SWIGGY FOODS         412.50               19,587.50',
+    '03/12/2026  SALARY CREDIT                      45,000.00   64,587.50', '05/12/2026  ATM CASH              5,000.00               59,587.50']);
+  const hold = await billPng(p, ['Pledged securities  12 Dec 2026', 'Name              Qty   Avg       LTP       Value', 'RELIANCE  INE002A01018   10   2,900.00   29,000.00', 'INFOSYS LTD    20   1,500.00   30,000.00', 'Total   59,000.00']);
+  const r = await p.evaluate(async b => {
+    const f = x => new File([Uint8Array.from(atob(x), y => y.charCodeAt(0))], 'b.png', { type: 'image/png' });
+    const B = prBank((await prLines(f(b[0]))).lines), H = prHoldings((await prLines(f(b[1]))).lines);
+    const H2 = prHoldings([{ t: 'Tata Motors 10 600.00 6,000.00 650.00 6,500.00' }, { t: 'Axis Bank 10 600.00 9,100.00' }]);
+    return { ok: B && B.ok, tx: B && B.tx.map(x => [prIso(x.date), x.amount, x.dir, x.bal]), h: H.map(x => [x.name, x.isin, x.qty, x.value]), h2: H2.map(x => [x.name, x.qty, x.invested, x.value]) };
+  }, [bank.toString('base64'), hold.toString('base64')]);
+  assert.deepEqual(r.tx, [['2026-12-01', 412.5, 'dr', 19587.5], ['2026-12-03', 45000, 'cr', 64587.5], ['2026-12-05', 5000, 'dr', 59587.5]]); assert.equal(r.ok, true);
+  assert.deepEqual(r.h, [['RELIANCE', 'INE002A01018', 10, 29000], ['INFOSYS LTD', null, 20, 30000]]);
+  assert.deepEqual(r.h2, [['Tata Motors', 10, 6000, 6500]], 'a line that does not add up is left out');
+});
+
+test('unclear bill lines: AI gets only their cut-outs, only after a tap; an unread photo offers the whole photo', async () => {
+  const p = await newPage({ seed: {} });
+  const r = await p.evaluate(async () => {
+    localStorage.setItem('etp-ai-apikey', 'k'); const sent = []; window.__sent = sent;
+    cAPI = async q => { sent.push(q); return { content: [{ text: '{"lines":[{"n":1,"name":"Toor Dal","qty":2,"amount":336}]}' }] }; };
+    const L = [['DMART AVENUE', 95], ['Aashirvaad Atta   1  285.00  285.00', 92], ['T#r~ D!   2  168.00  386.00', 31], ['Grand Total   621.00', 96]];
+    const canvas = document.createElement('canvas'); canvas.width = 800; canvas.height = 400;
+    const read = { canvas, lines: L.map(([t, c], i) => ({ t, c, b: { x0: 10, y0: 20 + i * 60, x1: 700, y1: 50 + i * 60 } })) };
+    prLines = async () => read;
+    const b = prBill(read.lines), cut = prCrop(read, b.bad), im = new Image(); im.src = cut.url; await im.decode();
+    return { bad: b.bad, adds: b.adds, h: im.height, before: sent.length, tot: prBill([{ t: 'Cafe Niloufer', c: 90 }, { t: 'Total 120', c: 90 }]).total };
+  });
+  assert.deepEqual(r.bad, [2]); assert.equal(r.adds, false); assert.ok(r.h < 80, 'one line, not the photo: ' + r.h); assert.equal(r.before, 0); assert.equal(r.tot, 120);
+  await p.evaluate(() => window.__etpGo('groceries')); await p.waitForTimeout(500);
+  await p.locator('[aria-label="Add grocery bill"]').click({ timeout: 5000 }); await p.waitForTimeout(300);
+  await p.locator('input[type="file"]').first().setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+  await p.locator('[data-pr="ai"]').waitFor();
+  assert.match(await p.locator('[data-pr="note"]').innerText(), /1 line is not clear[\s\S]*Ask AI about this line[\s\S]*Sends only that line/);
+  assert.match(await p.locator('[data-pr="sum"]').innerText(), /₹671, but the bill says ₹621/);
+  assert.equal(await p.evaluate(() => window.__sent.length), 0);
+  await p.locator('[data-pr="ai"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.__sent.length), 1);
+  assert.match(await p.locator('[data-pr="note"]').innerText(), /1 line by AI/); assert.match(await p.locator('[data-pr="sum"]').innerText(), /match the bill total of ₹621/);
+  await p.evaluate(() => { prLines = async () => { throw new Error('x'); }; window.__etpGo('billScan'); }); await p.waitForTimeout(400);
+  await p.locator('input[type="file"]').last().setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+  await p.getByText('Read the photo with AI').waitFor(); assert.equal(await p.evaluate(() => window.__sent.length), 1, 'not sent until tapped');
+});
+
+test('Statistics without the parts the user removed, category budgets kept; orb greeting on the AI screens', async () => {
   const p = await newPage({ seed: {} });
   await p.evaluate(() => window.__etpGo('stats')); await p.waitForTimeout(500);
-  const hero = p.locator('[data-hero="stats"]');
-  assert.equal(await hero.count(), 1, 'stats hero');
-  assert.match(await hero.innerText(), /Spent this month[\s\S]*Forecast ₹[\s\S]*of the month gone/);
-  assert.match(await p.locator('#stsec-insights').innerText(), /No-spend streak/i, 'insights card keeps its stats');
+  const txt = await p.locator('#root').innerText();
+  assert.doesNotMatch(txt, /Spent this month|Insights|No-spend streak|HNI/i);
+  assert.match(txt, /category budgets/i, 'budgets stay'); assert.match(txt, /Month-end/i);
+  await p.evaluate(() => window.__etpGo('more')); await p.waitForTimeout(300);
+  assert.doesNotMatch(await p.locator('#root').innerText(), /HNI/);
   for (const v of ['chat', 'moneyChat', 'aiInsights']) {
     await p.evaluate(v => window.__etpGo(v), v); await p.waitForTimeout(400);
     assert.equal(await p.locator('[data-hero="ai"]').count(), 1, v + ' greeting');
@@ -1492,7 +1574,7 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   const p = await newPage({ seed });
   const row = p.locator('[data-home="shortcuts"]');
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['search', 'paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'summary', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.match(await p.locator('[data-sub="loans"]').innerText(), /overdue|₹.* · \d+ \w{3}/);
   assert.equal(await p.locator('[data-sub="goals"]').innerText(), '1 of 2 done');
   assert.match(await p.locator('[data-sub="summary"]').innerText(), /₹.* in \w{3}/);
@@ -1509,6 +1591,8 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   assert.ok(Math.abs(await row.evaluate(el => el.scrollLeft) - r.x) < 2, 'scroll position kept');
   await p.locator('[data-sc="loans"]').click(); await p.waitForTimeout(300);
   assert.match(await p.locator('#root').innerText(), /You owe/);
+  await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300); await p.locator('[data-sc="search"]').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('input[placeholder^="Merchant, amount"]').count(), 1, 'search opens');
   // Edit: remove Summary, add Budget, move Budget up; saved. Reset goes back to the default.
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
@@ -1516,9 +1600,9 @@ test('Home shortcuts: one scrolling row with live subtitles, smooth scroll, edit
   await p.locator('[data-scrow="budget"] [aria-label="Add"]').click();
   for (let i = 0; i < 6; i++) await p.locator('[data-scrow="budget"] [aria-label="Move up"]').click();
   await p.waitForTimeout(200);
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['search', 'paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['search', 'paste', 'scan', 'planner', 'playbook', 'cards', 'loans', 'budget', 'goals', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.getByText('Reset', { exact: true }).click(); await p.waitForTimeout(200);
   assert.equal((await stored(p)).homeShortcuts, null);
@@ -1530,7 +1614,7 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   seed.homeShortcuts = ['paste', 'cards'];
   const p = await newPage({ seed });
   const keys = () => p.locator('[data-home="shortcuts"] [data-sc]').evaluateAll(es => es.map(e => e.getAttribute('data-sc')));
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
+  assert.deepEqual(await keys(), ['search', 'paste', 'cards', 'planner', 'playbook', 'salary', 'g_money', 'g_debt', 'g_save', 'g_spend', 'edit']);
   assert.equal(await p.locator('[data-sub="g_spend"]').innerText(), '7 tools');
   assert.match(await p.locator('[data-sub="g_debt"]').innerText(), /tools|needs? you/);
   // Debt: five tools, all on the arc, none needing a drag.
@@ -1561,18 +1645,18 @@ test('Home category circles: tap fans the tools out in an arc, drag scrolls, tap
   await p.evaluate(() => window.__etpGo('home')); await p.waitForTimeout(300);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   for (const g of ['g_money', 'g_debt', 'g_save', 'g_spend']) await p.locator(`[data-scrow="${g}"] [aria-label="Remove"]`).first().click();
-  assert.deepEqual((await stored(p)).homeShortcuts, ['paste', 'cards', 'planner', 'playbook', 'salary', 'g_off']);
+  assert.deepEqual((await stored(p)).homeShortcuts, ['search', 'paste', 'cards', 'planner', 'playbook', 'salary', 'g_off']);
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'salary', 'edit']);
+  assert.deepEqual(await keys(), ['search', 'paste', 'cards', 'planner', 'playbook', 'salary', 'edit']);
   // Salary is added to rows saved before it existed, and stays away once removed.
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="salary"] [aria-label="Remove"]').click();
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'playbook', 'edit']);
+  assert.deepEqual(await keys(), ['search', 'paste', 'cards', 'planner', 'playbook', 'edit']);
   await p.locator('[data-sc="edit"]').click(); await p.waitForTimeout(300);
   await p.locator('[data-scrow="playbook"] [aria-label="Remove"]').click();
   await p.getByText('Done', { exact: true }).click(); await p.waitForTimeout(300);
-  assert.deepEqual(await keys(), ['paste', 'cards', 'planner', 'edit'], 'Playbook stays away once removed');
+  assert.deepEqual(await keys(), ['search', 'paste', 'cards', 'planner', 'edit'], 'Playbook stays away once removed');
   assert.deepEqual(p.errors, []);
 });
 

@@ -64,13 +64,6 @@ function More({data,onClose,onView}){const items = [
     acc: true
   },
   { id: "wealth", e: "📊", l: "Net Worth & Wealth", s: "Track over time", acc: true },
-  {
-    id: "advStats",
-    e: "🎩",
-    l: "Advanced (HNI) Stats",
-    s: "Calendar & financial year · ITR & planning",
-    acc: true
-  },
   { id: "monthlyReport", e: "📰", l: "Monthly Report", s: "Print or share PDF", acc: true },
   t("h", 2),
   { id: "search", e: "🔍", l: "Search", s: "Find any transaction" },
