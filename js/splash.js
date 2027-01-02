@@ -3,7 +3,10 @@
      online open never shows an old build; the cached copy is used only when the network fails.
      Settings → Force reload app still clears it. */
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
-    try{window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('SW register failed',e)})})}catch(e){}
+    try{window.addEventListener('load',function(){var sw=navigator.serviceWorker;
+      sw.register('sw.js').catch(function(e){console.warn('SW register failed',e)});
+      // A page that opened just as the worker started is missed by it: ask to be taken on.
+      sw.ready.then(function(r){if(!sw.controller&&r.active)r.active.postMessage({type:'CLAIM'})}).catch(function(){})})}catch(e){}
   }
   var setStatus=function(s){var el=document.getElementById('splashStatus');if(el)el.textContent=s};
   var setDetail=function(s){var el=document.getElementById('splashDetail');if(el)el.textContent=s};

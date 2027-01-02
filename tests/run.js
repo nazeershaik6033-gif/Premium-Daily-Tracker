@@ -1065,8 +1065,16 @@ test('fonts: optional Settings fonts load only when needed', async () => {
 test('offline: after one online visit the app opens without network', async () => {
   const p = await newPage();
   await p.reload(); await mounted(p);
-  await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 });
+  const served = () => p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(async () => {
+    // Say what state the worker is in, so a rare failure can be traced.
+    throw new Error('page not served by the worker: ' + await p.evaluate(async () => JSON.stringify((await navigator.serviceWorker.getRegistrations()).map(r => [r.installing, r.waiting, r.active].map(w => w && w.state)))));
+  });
+  await served();
   await p.waitForTimeout(1500); // let the install-time cache finish
+  // A page that opened without the worker (here a forced reload) is picked up by it.
+  const cdp = await p.context().newCDPSession(p);
+  await Promise.all([p.waitForNavigation(), cdp.send('Page.reload', { ignoreCache: true })]); await mounted(p);
+  await served();
   await p.context().setOffline(true);
   await p.reload(); await mounted(p);
   assert.deepEqual(p.errors, []);
