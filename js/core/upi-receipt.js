@@ -118,7 +118,23 @@ function upiRememberAccount(r,sel){const k=upiAccKey(r);if(!k||!sel)return;if(r.
 // one, else amount + payee + minute.
 function upiRefOf(r){if(!r)return null;if(r.ref)return"upi:"+r.ref;if(r.amount&&r.date&&r.hasTime)return"upi:"+r.amount+"|"+String(r.merchant||r.vpa||"").toLowerCase()+"|"+Math.floor(r.date/6e4);return null}
 
-function ab(acc,exp,openingBalances){const obs=(openingBalances||[]).filter(ob=>ob.accountId===acc.id).sort((a,b)=>b.date-a.date);const latestOb=obs[0]||null;const baseDate=latestOb?ds(new Date(latestOb.date)):0;let b=latestOb?latestOb.amount:(acc.opening||0);for(const e of exp){if(e.accountId!==acc.id)continue;if(e.archived)continue;if(e.date<baseDate)continue;if(e.type==="card-payment"){b-=e.amount;continue}if(e.type==="income"||e.type==="transfer-in"||e.type==="reimbursement")b+=e.amount;else b-=e.amount}return b}
+// A reconcile with `at` was true at that moment: only what came after it counts. Older ones have no `at`
+// and hold the balance at the start of their day.
+const obDay=ob=>ds(new Date(ob.at!=null?ob.at+1:ob.date));
+// The reconcile an account's balance starts from. Two on one day: the one with a moment wins, then the later.
+function obLast(openingBalances,accId){let L=null;
+  for(const ob of openingBalances||[]){if(ob.accountId!==accId)continue;
+    if(!L||obDay(ob)>obDay(L)||obDay(ob)===obDay(L)&&(ob.at!=null?L.at==null||ob.at>=L.at:L.at==null&&ob.date>=L.date))L=ob}
+  return L}
+// Does this entry come after the reconcile? One already in the app, dated that same day, was part of the balance you read.
+function obCounts(ob,e){
+  if(!ob)return true;if(ob.at==null)return e.date>=obDay(ob);if(e.date<=ob.at)return false;
+  return!(ob.now&&e.date<obDay(ob)+864e5&&((ob.had||[]).includes(e.id)))}
+function ab(acc,exp,openingBalances){
+  const ob=obLast(openingBalances,acc.id);let b=ob?ob.amount:(acc.opening||0);
+  for(const e of exp){if(e.accountId!==acc.id||e.archived||!obCounts(ob,e))continue;
+    if(e.type==="income"||e.type==="transfer-in"||e.type==="reimbursement")b+=e.amount;else b-=e.amount}
+  return b}
 // Balance for an account as of a point in time — same rule as ab(), but only counting transactions/reconciles known by cutoffTs.
 function abAsOf(acc,allExp,openingBalances,cutoffTs){const past=(allExp||[]).filter(e=>e.date<=cutoffTs);const obs=(openingBalances||[]).filter(ob=>ob.date<=cutoffTs);return ab(acc,past,obs)}
 // Returns outstanding balance for a reconciled credit card: reconciledAmount + new charges - new payments.

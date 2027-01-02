@@ -342,6 +342,7 @@ const doRestore = async () => {
     threadGroups: o2.threadGroups || [],
     wealthStmt: o2.wealthStmt || {},
     groceryPlan: o2.groceryPlan || { staples: [], lists: {} },
+    photoSort: null,
     loanTracker: o2.loanTracker || [],
     goalInvest: o2.goalInvest || [],
     bankStmts: o2.bankStmts || [],

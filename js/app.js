@@ -162,6 +162,7 @@ function App(){
     threadGroups: p.threadGroups || [],
     wealthStmt: p.wealthStmt || {},
     groceryPlan: p.groceryPlan || { staples: [], lists: {} },
+    photoSort: p.photoSort || null,
     loanTracker: p.loanTracker || [],
     goalInvest: p.goalInvest || [],
     bankStmts: p.bankStmts || [],
@@ -266,6 +267,7 @@ function App(){
     threadGroups: x.threadGroups || [],
     wealthStmt: x.wealthStmt || {},
     groceryPlan: x.groceryPlan || { staples: [], lists: {} },
+    photoSort: x.photoSort || null,
     loanTracker: x.loanTracker || [],
     goalInvest: x.goalInvest || [],
     bankStmts: x.bankStmts || [],
@@ -323,6 +325,7 @@ function App(){
   useEffect(()=>{if(!d.loading)autoSoon()},[d]);
   useEffect(()=>{const ev=["focus","pageshow"];ev.forEach(k=>window.addEventListener(k,autoSoon));document.addEventListener("visibilitychange",autoSoon);const iv=setInterval(autoSoon,6e4);
     return()=>{ev.forEach(k=>window.removeEventListener(k,autoSoon));document.removeEventListener("visibilitychange",autoSoon);clearInterval(iv);clearTimeout(autoRef.id)}},[]);
+  usePhotoSort(d,dRef,pstRef);
   // Month-end home-screen snapshot. A PWA can't wake itself on the last day of the
   // month, so the capture happens on the first open after the month closes and is
   // back-dated to that month's final day. The first ever run backfills a year of
@@ -343,7 +346,10 @@ function App(){
   },[d.loading]);
 
   const aE=(e)=>{const id=uid(),L=[{...stampTime(e),id,type:e.type||"expense"},...d.expenses].sort((a,b)=>b.date-a.date);pst({expenses:L})};
-  const aEMany=(arr)=>{if(!arr||!arr.length)return;const add=arr.map(e=>({...stampTime(e),id:uid(),type:e.type||"expense",createdAt:e.createdAt||Date.now()}));const L=[...add,...d.expenses].sort((a,b)=>b.date-a.date);pst({expenses:L})};
+  const aEMany=(arr)=>{if(!arr||!arr.length)return;const add=arr.map(e=>({...stampTime(e),id:uid(),type:e.type||"expense",createdAt:e.createdAt||Date.now()}));
+    // lend: {personId or null, name, amount}: part of the expense was lent, so it also goes on that person's diary page.
+    let ledger=d.ledger;add.forEach((e,i)=>{const ln=e.lend;if(!ln)return;const{lend,...x}=e,r=applyLend(ledger,x,ln);ledger=r.ledger;add[i]={...x,lends:r.lends}});
+    const L=[...add,...d.expenses].sort((a,b)=>b.date-a.date);pst({expenses:L,...(ledger!==d.ledger?{ledger}:{})})};
   const sFE=({expense:e,makeRecurring:r,frequency:f,makeProfile:mp,lends:ln,newPeople:np})=>{const id=uid();e=stampTime(e);let rec=d.recurring,pf=d.profiles;
     // The entry the user filled in is always saved, verbatim — ticking "make this recurring"
     // adds a rule alongside it, it does not replace it. The rule starts at the NEXT occurrence
@@ -535,13 +541,13 @@ function App(){
   const unReimburse=(exp)=>{const L=d.expenses.filter(x=>x.id!==exp.reimbursedBy).map(x=>x.id===exp.id?{...x,reimbursedBy:null,reimbursedAt:null,reimbursedAmount:null}:x);pst({expenses:L});};
 
   // Just stores the opening balance — no archiving. Transactions stay intact.
-  const doReconcile=(entries)=>{const newObs=entries.map(e=>{const dt=e.date||Date.now();return{id:"ob_"+uid(),accountId:e.accountId,amount:e.amount,month:new Date(dt).toISOString().slice(0,7),date:dt}});pst({openingBalances:[...(d.openingBalances||[]),...newObs]})};
+  const doReconcile=(entries)=>{const newObs=entries.map(e=>{const dt=e.date||Date.now();return{id:"ob_"+uid(),accountId:e.accountId,amount:e.amount,month:tsToIso(dt).slice(0,7),date:dt,...obMark(d.expenses,e.accountId,e.at,e.now)}});pst({openingBalances:[...(d.openingBalances||[]),...newObs]})};
   // Edit an existing reconcile entry's amount and/or date; month is re-derived from the date.
-  const doEditReconcile=(id,patch)=>pst({openingBalances:(d.openingBalances||[]).map(ob=>ob.id===id?{...ob,...patch,...(patch.date!=null?{month:new Date(patch.date).toISOString().slice(0,7)}:{})}:ob)});
+  const doEditReconcile=(id,patch)=>pst({openingBalances:(d.openingBalances||[]).map(ob=>ob.id===id?{...ob,...patch,...(patch.date!=null?{month:tsToIso(patch.date).slice(0,7),...obMark(d.expenses,ob.accountId,patch.at,patch.now)}:{})}:ob)});
   const doDeleteReconcile=(id)=>pst({openingBalances:(d.openingBalances||[]).filter(ob=>ob.id!==id)});
   const doRevertAllReconcile=()=>{const updatedExp=d.expenses.map(e=>e.archived?{...e,archived:false}:e);pst({expenses:updatedExp,openingBalances:[],cardOpeningBalances:[]})};
   // Removes the opening balance entry — transactions are untouched.
-  const doRevertReconcile=(accountId)=>{const obs=(d.openingBalances||[]).filter(ob=>ob.accountId===accountId).sort((a,b)=>b.date-a.date);const latest=obs[0];if(!latest)return;pst({openingBalances:(d.openingBalances||[]).filter(ob=>ob.id!==latest.id)})};
+  const doRevertReconcile=(accountId)=>{const latest=obLast(d.openingBalances,accountId);if(!latest)return;pst({openingBalances:(d.openingBalances||[]).filter(ob=>ob.id!==latest.id)})};
   const doCardReconcile=({cardId,amount,cycleDate})=>{const now=Date.now();const newOb={id:"cob_"+uid(),cardId,amount,cycleDate,date:now};pst({cardOpeningBalances:[...(d.cardOpeningBalances||[]),newOb]})};
   const doRevertCardReconcile=(cardId)=>{const obs=(d.cardOpeningBalances||[]).filter(ob=>ob.cardId===cardId).sort((a,b)=>b.date-a.date);const latest=obs[0];if(!latest)return;pst({cardOpeningBalances:(d.cardOpeningBalances||[]).filter(ob=>ob.id!==latest.id)})};
   const aA=(a)=>pst({accounts:[...d.accounts,{...a,id:"acc_"+uid()}]});
@@ -696,6 +702,7 @@ function App(){
         v==="investments"&&t(Investments,{data:d,onClose:()=>sV(navFromRef.current),onAdd:()=>{sEInv(null);sV("newInvestment")},onEdit:inv=>{sEInv(inv);sV("editInvestment")},onDelete:dInv,onUpdate:uInv,onAddExpense:aE,onView:sV}),
         v==="newInvestment"&&t(NewInvestment,{data:d,onSave:inv=>{aInv(inv);sV("investments")},onCancel:()=>sV("investments")}),
         v==="editInvestment"&&eInv&&t(NewInvestment,{data:d,editing:eInv,onSave:inv=>{uInv({...eInv,...inv});sEInv(null);sV("investments")},onCancel:()=>{sEInv(null);sV("investments")}}),
+        v==="photoSort"&&t(PhotoSort,{data:d,persist:pst,onClose:()=>sV("home"),onView:id=>{navFromRef.current="photoSort";sV(id)}}),
         v==="groceries"&&t(GroceriesView,{data:d,persist:pst,onClose:()=>sV(navFromRef.current||"home"),onView:(id)=>{navFromRef.current="groceries";sV(id)}}),
         v==="groceryAnalytics"&&t(GroceryAnalytics,{data:d,onClose:()=>sV("groceries")}),
         v==="groceryCalendar"&&t(GroceryCalendarView,{data:d,persist:pst,onClose:()=>sV("groceries")}),

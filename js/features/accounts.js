@@ -60,13 +60,13 @@ return t(Sht,{onClose,children:o(Fragment,{children:[t("div",{style:{fontFamily:
 function AcctDet({data,acctId,onClose,onEdit,onTx,onDelete,onRevertReconcile}){const acc=data.accounts.find(a=>a.id===acctId);
   const[del,sDel]=useState(false);
   const[rvConf,sRvConf]=useState(false);
-  const chrono=useMemo(()=>{if(!acc)return[];const obs=(data.openingBalances||[]).filter(ob=>ob.accountId===acctId).sort((a,b)=>b.date-a.date);const baseDate=obs[0]?obs[0].date:0;return[...data.expenses.filter(e=>e.accountId===acctId&&e.date>baseDate)].sort((a,b)=>a.date-b.date||(a.id>b.id?1:-1))},[data.expenses,data.openingBalances,acctId,acc]);
-  const balMap=useMemo(()=>{const m={};const obs=(data.openingBalances||[]).filter(ob=>ob.accountId===acctId).sort((a,b)=>b.date-a.date);let b=obs[0]?obs[0].amount:(acc?(acc.opening||0):0);for(const e of chrono){if(e.type==="card-payment")b-=e.amount;else if(e.type==="income"||e.type==="transfer-in"||e.type==="reimbursement")b+=e.amount;else b-=e.amount;m[e.id]=b}return m},[chrono,acc,data.openingBalances,acctId]);
+  const chrono=useMemo(()=>{if(!acc)return[];const ob=obLast(data.openingBalances,acctId);return[...data.expenses.filter(e=>e.accountId===acctId&&!e.archived&&obCounts(ob,e))].sort((a,b)=>a.date-b.date||(a.id>b.id?1:-1))},[data.expenses,data.openingBalances,acctId,acc]);
+  const balMap=useMemo(()=>{const m={},ob=obLast(data.openingBalances,acctId);let b=ob?ob.amount:(acc?(acc.opening||0):0);for(const e of chrono){if(e.type==="card-payment")b-=e.amount;else if(e.type==="income"||e.type==="transfer-in"||e.type==="reimbursement")b+=e.amount;else b-=e.amount;m[e.id]=b}return m},[chrono,acc,data.openingBalances,acctId]);
   const pairs=useMemo(()=>txPairs(data.expenses),[data.expenses]);
   const list=useMemo(()=>[...chrono].reverse().map(e=>enrichTx(e,pairs)),[chrono,pairs]);
   if(!acc)return null;
   const T2=AT.find(x=>x.id===acc.type)||AT[0];const bal=ab(acc,data.expenses,data.openingBalances);
-  const latestOb=(data.openingBalances||[]).filter(ob=>ob.accountId===acctId).sort((a,b)=>b.date-a.date)[0]||null;
+  const latestOb=obLast(data.openingBalances,acctId);
   const openingAmt=latestOb?latestOb.amount:(acc.opening||0);
   const openingLabel=latestOb?"Reconciled":"Opening";
   const credits=chrono.filter(e=>e.type==="income"||e.type==="transfer-in"||e.type==="reimbursement").reduce((s,e)=>_ad(s,e.amount),0);

@@ -65,6 +65,10 @@ function applyExpenseLends(ledger,exp,lends,newPeople){
   }
   return{ledger:L,lends:out};
 }
+// One lend from a quick form. A new name that is already in the diary goes to that person.
+function applyLend(ledger,exp,ln){
+  const nm=(ln.name||"").trim().toLowerCase(),has=ln.personId||((ledger||[]).find(p=>nm&&(p.name||"").trim().toLowerCase()===nm)||{}).id,amt=Math.min(exp.amount,Number(ln.amount)||0);
+  return applyExpenseLends(ledger,exp,[{personId:has||"new",amount:amt}],has?[]:[{tmpId:"new",name:ln.name}])}
 // Names seen on past expenses (payee) that aren't diary profiles yet — offered when linking a lend.
 function pastEntryNames(data){
   const have=new Set((data.ledger||[]).map(p=>(p.name||"").trim().toLowerCase()));const seen=new Map();

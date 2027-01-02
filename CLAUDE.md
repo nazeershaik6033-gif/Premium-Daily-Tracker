@@ -145,4 +145,5 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/onboarding.js | `HelpCenter`, `GuidedTour`, `WelcomeCard`, restore offer |
 | js/features/summary-data.js | Summary tab numbers: periods, deck cards, needs-attention list, 14-day timeline, tiles |
 | js/features/summary.js | `Summary` tab screen, `SumDeckCard`, `SumSwipe`, `SumCustomise`, share as image |
+| js/features/photo-sort.js | Photo sorter: every new attached photo, or many from the gallery, read on the phone (`usePhotoSort` in `App`), sorted into sections (`phSort`), checked and saved (`PhotoSort`, `phSave` as pure patches). Saved in `photoSort` |
 | js/boot.js | Mounts `App` |

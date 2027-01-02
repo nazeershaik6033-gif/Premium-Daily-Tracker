@@ -79,6 +79,8 @@ function usePsReader(P,onDraft,ym,def){
     }catch(e){if(e.code==="password"){sLock(file);sErr(password?e.message:null)}else sErr({msg:e.message||"Couldn't read this file.",photo:e.photo})}
     sBusy(null);
   };
+  // A payslip photo handed over by the photo sorter.
+  useEffect(()=>{const f=window.__psFile;if(f&&!ym){window.__psFile=null;read(f)}},[]);
   const input=t("input",{key:"in",ref,type:"file",accept:"image/*,application/pdf,.pdf","aria-label":"Payslip file",style:{display:"none"},onChange:e=>{const f=e.target.files&&e.target.files[0];e.target.value="";read(f)}});
   const msg=o(Fragment,{children:[
     lock&&o("div",{style:psCard(),children:[t(FI,{label:"This PDF is locked. Enter its password",type:"password",value:pw,onChange:sPw}),typeof err==="string"&&t("div",{style:{fontSize:13,color:c.ro,marginTop:6},children:err}),

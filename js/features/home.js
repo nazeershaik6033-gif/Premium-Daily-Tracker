@@ -153,6 +153,7 @@ const HOME_SC_DEF=["search","paste","scan","planner","playbook","cards","loans",
 const HOME_SC={
   search:{l:"Search",I:()=>Srch,col:()=>c.ac,g:"Basics"},
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
+  photos:{l:"Photo sorter",I:()=>ImgIc,col:()=>c.lv,view:"photoSort",g:"Basics"},
   planner:{l:"Planner",I:()=>PLN_IC.cal.I,col:()=>c.ac,view:"planner",g:"Basics"},
   playbook:{l:"Playbook",I:()=>PLN_IC.book.I,col:()=>c.mt,view:"playbook",g:"Basics"},
   summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary",g:"Basics"},salary:{l:"Salary",I:()=>IcBriefcase,col:()=>c.mt,view:"payslips",g:"Basics"},
@@ -197,7 +198,7 @@ let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't 
 // Live line under each circle; warn = something needs you (shown in red).
 function homeScSubs(data,upiDot,cDue){
   const cur=data.currency,now=Date.now(),out={};
-  out.search={s:"Find a tool"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
+  out.search={s:"Find a tool"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};{const n=phOf(data).items.length;out.photos={s:n?`${n} to check`:"Many at once"}}
   const due=(cDue||[]).reduce((a,x)=>a+x.cycle.outstanding,0);out.cards={s:due>0?fs(due,cur)+" due":"Card dues"};
   let late=0,next=null;
   for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;try{const st=loanState(L);if(st.closed)continue;late+=st.overdue.length;
@@ -233,7 +234,7 @@ const homeRefunds=d=>(d.expenses||[]).filter(e=>e.type==="expense"&&(e.refunded|
 function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
   const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null),[find,sFind]=useState(false);
   const keys=homeScKeys(data);
-  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,upiDot,cDue]);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,data.photoSort,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
   // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
   React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
@@ -262,7 +263,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     fan&&t(HomeFan,{k:fan,G:homeGrp(data,fan),subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
 }
 // Search icon: finds any option of the row by name, also the tools inside categories and those not on Home.
-const HOME_FIND={paste:"sms upi message receipt",scan:"photo bill camera receipt",planner:"month calendar plan",playbook:"book tax advice calculator",summary:"report overview",salary:"payslip pay slip income",
+const HOME_FIND={paste:"sms upi message receipt",scan:"photo bill camera receipt",photos:"photo image gallery scan many read bills",planner:"month calendar plan",playbook:"book tax advice calculator",summary:"report overview",salary:"payslip pay slip income",
   cards:"credit card due statement",loans:"emi loan borrow",debtPlan:"payoff repay",las:"pledge shares loan against",loanFlow:"loan money used",refunds:"return cancel",diary:"lending diary lent borrow friend",
   reimb:"reimbursement office claim",cashback:"reward points",goals:"target save",savings:"pot fund",wealth:"portfolio zerodha stock",netWorth:"assets",invest:"mutual fund fd gold sip",goalInvest:"sip",
   budget:"limit monthly planner",bills:"electricity due reminder",subs:"recurring subscription netflix rent",catBud:"category limit",groceries:"kirana vegetables milk shop list",subAudit:"subscription waste unused",tips:"health score"};
@@ -712,6 +713,7 @@ const row=(lbl,val,col,sign,kind,total)=>o("div",{className:"f ia jb",children:[
       ]}),
     ]})})(),
     o("div",{style:{marginTop:safeToday?14:0},children:t(HomeShortcuts,{data,persist,onView,onFlt,upiDot,onUpi,onScan:()=>sScanPick(true),cDue})}),
+    t(PhHome,{data,onView}),
     (()=>{const Lz=lessonOfDay(),lc=(LESSON_CATS[Lz.cat]||LESSON_CATS.basics).col;const slide={flex:"0 0 100%",scrollSnapAlign:"start",boxSizing:"border-box",background:c.sfg,borderRadius:R,boxShadow:cardSh(),padding:"16px 18px",minHeight:118};
       return o("div",{style:{marginTop:14},children:[
         o("div",{className:"f sx","aria-label":"Quote and money lesson",onScroll:e=>{const el=e.currentTarget,i=Math.round(el.scrollLeft/Math.max(1,el.clientWidth));if(i!==bIdx)sBIdx(i)},style:{gap:10,overflowX:"auto",scrollSnapType:"x mandatory",WebkitOverflowScrolling:"touch",paddingBottom:2},children:[
@@ -944,7 +946,7 @@ data.accounts.length===0&&data.expenses.length===0&&!localStorage.getItem("welco
   scanPick&&t(Sht,{onClose:()=>sScanPick(false),children:o(Fragment,{children:[
     t("div",{style:{fontFamily:c.hf,fontSize:22,color:c.tx},children:"Scan"}),
     t("div",{style:{fontSize:12.5,color:c.td,margin:"4px 0 14px",lineHeight:1.45},children:"One receipt, or many photos at once."}),
-    ...[["single","📷","Single receipt","Your phone reads one receipt or bill",()=>{const td=new Date();const ds=td.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});setSnapMulti(false);setSnapPrompt("Add the expenses in the photo as on today's date ("+ds+")")}],["multi","🖼️","Multiple photos","Diary pages, ledgers, many receipts · sorted by date",()=>{setSnapMulti(true);setSnapPrompt("")}]].map(([id,em,ti,su,go])=>o("button",{key:id,onClick:()=>{go();sScanPick(false);setSnapOpen(true);setSnapErr(null);setSnapItems(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("")},className:"w100 f ia act98 trt",style:{gap:14,padding:"14px 16px",marginBottom:10,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,textAlign:"left",color:"inherit"},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,flexShrink:0},children:em}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:ti}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:su})]})]}))
+    ...[["sort","🗂️","Sort many photos","Groceries, expenses, threads, lending and bills"],["single","📷","Single receipt","Your phone reads one receipt or bill",()=>{const td=new Date();const ds=td.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});setSnapMulti(false);setSnapPrompt("Add the expenses in the photo as on today's date ("+ds+")")}],["multi","🖼️","Multiple photos","Diary pages, ledgers, many receipts · sorted by date",()=>{setSnapMulti(true);setSnapPrompt("")}]].map(([id,em,ti,su,go])=>o("button",{key:id,onClick:()=>{if(id==="sort"){sScanPick(false);onView("photoSort");return}go();sScanPick(false);setSnapOpen(true);setSnapErr(null);setSnapItems(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("")},className:"w100 f ia act98 trt",style:{gap:14,padding:"14px 16px",marginBottom:10,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,textAlign:"left",color:"inherit"},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,flexShrink:0},children:em}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:ti}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:su})]})]}))
   ]})}),
   snapOpen&&t(Sht,{onClose:()=>{setSnapOpen(false);setSnapItems(null);setSnapErr(null);setSnapBusy(false);setSnapEdit(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("");setSnapMulti(false)},children:o(Fragment,{children:[
     t("div",{style:{fontFamily:c.hf,fontSize:20,marginBottom:4},children:snapMulti?"Multi-Photo Scan":"Scan Receipt"}),
