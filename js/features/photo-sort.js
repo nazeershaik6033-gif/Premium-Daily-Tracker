@@ -162,7 +162,7 @@ function phSave(d,it,f){
 // ---- screen ----
 const phInp=()=>({width:"100%",boxSizing:"border-box",minHeight:44,marginTop:4,background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,padding:"10px 12px",color:c.tx,fontSize:16,outline:"none",fontFamily:"var(--tf)",colorScheme:c.dk?"dark":"light"});
 const phLab=(l,kid)=>o("label",{style:{display:"block",flex:1,minWidth:0,fontSize:13,color:c.tm,marginTop:12},children:[l,kid]});
-const phBtn=(l,f,main,dis)=>t("button",{key:l,disabled:dis,onClick:f,className:"f1 act95 trt",style:{minHeight:48,padding:"0 14px",borderRadius:999,border:"none",background:dis?c.sf2:main?c.ac:c.sf2,color:dis?c.tm:main?c.onAc||"#fff":c.tx,fontSize:15,fontWeight:600},children:l});
+const phBtn=(l,f,main,dis)=>t("button",{key:l,disabled:dis,onClick:f,className:"f1 act95 trt",style:{minHeight:48,padding:"0 14px",borderRadius:999,border:"none",background:dis?c.sf2:main?c.ac:c.sf2,color:dis?c.tm:main?c.onAc||fgOn(c.ac):c.tx,fontSize:15,fontWeight:600},children:l});
 const phFrom=(d,it)=>{const s=it.src;if(!s)return"From your gallery";
   if(s.kind==="exp"){const e=(d.expenses||[]).find(x=>x.id===s.id);return"On "+((e&&(e.merchant||co(e.category).label))||"an expense")}
   const p=(s.kind==="lend"?d.ledger:d.threads||[]).find(x=>x.id===s.id);return(s.kind==="lend"?"Lending Diary":"Thread")+(p?" · "+p.name:"")};
@@ -183,7 +183,7 @@ function PhotoSort({data,persist,onView,onClose}){
   const slip=async it=>{const f=await phFile(data,it);if(!f)return;window.__psFile=f;drop(it);onView("payslips")};
   const good=list.filter(x=>phOk(form(x),x));
   const pick=o(Fragment,{children:[t("input",{ref,type:"file",accept:"image/*",multiple:true,"aria-label":"Choose photos",style:{display:"none"},onChange:e=>{add(e.target.files);e.target.value=""}}),
-    t("button",{onClick:()=>ref.current&&ref.current.click(),disabled:busy,className:"w100 act98 trt",style:{minHeight:52,borderRadius:16,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:17,fontWeight:600},children:busy?"Adding…":"Choose photos"})]});
+    t("button",{onClick:()=>ref.current&&ref.current.click(),disabled:busy,className:"w100 act98 trt",style:{minHeight:52,borderRadius:16,border:"none",background:c.ac,color:c.onAc||fgOn(c.ac),fontSize:17,fontWeight:600},children:busy?"Adding…":"Choose photos"})]});
   const head=sec?PH_SEC[sec].l:"Photo sorter";
   return o("div",{"data-ph":"screen",style:{padding:"8px 0 32px"},className:"st",children:[
     t(SH,{title:head,onBack:()=>sec?sSec(null):onClose()}),
@@ -250,7 +250,7 @@ function PhCard({it,f,data,url,up,onZoom,onSave,onDrop,onSlip}){
     ...body,
     !fix&&!lfix&&o("div",{style:{marginTop:14},children:[t("div",{style:{fontSize:13,color:c.tm,marginBottom:6},children:"Goes to"}),
       t("div",{role:"radiogroup","aria-label":"Goes to",className:"f",style:{gap:8,flexWrap:"wrap"},children:sects.map(k=>t("button",{key:k,role:"radio","aria-checked":f.sec===k,onClick:()=>up({sec:k,...(k==="groceries"&&!f.rows.length?{rows:[{on:true,name:"",qty:"1",unit:"pc",paid:f.total}]}:{})}),className:"act95 trt",
-        style:{minHeight:40,padding:"0 14px",borderRadius:99,border:"none",background:f.sec===k?c.ac:c.sf2,color:f.sec===k?c.onAc||"#fff":c.tx,fontSize:13,fontWeight:600},children:PH_SEC[k].l}))})]}),
+        style:{minHeight:40,padding:"0 14px",borderRadius:99,border:"none",background:f.sec===k?c.ac:c.sf2,color:f.sec===k?c.onAc||fgOn(c.ac):c.tx,fontSize:13,fontWeight:600},children:PH_SEC[k].l}))})]}),
     o("div",{className:"f",style:{gap:10,marginTop:16},children:[phBtn("Dismiss",onDrop),f.sec==="payslip"?phBtn("Open reader",onSlip,true):f.sec!=="unclear"&&phBtn(fix||lfix?`Change to ${fm(n,cur)}`:"Save",onSave,true,!phOk(f,it))]})]});
 }
 // Home: shown only while photos wait for you.

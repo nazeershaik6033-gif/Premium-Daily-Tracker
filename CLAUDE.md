@@ -146,4 +146,6 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/summary-data.js | Summary tab numbers: periods, deck cards, needs-attention list, 14-day timeline, tiles |
 | js/features/summary.js | `Summary` tab screen, `SumDeckCard`, `SumSwipe`, `SumCustomise`, share as image |
 | js/features/photo-sort.js | Photo sorter: every new attached photo, or many from the gallery, read on the phone (`usePhotoSort` in `App`), sorted into sections (`phSort`), checked and saved (`PhotoSort`, `phSave` as pure patches). Saved in `photoSort` |
+| js/features/widget-data.js | iPhone widget shown by the app Scriptable: tiles `WG_TOOLS`, the packet of numbers `wgPack`, the link that hands it over `wgLink`, the layout `wgTree` (self-contained: its source is copied into the script, `wgScript`, with `wgRun`). Saved in `widget` |
+| js/features/widget-ui.js | `WidgetPage` (view `widget`): preview `WgView` of the same layout, what it shows, set-up steps |
 | js/boot.js | Mounts `App` |

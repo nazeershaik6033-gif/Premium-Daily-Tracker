@@ -1157,6 +1157,50 @@ test('Photo sorter: gallery and attached photos are read offline, sorted, checke
   assert.deepEqual(p.errors, []);
 });
 
+// A stand-in for the iPhone app Scriptable: runs the copied script and writes down every box and text.
+async function scriptable(script, { query = {}, family = null, files = {}, param = null, name = 'Tracker Widget', now = Date.now() } = {}) {
+  const out = { texts: [], alerts: [], shown: null, files }, rec = o => new Proxy(o, { set: (t, k, v) => { if (!(k in t)) throw new Error('no such property: ' + String(k)); t[k] = v; return true; } });
+  const Stack = () => rec({ backgroundColor: 0, backgroundGradient: 0, size: 0, cornerRadius: 0, url: 0, refreshAfterDate: 0, setPadding() { assert.equal(arguments.length, 4); }, addSpacer() {}, layoutHorizontally() {}, layoutVertically() {}, centerAlignContent() {},
+    addStack: () => Stack(), addText: s => { out.texts.push(s); return rec({ font: 0, textColor: 0, lineLimit: 0, minimumScaleFactor: 0 }); }, async presentLarge() { out.shown = 'large'; } });
+  const fm = { documentsDirectory: () => '/d', joinPath: (a, b) => a + '/' + b, fileExists: f => f in files, readString: f => files[f], writeString: (f, s) => { files[f] = s; } }, RD = Date;
+  class D2 extends RD { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
+  const g = { FileManager: { local: () => fm }, config: { runsInWidget: !!family, runsInApp: !family, widgetFamily: family }, args: { queryParameters: query, widgetParameter: param }, Date: D2,
+    Alert: class { constructor() { this.title = ''; this.message = ''; } addAction() {} async present() { out.alerts.push(this.title); } }, Color: class { constructor(h, a) { assert.match(h, /^#[0-9A-F]{6}$/i); assert.ok(a >= 0 && a <= 1); } }, Point: class {}, Size: class {}, LinearGradient: class {},
+    ListWidget: function () { return Stack(); }, Font: { boldSystemFont: x => x, semiboldSystemFont: x => x, mediumSystemFont: x => x }, Device: { screenSize: () => ({ width: 393, height: 852 }) },
+    Script: { name: () => name, setWidget: () => { out.shown = family; }, complete() {} } };
+  await new (Object.getPrototypeOf(async function () {}).constructor)(...Object.keys(g), script)(...Object.values(g));
+  return out;
+}
+test('iPhone widget: the copied script shows the numbers handed over, and the choices made', async () => {
+  const DAY = 864e5, n = new Date(), soon = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 3, 12).getTime();
+  const p = await newPage({ seed: { upcomingExpenses: [{ id: 'u1', title: 'School & 100% fee', amount: 4500, date: soon }], recurring: [], bills: [], ledger: [{ id: 'l1', name: 'Ravi', entries: [{ id: 'x', kind: 'gave', amount: 8500, date: 1 }] }], goals: [{ id: 'g1', name: 'Trip', target: 1000, currentBalance: 420 }] } });
+  await p.evaluate(() => window.__etpGo('widget')); await p.locator('[data-wgpage]').waitFor();
+  const script = await p.evaluate(() => wgScript()), href = () => p.locator('[data-wg-go]').getAttribute('href');
+  const data = h => { assert.ok(h.startsWith('scriptable:///run/Tracker%20Widget?data=')); assert.ok(h.length < 6000, 'short link'); return { data: new URLSearchParams(h.split('?')[1]).get('data') }; };
+  const files = {};
+  assert.deepEqual((await scriptable(script, { files })).alerts, ['Script is ready']);
+  let r = await scriptable(script, { query: data(await href()), files }); assert.deepEqual([r.shown, r.alerts], ['large', []]);
+  for (const x of ['Safe today', 'Coming up', 'School & 100% fee', '₹4,500', '3 d', 'Owed to you', '₹8,500', 'Goals', '42%']) assert.ok(r.texts.includes(x), x + ' in ' + r.texts.join(' | '));
+  // The same file later: days count down with no update, and what has passed drops out.
+  r = await scriptable(script, { files, family: 'medium', param: 'today', now: Date.now() + 2 * DAY }); assert.ok(r.texts.includes('1 d') && r.texts.includes('Updated 2 days ago'), r.texts.join(' | '));
+  r = await scriptable(script, { files, family: 'large', now: Date.now() + 5 * DAY }); assert.ok(!r.texts.includes('School & 100% fee'));
+  // Medium takes turns by the hour; a widget can also be fixed to one part.
+  const H = Math.floor(Date.now() / 36e5) * 36e5, at = async k => (await scriptable(script, { files, family: 'medium', now: H + k * 36e5 })).texts.includes('Coming up');
+  assert.notEqual(await at(0), await at(1)); assert.ok(!(await scriptable(script, { files, family: 'medium', param: 'Tools' })).texts.includes('Coming up'));
+  assert.equal((await scriptable(script, { files, family: 'small' })).shown, 'small');
+  assert.deepEqual((await scriptable(script, { files, query: { data: '{"v":1,' } })).alerts, ['Not updated'], 'a cut link does not replace the good numbers');
+  assert.ok((await scriptable(script, { files, family: 'large' })).texts.includes('42%'));
+  // Customise: own tools in own order, another big number, and a kind of payment left out.
+  await p.getByRole('switch', { name: /Choose by itself/ }).click(); await p.waitForTimeout(300);
+  await p.locator('[aria-label="Remove Goals"]').click(); await p.waitForTimeout(200);
+  for (let i = 0; i < 6 && await p.locator('[data-wgt]').first().getAttribute('data-wgt') !== 'diary'; i++) { await p.locator('[aria-label="Move Owed to you up"]').click(); await p.waitForTimeout(150); }
+  await p.getByRole('radio', { name: 'Spent this month' }).click(); await p.getByRole('switch', { name: 'Planned expenses' }).click(); await p.waitForTimeout(600);
+  const w = (await stored(p)).widget; assert.equal(w.tools[0], 'diary'); assert.ok(!w.tools.includes('goals')); assert.ok(w.off.includes('upcomingExp'));
+  await p.reload(); await mounted(p); await p.evaluate(() => window.__etpGo('widget')); await p.locator('[data-wgpage]').waitFor();
+  r = await scriptable(script, { query: data(await href()), files }); assert.ok(r.texts.includes('Spent this month') && !r.texts.includes('Goals') && !r.texts.includes('School & 100% fee'), r.texts.join(' | '));
+  assert.deepEqual(p.errors, []);
+});
+
 // ---------- Aurora redesign safeguards (docs/aurora-spec.md) ----------
 test('every screen opens: each routed view renders without errors', async () => {
   const views = [...new Set([...fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8').matchAll(/v==="([a-zA-Z]+)"/g)].map(m => m[1]))];

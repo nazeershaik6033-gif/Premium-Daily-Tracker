@@ -116,7 +116,7 @@ const plnIcEl=(v,size)=>v.em?t("span",{style:{fontSize:size,lineHeight:1},childr
 function PlnRow({r,data,onOpen,onDel,sel,onSel,last}){
   const v=plnIconOf(data,r.key||"",r.em,r.def);
   return o("div",{className:"f ia","data-row":r.kind,style:{gap:11,minHeight:62,borderBottom:last?"none":`1px solid ${c.brs}`},children:[
-    onSel?t("button",{onClick:onSel,"aria-pressed":sel,"aria-label":"Select "+r.name,style:{width:24,height:24,borderRadius:999,flexShrink:0,background:sel?c.ac:"transparent",border:`2px solid ${sel?c.ac:c.br}`,color:c.onAc||"#fff",fontSize:13,lineHeight:1},children:sel?"✓":""}):null,
+    onSel?t("button",{onClick:onSel,"aria-pressed":sel,"aria-label":"Select "+r.name,style:{width:24,height:24,borderRadius:999,flexShrink:0,background:sel?c.ac:"transparent",border:`2px solid ${sel?c.ac:c.br}`,color:c.onAc||fgOn(c.ac),fontSize:13,lineHeight:1},children:sel?"✓":""}):null,
     o("button",{onClick:onSel||onOpen,"aria-label":"Open "+r.name,className:"f ia f1 minw0 tl act98 tr",style:{gap:11,background:"none",border:"none",padding:"9px 0",color:c.tx},children:[t(PlnIcon,{v,size:38}),
       o("div",{className:"f1 minw0",children:[t("div",{className:"tru",style:{fontSize:15,fontWeight:500},children:r.name}),t("div",{className:"tru",style:{fontSize:13,color:r.tone?plnTint(r.tone):c.tm,marginTop:1},children:r.sub})]}),
       r.amount!=null&&t("span",{style:plnNf(15,{flexShrink:0}),children:plnShort(r.amount,data.currency)})]}),

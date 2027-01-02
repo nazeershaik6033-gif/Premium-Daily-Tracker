@@ -5,6 +5,7 @@ function More({data,onClose,onView}){const items = [
   { id: "voiceAdd", e: "🎙️", l: "Voice log", s: "Say it, logged", hi: true },
   { id: "planner", e: "🗓️", l: "Planner", s: "Your month, live, with every section", hi: true },
   { id: "playbook", e: "📖", l: "Money playbook", s: "Check-up, goals, tax and big decisions", hi: true },
+  { id: "widget", e: "📱", l: "iPhone widget", s: "Your numbers on the Home Screen" },
   { id: "calculators", e: "🧮", l: "Calculators", s: "Budget planner, loans, Zerodha & more", hi: true },
   t("h", 1),
   {

@@ -154,6 +154,7 @@ const HOME_SC={
   search:{l:"Search",I:()=>Srch,col:()=>c.ac,g:"Basics"},
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
   photos:{l:"Photo sorter",I:()=>ImgIc,col:()=>c.lv,view:"photoSort",g:"Basics"},
+  widget:{l:"Widget",I:()=>LayoutDash,col:()=>c.sk,view:"widget",g:"Basics"},
   planner:{l:"Planner",I:()=>PLN_IC.cal.I,col:()=>c.ac,view:"planner",g:"Basics"},
   playbook:{l:"Playbook",I:()=>PLN_IC.book.I,col:()=>c.mt,view:"playbook",g:"Basics"},
   summary:{l:"Summary",I:()=>LayoutDash,col:()=>c.lv,view:"summary",g:"Basics"},salary:{l:"Salary",I:()=>IcBriefcase,col:()=>c.mt,view:"payslips",g:"Basics"},
@@ -198,7 +199,7 @@ let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't 
 // Live line under each circle; warn = something needs you (shown in red).
 function homeScSubs(data,upiDot,cDue){
   const cur=data.currency,now=Date.now(),out={};
-  out.search={s:"Find a tool"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};{const n=phOf(data).items.length;out.photos={s:n?`${n} to check`:"Many at once"}}
+  out.search={s:"Find a tool"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};{const n=phOf(data).items.length;out.widget={s:data.widget&&data.widget.sent?"Update it":"For iPhone"};out.photos={s:n?`${n} to check`:"Many at once"}}
   const due=(cDue||[]).reduce((a,x)=>a+x.cycle.outstanding,0);out.cards={s:due>0?fs(due,cur)+" due":"Card dues"};
   let late=0,next=null;
   for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;try{const st=loanState(L);if(st.closed)continue;late+=st.overdue.length;
@@ -234,7 +235,7 @@ const homeRefunds=d=>(d.expenses||[]).filter(e=>e.type==="expense"&&(e.refunded|
 function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
   const ref=useRef(null),[edit,sEdit]=useState(false),[fan,sFan]=useState(null),[gEd,sGEd]=useState(null),[find,sFind]=useState(false);
   const keys=homeScKeys(data);
-  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,data.photoSort,upiDot,cDue]);
+  const subs=useMemo(()=>homeScSubs(data,upiDot,cDue),[data.loanTracker,data.expenses,data.goals,data.currency,data.ledger,data.homeGroups,data.recurring,data.investments,data.payslips,data.bills,data.accounts,data.cards,data.savingsAuto,data.upcomingExpenses,data.calculators,data.savingsPots,data.financeProfile,data.photoSort,data.widget,upiDot,cDue]);
   // Edge fades follow the scroll position. Work happens at most once a frame, only flips two attributes,
   // and never re-renders, so the scroll stays on the compositor and keeps its momentum.
   React.useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollLeft=_hscPos;let raf=0;
@@ -243,7 +244,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};upd();
     el.addEventListener("scroll",on,{passive:true});const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(on):null;if(ro)ro.observe(el);
     return()=>{el.removeEventListener("scroll",on);if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}},[keys.join()]);
-  const go=k=>k==="search"?sFind(true):k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
+  const go=k=>(wgUsed(k),k==="search")?sFind(true):k==="paste"?(upiDot&&onUpi?onUpi():(window.__pm="paste",onView("add"))):k==="scan"?onScan():k==="refunds"?onFlt&&onFlt({title:"Refunds",items:homeRefunds(data)}):HOME_SC[k].fan?(homeGrp(data,k).fan.length?sFan(k):sGEd(k)):onView(HOME_SC[k].view);
   const item=(k,l,I,col,s,warn,onClick,dot,grp)=>t("button",{key:k,onClick,"data-sc":k,"aria-label":dot?"smart paste (UPI receipt waiting)":undefined,className:"hsc-it",
     style:{display:"flex",flexDirection:"column",alignItems:"center",gap:6,padding:"6px 2px 4px",background:"transparent",border:"none",color:"inherit",textAlign:"center",minWidth:0},children:[
     o("span",{className:"hsc-ic r f ia jc"+(c.aurora?"":" neu-circ"),style:{width:54,height:54,borderRadius:999,background:c.sfg,boxShadow:c.aurora?cardSh():undefined,color:col,position:"relative",flexShrink:0},
@@ -263,7 +264,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
     fan&&t(HomeFan,{k:fan,G:homeGrp(data,fan),subs,onClose:()=>sFan(null),onPick:f=>{sFan(null);go(f)}})]});
 }
 // Search icon: finds any option of the row by name, also the tools inside categories and those not on Home.
-const HOME_FIND={paste:"sms upi message receipt",scan:"photo bill camera receipt",photos:"photo image gallery scan many read bills",planner:"month calendar plan",playbook:"book tax advice calculator",summary:"report overview",salary:"payslip pay slip income",
+const HOME_FIND={widget:"iphone home screen scriptable update",paste:"sms upi message receipt",scan:"photo bill camera receipt",photos:"photo image gallery scan many read bills",planner:"month calendar plan",playbook:"book tax advice calculator",summary:"report overview",salary:"payslip pay slip income",
   cards:"credit card due statement",loans:"emi loan borrow",debtPlan:"payoff repay",las:"pledge shares loan against",loanFlow:"loan money used",refunds:"return cancel",diary:"lending diary lent borrow friend",
   reimb:"reimbursement office claim",cashback:"reward points",goals:"target save",savings:"pot fund",wealth:"portfolio zerodha stock",netWorth:"assets",invest:"mutual fund fd gold sip",goalInvest:"sip",
   budget:"limit monthly planner",bills:"electricity due reminder",subs:"recurring subscription netflix rent",catBud:"category limit",groceries:"kirana vegetables milk shop list",subAudit:"subscription waste unused",tips:"health score"};
@@ -328,7 +329,7 @@ function HomeScSheet({data,keys,persist,onClose}){
     ...homeScSecs(data).flatMap(([g,inG])=>{const ks=off.filter(inG);return ks.length?[t("div",{key:"h"+g,style:{fontSize:12,color:c.tm,marginTop:16},children:g}),...ks.map((k,i)=>row(k,i,false))]:[]}),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[
       t("button",{onClick:()=>save(null),className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset"}),
-      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]}),
+      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||fgOn(c.ac),fontSize:15,fontWeight:600},children:"Done"})]}),
     gEd&&t(HomeGrpSheet,{data,k:gEd,persist,onClose:()=>sGEd(null)})]})});
 }
 // Edit sheet sections: Basics, the category circles, each category's tools (under your names), the rest.
@@ -362,7 +363,7 @@ function HomeGrpSheet({data,k,persist,onClose}){
     ...others.map(f=>row(f,where(f),[btn("Add","+",()=>bring(f))])),
     o("div",{className:"f",style:{gap:10,marginTop:18},children:[
       t("button",{onClick:()=>{persist({homeGroups:null});onClose()},className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.sf2,color:c.tx,fontSize:15,fontWeight:600},children:"Reset all"}),
-      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||"#fff",fontSize:15,fontWeight:600},children:"Done"})]})]})});
+      t("button",{onClick:onClose,className:"f1 act95 trt",style:{padding:"13px 0",borderRadius:999,border:"none",background:c.ac,color:c.onAc||fgOn(c.ac),fontSize:15,fontWeight:600},children:"Done"})]})]})});
 }
 // Radial fan for a category circle: its tools spring out along an arc above a glowing close button.
 // Up to 5 fit; with more, drag along the arc (or scroll the wheel) and it snaps to the nearest tool.
