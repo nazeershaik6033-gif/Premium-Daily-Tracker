@@ -67,7 +67,22 @@ function BillScan({data,onAddExpense,onClose}){const[dupAsk,setDupAsk]=useState(
   const[res,sRes]=useState(null);
   const[err,sErr]=useState(null);
   const fileRef=useRef(null);const gallRef=useRef(null);const docRef=useRef(null);
+  const[rd,sRd]=useState(null),[file,sFile]=useState(null),[aiBusy,sAiBusy]=useState(false);
+  const mem=useMemo(()=>buildMerchantMemory(data.expenses,data.merchantRules),[data.expenses,data.merchantRules]);
+  const toRes=b=>{const g=b.store?mem(b.store):null;return{total:b.total!=null?b.total:b.sum,merchant:b.store||"",date:prIso(b.date),time:b.time||null,category:(g&&g.category)||prCat(b.store)}};
+  // Read on the phone first. AI is used only when the user taps for it.
   const pick=async f=>{
+    if(!f)return;
+    sErr(null);sRes(null);sRd(null);sFile(f);sBusy(true);
+    try{
+      const L=await prLines(f),u=prUpi(L.lines);sImg(L.canvas?psJpeg(L.canvas):null);
+      if(u){sRes({total:u.amount,merchant:u.merchant||"",date:u.date?prIso(u.date):null,time:null,category:(u.merchant&&(mem(u.merchant)||{}).category)||"other"});sRd({L,n:0})}
+      else{const b=prBill(L.lines);if(b.total==null&&!b.sum)sRd({L,whole:true});else{sRes(toRes(b));sRd({L,b,n:b.bad.length,noTot:b.total==null})}}
+    }catch(e){sRd({whole:true})}
+    sBusy(false);
+  };
+  const askLines=async()=>{sAiBusy(true);sErr(null);try{const fix=await prAskAI(rd.L,rd.b.bad),b=prMerge(rd.b,fix,rd.L.lines);sRd({...rd,b,n:b.bad.length,ai:(rd.ai||0)+Object.keys(fix).length});sRes(r=>({...r,total:b.total!=null?b.total:b.sum}))}catch(e){sErr(friendlyAPIError(e))}sAiBusy(false)};
+  const pickAI=async f=>{
     if(!f)return;
     sErr(null);
     const ds=await grocDownscale(f,2000,0.85);
@@ -90,7 +105,7 @@ function BillScan({data,onAddExpense,onClose}){const[dupAsk,setDupAsk]=useState(
       });
       const txt=r.content?.map(c=>c.text||"").join("")||"";
       const m=txt.match(/\{[\s\S]*\}/);
-      if(m)sRes(JSON.parse(m[0]));
+      if(m){sRes(JSON.parse(m[0]));sRd({byAI:true})}
       else sErr("Could not parse response");
     }catch(e){sErr(friendlyAPIError(e))}
     sBusy(false);
@@ -115,34 +130,40 @@ function BillScan({data,onAddExpense,onClose}){const[dupAsk,setDupAsk]=useState(
     onClose();
   };
   const pickerArea=o("div",{children:[o("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:10},children:[t("button",{onClick:()=>fileRef.current?.click(),className:"act95 trt",style:{padding:"20px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,display:"flex",flexDirection:"column",alignItems:"center",gap:10},children:[t("span",{style:{width:48,height:48,borderRadius:999,background:c.ac+"18",display:"flex",alignItems:"center",justifyContent:"center"},children:t(Camera,{size:24,color:c.ac})}),t("div",{style:{fontFamily:c.hf,fontSize:12,color:c.tx,textAlign:"center",lineHeight:1.3},children:"Take Photo"})]}),t("button",{onClick:()=>gallRef.current?.click(),className:"act95 trt",style:{padding:"20px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,display:"flex",flexDirection:"column",alignItems:"center",gap:10},children:[t("span",{style:{width:48,height:48,borderRadius:999,background:c.ac+"18",display:"flex",alignItems:"center",justifyContent:"center"},children:t(ImgIc,{size:24,color:c.ac})}),t("div",{style:{fontFamily:c.hf,fontSize:12,color:c.tx,textAlign:"center",lineHeight:1.3},children:"From Photos"})]}),t("button",{onClick:()=>docRef.current?.click(),className:"act95 trt",style:{padding:"20px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,display:"flex",flexDirection:"column",alignItems:"center",gap:10},children:[t("span",{style:{width:48,height:48,borderRadius:999,background:c.ac+"18",display:"flex",alignItems:"center",justifyContent:"center"},children:t(Clp,{size:24,color:c.ac})}),t("div",{style:{fontFamily:c.hf,fontSize:12,color:c.tx,textAlign:"center",lineHeight:1.3},children:"From Files"})]})]}),t("div",{style:{textAlign:"center",fontSize:12,color:c.tm},children:"Receipt · Bill · Invoice · PDF statement"})]});
+  const note=rd&&!busy&&t(PrNote,{n:rd.n||0,ai:rd.ai||0,whole:rd.whole,busy:aiBusy,err,msg:rd.byAI?"Read by AI":rd.whole?"Your phone could not read this photo":rd.noTot?"No total found. This is the sum of the items":null,
+    onAI:rd.byAI?null:rd.whole?()=>pickAI(file):()=>(rd.L&&rd.L.canvas?askLines():pickAI(file))});
+  const edit=(k,v)=>sRes(r=>({...r,[k]:v})),inp=(k,l,p)=>o("label",{style:{display:"block",fontSize:13,color:c.tm},children:[l,t("input",{value:res[k]==null?"":res[k],onChange:e=>edit(k,e.target.value),...p,
+    style:{display:"block",width:"100%",boxSizing:"border-box",marginTop:4,padding:"10px 12px",minHeight:44,borderRadius:12,border:`1px solid ${c.brs}`,background:c.sf2,color:c.tx,fontSize:16,fontFamily:"var(--tf)",colorScheme:c.dk?"dark":"light"}})]});
   const extractedView=res?o(Fragment,{children:[
     dupAsk&&t(DupSheet,{pairs:[{cand:dupAsk.exp,exist:dupAsk.exist}],data,onCancel:()=>setDupAsk(null),onDone:f=>{const e0=dupAsk.exp;setDupAsk(null);if(f[0]){onAddExpense(e0)}onClose()}}),
     o("div",{style:{background:c.sfg,borderRadius:14,border:`1px solid ${c.brs}`,padding:18,marginBottom:12},children:o(Fragment,{children:[
-      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac,marginBottom:8},children:"✓ Extracted"}),
+      t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.ac,marginBottom:8},children:"Check and save"}),
       o("div",{className:"g g2",style:{gap:12,fontSize:13},children:o(Fragment,{children:[
-        t(KV,{label:"Total",value:fm(res.total,data.currency)}),
-        t(KV,{label:"Merchant",value:res.merchant||"—"}),
+        inp("total","Total",{inputMode:"decimal","aria-label":"Bill total"}),
+        inp("merchant","Shop",{"aria-label":"Shop"}),
         t(KV,{label:"Category",value:co(res.category).label}),
         t(KV,{label:"Date",value:(res.date?parseAIDate(res.date).toLocaleDateString():"Today")+(SNAP_TIME(res.time)?" · "+fmT(tsWithTime(Date.now(),SNAP_TIME(res.time))):"")})
       ]})})
     ]})}),
     o("div",{className:"g g2",style:{gap:8},children:o(Fragment,{children:[
-      t("button",{onClick:()=>{sImg(null);sRes(null)},className:"act98 trt",style:{padding:"12px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:11,color:c.tx,fontSize:13},children:"Retake"}),
+      t("button",{onClick:()=>{sImg(null);sRes(null);sRd(null)},className:"act98 trt",style:{padding:"12px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:11,color:c.tx,fontSize:13},children:"Retake"}),
       t("button",{onClick:save,className:"act98 trt",style:{padding:"12px 0",background:c.ac,color:(c.onAc||"#0a0a0a"),borderRadius:11,fontWeight:600,fontSize:13,border:"none"},children:"Save expense"})
     ]})})
   ]}):null;
   const imageView=o(Fragment,{children:[
-    t("img",{src:img,alt:"",style:{width:"100%",borderRadius:16,marginBottom:16}}),
-    busy?t("div",{style:{padding:24,textAlign:"center",color:c.td},children:"Extracting…"}):extractedView
+    note,
+    img&&t("img",{src:img,alt:"",style:{width:"100%",maxHeight:res?260:undefined,objectFit:res?"cover":undefined,objectPosition:"top",borderRadius:16,marginBottom:16}}),
+    busy?t("div",{style:{padding:24,textAlign:"center",color:c.td},children:"Reading on your phone…"}):extractedView
   ]});
   const billCtx=()=>`You are a helpful assistant inside an expense tracker's bill-scan feature (currency ${sanitizeForPrompt(data.currency)}). ${res?("The user just scanned a receipt with these extracted details: "+JSON.stringify(sanitizeObj(res))+"."):"The user has not scanned a receipt yet."} Help with questions about the receipt, how to categorize it, splitting bills, or logging the expense. Be concise.`;
   return o("div",{style:{padding:`8px ${GUT}px 32px`},children:o(Fragment,{children:[
     t(SH,{title:t("em",{children:"Bill scan"}),onBack:onClose}),
-    err?t("div",{style:{padding:"10px 14px",background:c.ro+"20",border:`1px solid ${c.ro}40`,borderRadius:11,fontSize:13,color:c.ro,marginBottom:16},children:err}):null,
+    err&&!rd?t("div",{style:{padding:"10px 14px",background:c.ro+"20",border:`1px solid ${c.ro}40`,borderRadius:11,fontSize:13,color:c.ro,marginBottom:16},children:err}):null,
     t("input",{type:"file",accept:"image/*",capture:"environment",ref:fileRef,onChange:e=>pick(e.target.files?.[0]),style:{display:"none"}}),
     t("input",{type:"file",accept:"image/*",ref:gallRef,onChange:e=>pick(e.target.files?.[0]),style:{display:"none"}}),
     t("input",{type:"file",accept:"image/*,application/pdf,.pdf",ref:docRef,onChange:e=>pick(e.target.files?.[0]),style:{display:"none"}}),
-    img?imageView:pickerArea,
+    img||busy||rd?imageView:pickerArea,
+    rd&&rd.whole&&!busy&&t("button",{onClick:()=>{sImg(null);sRd(null);sErr(null)},className:"w100 act98 trt",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:15,marginBottom:16},children:"Try another photo"}),
     t(AiChatBox,{getContext:billCtx,label:"Ask about this bill",intro:"Snap a receipt above, then ask about it — e.g. \"What category should this be?\", \"Split this 3 ways\", or \"Is this a subscription?\"",suggestions:["What category?","Split this bill","Itemize it"]})
   ]})});
 }

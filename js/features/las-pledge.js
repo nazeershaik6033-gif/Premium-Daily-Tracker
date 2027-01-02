@@ -172,9 +172,18 @@ function LASView({data,persist,onClose,onView}){
   const[scanBusy,sScanBusy]=useState(false);const[scanErr,sScanErr]=useState(null);const[scanMsg,sScanMsg]=useState(null);const scanRef=useRef(null);
   const[drafts,sDrafts]=useState(null);
   const LAS_PROMPT='Read this pledge receipt / statement photo (e.g. Zerodha Console collateral list, CDSL/NSDL pledge or unpledge confirmation, broker holdings screen). Return JSON only: {"date":"YYYY-MM-DD or null","source":"broker or depository name or null","kind":"pledge | unpledge | holdings","holdings":[{"name":"Reliance","isin":"INE002A01018 or null","qty":10,"price":2900,"value":29000,"haircut":20,"collateral":23200}],"total":number or null,"note":"one short remark or null"}. "date" is the date PRINTED on the document (pledge, request or statement date) — null if none is visible, never guess. Use kind "unpledge" only if the document confirms securities being released. value = current market value in rupees; if only a collateral value is shown put it in collateral and leave value null. haircut is a percent. Use plain numbers with no symbols or commas, and null for anything not shown. Include every row visible.';
-  const scanHoldings=async(files)=>{
+  const[pr,sPr]=useState(null);
+  const scanHoldings=async(files,byAI)=>{
     const arr=Array.from(files||[]).filter(Boolean);if(!arr.length)return;
-    sScanErr(null);sScanMsg(null);
+    sScanErr(null);sScanMsg(null);sPr(null);
+    if(!byAI){
+      // Read on the phone; lines whose quantity, price and value agree are kept.
+      sScanBusy(true);const got=[];
+      for(let i=0;i<arr.length;i++){sScanMsg(`Reading photo ${i+1} of ${arr.length} on your phone…`);
+        try{const L=(await prLines(arr[i])).lines,rows=prHoldings(L),txt=L.map(l=>l.t).join("\n"),w=txnWhen(txt).date;if(!rows.length)continue;
+          const p2=lasParseReceipt({date:prIso(w),source:null,kind:/un-?pledge/i.test(txt)?"unpledge":/pledge/i.test(txt)?"pledge":"holdings",holdings:rows,total:null,note:null});
+          got.push({id:"lasr_"+uid(),thumb:await resizeImg(arr[i],1600,0.8),fileName:arr[i].name||null,date:p2.date||lnDay(arr[i].lastModified||Date.now()),dateGuess:!p2.date,kind:p2.kind,source:p2.source,note:p2.note,rows:p2.rows.map(x=>({...x,on:true})),err:null})}catch(e2){}}
+      sScanBusy(false);sScanMsg(null);sPr({files:arr,miss:arr.length-got.length});if(got.length)sDrafts(got);return}
     if(!gAK()){sScanErr("Add an AI API key in Settings first.");return}
     const pv=AI_PROVIDERS[gProv()]||AI_PROVIDERS.anthropic;
     if(!pv.vision){sScanErr(`${pv.name} can't read photos — switch to Anthropic, DeepSeek, OpenAI, or Gemini in Settings.`);return}
@@ -351,6 +360,7 @@ function LASView({data,persist,onClose,onView}){
       o("div",{style:{padding:"12px 14px 14px",borderTop:`1px solid ${c.brs}`},children:[
         t("button",{onClick:()=>{if(!scanBusy)scanRef.current?.click()},disabled:scanBusy,className:"w100 act95 tr f ia jc",style:{gap:8,padding:"10px 0",marginBottom:8,background:scanBusy?c.sf2:c.ac,color:scanBusy?c.tm:(c.onAc||"#0a0a0a"),border:"none",borderRadius:10,fontSize:12.5,fontWeight:600},children:scanBusy?"Reading photos…":"📷 Scan pledge receipts"}),
         t("input",{ref:scanRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:e=>{scanHoldings(e.target.files);e.target.value=""}}),
+        pr&&!scanBusy&&t(PrNote,{whole:true,msg:pr.miss?`${pr.miss} photo${pr.miss===1?"":"s"} could not be read on your phone`:"Read on your phone. Missing some?",onAI:()=>scanHoldings(pr.files,true)}),
         scanErr&&t("div",{style:{background:c.co+"20",border:`1px solid ${c.co}40`,borderRadius:10,padding:"8px 12px",marginBottom:8,fontSize:12,color:c.co,lineHeight:1.5},children:scanErr}),
         scanMsg&&t("div",{style:{background:c.mt+"18",border:`1px solid ${c.mt}45`,borderRadius:10,padding:"8px 12px",marginBottom:8,fontSize:12,color:c.mt,lineHeight:1.5},children:scanMsg}),
         t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",marginBottom:10,lineHeight:1.4},children:"Pick one or many photos of your pledge receipts or holdings screens. AI reads the date and every scrip, you review, then it's saved with the photo — or add one manually below."}),

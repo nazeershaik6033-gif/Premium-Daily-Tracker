@@ -66,6 +66,7 @@ A personal-finance PWA. No build step: GitHub Pages serves this folder as it is.
 | js/features/groceries-helpers.js | Grocery item maths (`grocItemsOf`, `grocSum`…) |
 | js/features/price-watch-data.js | Price Watch data helpers (`PW_*`, `pw*`) |
 | js/core/ocr-parse.js | Tesseract loader, OCR statement/bill line parsing |
+| js/core/photo-read.js | Reads bills, screenshots and lists on the phone (`prLines`, `prBill`, `prStmt`, `prDated`); AI sees cut-outs of unclear lines only after a tap (`prAskAI`, `PrNote`). Every photo reader must go through this first |
 | js/features/groceries-trips.js | `GroceryEditor`, `GrocTripCard`, grocery calendar, category/sub-category sheets, grocery PDF |
 | js/features/groceries-items.js | Monthly items/staples, `GroceriesView`, `GroceryAnalytics` |
 | js/features/price-watch-ui.js | `PriceWatchView`, check-in, log, product sheets |

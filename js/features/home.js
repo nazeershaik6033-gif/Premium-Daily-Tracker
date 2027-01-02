@@ -149,8 +149,9 @@ const available=incomeAll-fixedForPeriod-variableSpent-cardPayForPeriod-savingsF
 // g = group in the Edit sheet. e = emoji instead of an icon. Keys starting "g_" are category circles:
 // tapping one fans its tools out in an arc (HomeFan). "g_off" is a saved marker: you removed them all.
 const HOME_GRPS=["g_money","g_debt","g_save","g_spend"];
-const HOME_SC_DEF=["paste","scan","planner","playbook","cards","loans","summary","goals","salary",...HOME_GRPS];
+const HOME_SC_DEF=["search","paste","scan","planner","playbook","cards","loans","summary","goals","salary",...HOME_GRPS];
 const HOME_SC={
+  search:{l:"Search",I:()=>Srch,col:()=>c.ac,view:"search",g:"Basics"},
   paste:{l:"Smart paste",I:()=>Clp,col:()=>c.mt,g:"Basics"},scan:{l:"Scan",I:()=>Camera,col:()=>c.ac,g:"Basics"},
   planner:{l:"Planner",I:()=>PLN_IC.cal.I,col:()=>c.ac,view:"planner",g:"Basics"},
   playbook:{l:"Playbook",I:()=>PLN_IC.book.I,col:()=>c.mt,view:"playbook",g:"Basics"},
@@ -188,13 +189,15 @@ const homeScKeys=d=>{const s=Array.isArray(d.homeShortcuts)&&d.homeShortcuts.len
   if(!k.includes("planner")&&!k.includes("planner_off"))k.splice(Math.min(2,k.length),0,"planner");
   // So does the Playbook, next to it; "playbook_off" = you removed it.
   if(!k.includes("playbook")&&!k.includes("playbook_off")){const i=k.indexOf("planner");k.splice(i<0?Math.min(2,k.length):i+1,0,"playbook")}
+  // Search opens the row; "search_off" = you removed it.
+  if(!k.includes("search")&&!k.includes("search_off"))k.unshift("search");
   return k.filter(x=>HOME_SC[x])};
 const homeScIcon=(S,size)=>S.e?t("span",{style:{fontSize:Math.round(size*1.05),lineHeight:1},children:S.e}):t(S.I(),{size});
 let _hscPos=0; // where the row was scrolled to, so coming back to Home doesn't jump
 // Live line under each circle; warn = something needs you (shown in red).
 function homeScSubs(data,upiDot,cDue){
   const cur=data.currency,now=Date.now(),out={};
-  out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
+  out.search={s:"Any entry"};out.paste=upiDot?{s:"New receipt"}:{s:"SMS or note"};out.scan={s:"One or many"};
   const due=(cDue||[]).reduce((a,x)=>a+x.cycle.outstanding,0);out.cards={s:due>0?fs(due,cur)+" due":"Card dues"};
   let late=0,next=null;
   for(const L of data.loanTracker||[]){if(L.direction==="lent")continue;try{const st=loanState(L);if(st.closed)continue;late+=st.overdue.length;
@@ -261,7 +264,7 @@ function HomeShortcuts({data,persist,onView,onFlt,upiDot,onUpi,onScan,cDue}){
 function HomeScSheet({data,keys,persist,onClose}){
   const[gEd,sGEd]=useState(null);
   // With no category circle left, "g_off" is saved so they are not added back (see homeScKeys).
-  const save=k=>persist({homeShortcuts:k&&[...k,...(k.some(x=>x.startsWith("g_"))?[]:["g_off"]),...["salary","planner","playbook"].filter(x=>!k.includes(x)).map(x=>x+"_off")]}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
+  const save=k=>persist({homeShortcuts:k&&[...k,...(k.some(x=>x.startsWith("g_"))?[]:["g_off"]),...["salary","planner","playbook","search"].filter(x=>!k.includes(x)).map(x=>x+"_off")]}),all=Object.keys(HOME_SC),off=all.filter(k=>!keys.includes(k));
   const move=(i,d)=>{const k=[...keys],j=i+d;if(j<0||j>=k.length)return;[k[i],k[j]]=[k[j],k[i]];save(k)};
   const sym={"Move up":"↑","Move down":"↓",Remove:"−",Add:"+"};
   const btn=(lab,f,dis)=>t("button",{onClick:f,disabled:dis,"aria-label":lab,className:"act90 trt",
@@ -473,7 +476,51 @@ useEffect(()=>{if(spendFlt.from||spendFlt.to){try{localStorage.setItem("etp-spen
 useEffect(()=>{return;const k="etp-nudge-"+new Date().toISOString().slice(0,10);if(nudge||nudgeLoading)return;const eList=expenses.filter(x=>x.type==="expense"&&x.date>=periodStart);const tot=eList.reduce((s,e)=>_ad(s,e.amount),0);const byCat={};for(const e of eList){const lbl=co(e.category)?.label||e.category;byCat[lbl]=(byCat[lbl]||0)+e.amount}const ranked=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const top=ranked.slice(0,5).map(([l,v])=>`${l}: ${v.toFixed(0)}`).join(", ");const cur=data.currency;const fb=()=>{if(!ranked.length)return`No spending logged this ${periodLabel} yet — a clean slate. Keep logging as you go to stay on track.`;const[tl,tv]=ranked[0];const pct=tot>0?Math.round((tv/tot)*100):0;const vs=[`${tl} is your biggest ${periodLabel} spend so far — ${fs(tv,cur)} (${pct}% of ${fs(tot,cur)}).`,`You've spent ${fs(tot,cur)} this ${periodLabel}; ${tl} leads at ${fs(tv,cur)}. Worth a second look.`,`Top category this ${periodLabel}: ${tl} at ${pct}% of total. Small trims here add up fast.`];return vs[new Date().getDate()%vs.length]};const fbText=fb();const cache=(txt)=>{try{localStorage.setItem(k,JSON.stringify(txt))}catch{}};if(!gAK()){setNudge(fbText);cache(fbText);return}
 // Show the local insight instantly, then silently upgrade with the AI one if/when it arrives.
 setNudge(fbText);const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),8000));Promise.race([cAPI({max_tokens:80,system:"Reply with ONE short spending insight or encouragement (under 20 words). Be specific, friendly, no emoji.",messages:[{role:"user",content:`Currency: ${cur}. Total spent: ${tot.toFixed(0)}. Top categories: ${top||"none"}. Period: ${periodLabel}.`}]}),timeout]).then(r=>{const txt=(r.content?.map(x=>x.text||"").join("")||"").trim();if(txt){setNudge(txt);cache(txt)}else cache(fbText)}).catch(()=>cache(fbText))},[]);
-const snapPhotos = async (files, prompt) => {
+const [snapRd, setSnapRd] = useState(null);
+const [snapFixBusy, setSnapFixBusy] = useState(false);
+// Photos are read on the phone. AI is used only when the user taps for it (snapPhotosAI, snapAskLines).
+const snapPhotos = async (files) => {
+  const arr = Array.from(files || []).filter(Boolean);
+  if (!arr.length) return;
+  setSnapBusy(true); setSnapErr(null); setSnapItems(null); setSnapRd(null); setSnapMonthOk(false); setSnapBulkPay("");
+  setSnapProgress(arr.length > 1 ? { done: 0, total: arr.length } : null);
+  const out = [], reads = [];
+  for (let pi = 0; pi < arr.length; pi++) {
+    const tag = { _photoIdx: arr.length > 1 ? pi + 1 : null, _photoTotal: arr.length };
+    try {
+      const L = await prLines(arr[pi]), u = prUpi(L.lines);
+      reads[pi] = L;
+      const b = prBill(L.lines);
+      if (u) out.push({ merchant: u.merchant || "Payment", amount: u.amount, date: u.date ? prIso(u.date) : null, ...tag });
+      // A shop bill is one expense: its printed total. A diary page or list keeps each line on its own date.
+      else if (b.total != null && (!snapMulti || b.items.length && b.adds !== false)) {
+        const bad = b.bad.filter(i => PR_TOT.some(r => r.test(L.lines[i].t)));
+        out.push({ merchant: b.store || "Receipt", amount: b.total, date: prIso(b.date), time: b.time || null,
+          category: prCat(b.store), note: b.items.slice(0, 6).map(x => x.name).join(", "), _li: bad[0], ...tag });
+      } else for (const x of prDated(L.lines)) out.push({ merchant: x.merchant, amount: x.amount, date: prIso(x.date), category: prCat(x.merchant), _li: x.ok ? undefined : x.li, ...tag });
+    } catch (e) { reads[pi] = null; }
+    if (arr.length > 1) setSnapProgress({ done: pi + 1, total: arr.length });
+  }
+  setSnapRd({ files: arr, reads, whole: !out.length, n: out.filter(x => x._li != null).length });
+  if (out.length) snapShow(out);
+  else { setSnapBusy(false); setSnapProgress(null); }
+};
+const snapAskLines = async () => {
+  setSnapFixBusy(true); setSnapErr(null);
+  let got = 0;
+  try {
+    for (let pi = 0; pi < snapRd.reads.length; pi++) {
+      const li = snapItems.filter(x => x._li != null && (x._photoIdx || 1) === pi + 1).map(x => x._li), L = snapRd.reads[pi];
+      if (!li.length || !L || !L.canvas) continue;
+      const fix = await prAskAI(L, li); got += Object.keys(fix).length;
+      setSnapItems(its => its.map(x => { const f = x._li != null && (x._photoIdx || 1) === pi + 1 && fix[x._li];
+        return f ? { ...x, amount: f.amount || x.amount, merchant: f.name && !PR_TOT.some(r => r.test(f.name)) ? f.name : x.merchant, _li: undefined } : x; }));
+    }
+    setSnapRd(r => ({ ...r, ai: (r.ai || 0) + got, n: Math.max(0, r.n - got) }));
+  } catch (e) { setSnapErr(friendlyAPIError(e)); }
+  setSnapFixBusy(false);
+};
+const snapPhotosAI = async (files, prompt) => {
   const arr = Array.from(files || []).filter(Boolean);
   if (!arr.length) return;
   if (!gAK()) {
@@ -556,6 +603,10 @@ const snapPhotos = async (files, prompt) => {
     setSnapBusy(false);
     return;
   }
+  setSnapRd({ byAI: true });
+  snapShow(allItems);
+};
+const snapShow = allItems => {
   const merchMem = buildMerchantMemory(data.expenses, data.merchantRules);
   const items = allItems.map((it, i) => {
     const guess = it.merchant ? merchMem(it.merchant) : null;
@@ -850,19 +901,20 @@ data.accounts.length===0&&data.expenses.length===0&&!localStorage.getItem("welco
   scanPick&&t(Sht,{onClose:()=>sScanPick(false),children:o(Fragment,{children:[
     t("div",{style:{fontFamily:c.hf,fontSize:22,color:c.tx},children:"Scan"}),
     t("div",{style:{fontSize:12.5,color:c.td,margin:"4px 0 14px",lineHeight:1.45},children:"One receipt, or many photos at once."}),
-    ...[["single","📷","Single receipt","AI reads one receipt, bill or invoice",()=>{const td=new Date();const ds=td.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});setSnapMulti(false);setSnapPrompt("Add the expenses in the photo as on today's date ("+ds+")")}],["multi","🖼️","Multiple photos","Diary pages, ledgers, many receipts · sorted by date",()=>{setSnapMulti(true);setSnapPrompt("")}]].map(([id,em,ti,su,go])=>o("button",{key:id,onClick:()=>{go();sScanPick(false);setSnapOpen(true);setSnapErr(null);setSnapItems(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("")},className:"w100 f ia act98 trt",style:{gap:14,padding:"14px 16px",marginBottom:10,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,textAlign:"left",color:"inherit"},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,flexShrink:0},children:em}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:ti}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:su})]})]}))
+    ...[["single","📷","Single receipt","Your phone reads one receipt or bill",()=>{const td=new Date();const ds=td.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});setSnapMulti(false);setSnapPrompt("Add the expenses in the photo as on today's date ("+ds+")")}],["multi","🖼️","Multiple photos","Diary pages, ledgers, many receipts · sorted by date",()=>{setSnapMulti(true);setSnapPrompt("")}]].map(([id,em,ti,su,go])=>o("button",{key:id,onClick:()=>{go();sScanPick(false);setSnapOpen(true);setSnapErr(null);setSnapItems(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("")},className:"w100 f ia act98 trt",style:{gap:14,padding:"14px 16px",marginBottom:10,background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:16,textAlign:"left",color:"inherit"},children:[t("span",{style:{width:42,height:42,borderRadius:12,background:c.sf2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:21,flexShrink:0},children:em}),o("div",{className:"minw0",children:[t("div",{style:{fontSize:15,fontWeight:600,color:c.tx},children:ti}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:su})]})]}))
   ]})}),
   snapOpen&&t(Sht,{onClose:()=>{setSnapOpen(false);setSnapItems(null);setSnapErr(null);setSnapBusy(false);setSnapEdit(null);setSnapMonthOk(false);setSnapProgress(null);setSnapBulkPay("");setSnapMulti(false)},children:o(Fragment,{children:[
     t("div",{style:{fontFamily:c.hf,fontSize:20,marginBottom:4},children:snapMulti?"Multi-Photo Scan":"Scan Receipt"}),
-    t("div",{style:{fontSize:13,color:c.td,marginBottom:14,lineHeight:1.4},children:snapMulti?"Upload several photos at once — AI reads the date written on each one and groups the expenses by date.":"Take or upload photos — AI extracts each expense item automatically."}),
+    t("div",{style:{fontSize:13,color:c.td,marginBottom:14,lineHeight:1.4},children:snapMulti?"Add several photos. Your phone reads each one and keeps every expense on its own date.":"Your phone reads the shop, date and total. Nothing is sent anywhere."}),
     t("input",{ref:snapFileRef,type:"file",accept:"image/*",capture:"environment",style:{display:"none"},onChange:ev=>{snapPhotos(ev.target.files,snapPrompt);ev.target.value=""}}),
     t("input",{ref:snapGallRef,type:"file",accept:"image/*",multiple:true,style:{display:"none"},onChange:ev=>{snapPhotos(ev.target.files,snapPrompt);ev.target.value=""}}),
     t("input",{ref:snapDocRef,type:"file",accept:"image/*,application/pdf,.pdf",multiple:true,style:{display:"none"},onChange:ev=>{snapPhotos(ev.target.files,snapPrompt);ev.target.value=""}}),
     !snapItems&&!snapBusy&&o("div",{children:[
       o("div",{className:"f ia",style:{marginBottom:14,gap:8,background:c.sfg,border:`1px solid ${c.ac}44`,borderRadius:14,padding:"10px 12px"},children:[
-        t("textarea",{value:snapPrompt,onChange:ev=>setSnapPrompt(ev.target.value),rows:2,placeholder:snapMulti?"Optional hint — e.g. dates are in the left column…":"Describe what to extract…",style:{flex:1,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:13,fontFamily:'var(--tf)',resize:"none",lineHeight:1.45,minWidth:0}}),
+        t("textarea",{value:snapPrompt,onChange:ev=>setSnapPrompt(ev.target.value),rows:2,placeholder:"Hint for AI, if you use it",style:{flex:1,background:"transparent",border:"none",outline:"none",color:c.tx,fontSize:13,fontFamily:'var(--tf)',resize:"none",lineHeight:1.45,minWidth:0}}),
         t("button",{onClick:()=>snapGallRef.current?.click(),className:"act95 trt",style:{width:38,height:38,borderRadius:10,background:c.ac,color:(c.onAc||"#0a0a0a"),display:"flex",alignItems:"center",justifyContent:"center",border:"none",flexShrink:0,alignSelf:"flex-end"},children:t(Send,{size:16})}),
       ]}),
+      snapRd&&snapRd.whole&&t(PrNote,{whole:true,msg:"Your phone could not read "+(snapRd.files.length>1?"these photos":"this photo"),onAI:()=>snapPhotosAI(snapRd.files,snapPrompt)}),
       snapErr&&t("div",{style:{background:c.co+"15",border:`1px solid ${c.co}30`,borderRadius:10,padding:"10px 12px",fontSize:13,color:c.co,marginBottom:12,lineHeight:1.4},children:snapErr}),
       o("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:4},children:[
         t("button",{onClick:()=>snapFileRef.current?.click(),className:"act95 trt",style:{padding:"16px 6px",background:c.sfg,border:`1px solid ${c.brs}`,borderRadius:14,display:"flex",flexDirection:"column",alignItems:"center",gap:8},children:[
@@ -879,12 +931,11 @@ data.accounts.length===0&&data.expenses.length===0&&!localStorage.getItem("welco
         ]}),
       ]}),
       t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",marginBottom:4},children:snapMulti?"Diary page · Ledger · Receipts · Select many photos at once":"Receipt · Bill · Invoice · PDF · Select multiple"}),
-      !gAK()&&t("div",{style:{fontSize:12,color:c.tm,textAlign:"center",marginTop:10},children:"⚠️ Add an AI API key in Settings first"}),
     ]}),
     snapBusy&&o("div",{className:"tc",style:{padding:"28px 0"},children:[
       t("div",{style:{fontSize:36,marginBottom:10},children:"🔍"}),
       t("div",{style:{fontFamily:c.hf,fontSize:16,color:c.tx,marginBottom:4},children:snapProgress?`Scanning photo ${snapProgress.done+1} of ${snapProgress.total}…`:(snapMulti?"Reading photo…":"Reading receipt…")}),
-      t("div",{style:{fontSize:12,color:c.tm},children:snapMulti?"AI is reading dates and expense lines":"AI is extracting expense items"}),
+      t("div",{style:{fontSize:12,color:c.tm},children:snapRd&&snapRd.whole?"AI is reading it":"On your phone"}),
       snapProgress&&t("div",{style:{marginTop:14,height:4,background:c.sf2,borderRadius:99,overflow:"hidden",width:"100%"},children:t("div",{style:{height:"100%",width:`${(snapProgress.done/snapProgress.total)*100}%`,background:c.ac,borderRadius:99,transition:"width 0.3s"}})}),
     ]}),
     snapItems&&!snapBusy&&(()=>{
@@ -894,6 +945,7 @@ data.accounts.length===0&&data.expenses.length===0&&!localStorage.getItem("welco
       const monthLabel=now2.toLocaleDateString("en-GB",{month:"short",year:"numeric"});
       const todayISO=now2.toISOString().slice(0,10);
       return o("div",{children:[
+      snapRd&&t(PrNote,{n:snapRd.n||0,ai:snapRd.ai||0,busy:snapFixBusy,err:snapErr,msg:snapRd.byAI?"Read by AI":null,onAI:snapRd.byAI?null:snapAskLines}),
       o("div",{className:"f ia jb",style:{marginBottom:10},children:[
         t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm},children:snapMulti?(()=>{const ds=new Set(snapItems.filter(it=>it.date&&SNAP_DATE_RE.test(it.date)).map(it=>it.date));return `Found ${snapItems.length} item${snapItems.length!==1?"S":""} · ${ds.size} date${ds.size!==1?"S":""}`})():`Found ${snapItems.length} item${snapItems.length!==1?"S":""}`}),
         t("button",{onClick:()=>{setSnapItems(null);setSnapErr(null);setSnapEdit(null);setSnapMonthOk(false);setSnapBulkPay("")},style:{background:"transparent",border:"none",color:c.ac,fontSize:12,fontFamily:'var(--nf)'},children:"Rescan"}),
