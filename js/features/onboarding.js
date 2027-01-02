@@ -196,27 +196,6 @@ function GuidedTour({ onDone, force }) {
 }
 
 // === WELCOME CARD (Phase 5A) ===
-/* Home → Review: entries read by AI/OCR that you haven't confirmed yet (rv:0). */
-const _SRC_LBL={statement:"Statement","bill-scan":"Bill scan",receipt_scan:"Receipt scan",multi_photo_scan:"Multi-scan",grocery:"Grocery receipt",sms:"SMS paste",upi:"UPI receipt",chat:"AI chat",voice:"Voice","payslip-scan":"Payslip scan"};
-function ReviewCard({data,persist,onTx}){const list=useMemo(()=>(data.expenses||[]).filter(e=>e&&e.rv===0).sort((a,b)=>b.date-a.date),[data.expenses]);const[open,sOpen]=useState(false);
-if(!list.length||!persist)return null;
-const mark=ids=>{const set=new Set(ids);persist({expenses:data.expenses.map(e=>e&&set.has(e.id)?{...e,rv:1}:e)})};
-const cu=data.currency||"₹";
-return o(Fragment,{children:[
- o("button",{onClick:()=>sOpen(true),className:"w100 f ia act98 trt",style:{gap:12,margin:"0 0 16px",padding:"14px 16px",background:c.sfg,border:`1px solid ${(c.gd||c.ac)}55`,borderRadius:16,color:"inherit",textAlign:"left"},children:[
-  t("span",{style:{fontSize:20},children:"🔎"}),
-  o("div",{className:"f1 minw0",children:[t("div",{style:{fontSize:14,fontWeight:600,color:c.tx},children:list.length+" "+(list.length===1?"entry needs":"entries need")+" a look"}),t("div",{style:{fontSize:12,color:c.td,marginTop:2},children:"Read by AI or OCR — confirm the amount and category"})]}),
-  t("span",{style:{color:c.ac,fontSize:16},children:"›"})]}),
- open&&t(Sht,{onClose:()=>sOpen(false),children:o(Fragment,{children:[
-  t("div",{style:{fontFamily:c.hf,fontSize:22,color:c.tx},children:"Review entries"}),
-  t("div",{style:{fontSize:12.5,color:c.td,margin:"4px 0 12px",lineHeight:1.45},children:"These were filled in from a scan, receipt, SMS, statement or AI chat. Open one to fix it, or tap Looks right."}),
-  t("div",{style:{maxHeight:"55vh",overflowY:"auto"},children:list.map((e,i)=>{const cat=co(e.category);return o("div",{key:e.id,className:"f ia",style:{gap:10,padding:"10px 0",borderTop:i?`1px solid ${c.brs}`:"none"},children:[
-   t("span",{style:{fontSize:18,flexShrink:0},children:cat.emoji}),
-   o("button",{onClick:()=>{sOpen(false);onTx&&onTx(e)},className:"f1 minw0 act99",style:{background:"transparent",border:"none",color:"inherit",textAlign:"left",padding:0},children:[t("div",{className:"tru",style:{fontSize:13.5,color:c.tx},children:e.merchant||e.payee||cat.label}),t("div",{style:{fontSize:12,color:c.tm,marginTop:2},children:[cat.label,new Date(e.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"}),_SRC_LBL[e.source]||e.source].filter(Boolean).join(" · ")})]}),
-   t("span",{style:{fontFamily:'var(--nf)',fontSize:13,color:e.type==="income"?c.mt:c.tx,flexShrink:0},children:fm(e.amount,cu)}),
-   t("button",{onClick:()=>mark([e.id]),"aria-label":"Looks right",title:"Looks right",className:"act95 tr",style:{flexShrink:0,padding:"6px 10px",background:c.sf2,border:`1px solid ${c.mt}66`,borderRadius:999,fontSize:12,color:c.mt,fontWeight:600},children:"✓"})]})})}),
-  o("div",{className:"g g2",style:{gap:8,marginTop:16},children:[t("button",{onClick:()=>sOpen(false),className:"act95 trt",style:{padding:"13px 0",background:c.sf2,border:`1px solid ${c.brs}`,borderRadius:12,color:c.tx,fontSize:14},children:"Later"}),
-   t("button",{onClick:()=>{mark(list.map(e=>e.id));sOpen(false)},className:"act95 trt",style:{padding:"13px 0",background:c.mt,border:"none",borderRadius:12,color:"#0a0a0a",fontWeight:600,fontSize:14},children:"All look right"})]})]})})]})}
 /* First-run offer to restore a backup, shown while the app has no entries (new phone or reinstall). */
 const _lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const _lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};

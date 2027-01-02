@@ -1,6 +1,6 @@
 function GrocBillThumb({photos}){const src=usePhotoSrc(photos);const[open,sOpen]=useState(false);const url=(photos||[]).map(p=>src(p)).find(Boolean);if(!url)return null;return o("div",{style:{marginTop:12},children:[t("div",{style:{fontFamily:'var(--nf)',fontSize:12,color:c.tm,marginBottom:6},children:"Attached bill"}),t("button",{onClick:()=>sOpen(true),className:"act95",style:{padding:0,background:"none",border:"none",display:"block"},children:t("img",{src:url,alt:"bill",style:{maxWidth:120,maxHeight:150,borderRadius:10,border:`1px solid ${c.brs}`,objectFit:"cover",display:"block"}})}),open&&t("div",{className:"fx f ia jc",style:{inset:0,background:"rgba(0,0,0,.88)",zIndex:60,padding:16},onClick:()=>sOpen(false),children:t("img",{src:url,alt:"bill",style:{maxWidth:"92vw",maxHeight:"88vh",borderRadius:8,objectFit:"contain"}})})]})}
 const grocSKey=s=>String(s||"").trim().toLowerCase();
-function GroceryEditor({data,editing,itemNames,onSave,onDelete,onClose,itemsOnly,linked}){
+function GroceryEditor({data,editing,itemNames,onSave,onDelete,onClose,itemsOnly,linked,start}){
   const ucr=(data.cards||[]).filter(c2=>!c2.isExternal);
   const dStr=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const iE=!!editing;
@@ -17,12 +17,12 @@ function GroceryEditor({data,editing,itemNames,onSave,onDelete,onClose,itemsOnly
   const[aId,sAId]=useState(iE?(editing.accountId||(data.accounts[0]&&data.accounts[0].id)):(data.accounts[0]&&data.accounts[0].id));
   const[cId,sCId]=useState(iE&&editing.cardId||null);
   const[nt,sNt]=useState(iE&&editing.note||"");
-  const[items,sItems]=useState(()=>{const b=iE?grocItemsOf(editing).map(it=>({n:it.n||"",q:it.q!=null?String(it.q):"1",u:it.u||"pc",mrp:(it.mrp!=null&&it.mrp!=="")?String(it.mrp):"",p:it.p!=null?String(it.p):"",disc:(it.disc!=null&&it.disc!=="")?String(it.disc):"",s:grocItemSub(it,editing)})):[];b.push(blank());return b});
+  const[items,sItems]=useState(()=>{const b=iE?grocItemsOf(editing).map(it=>({n:it.n||"",q:it.q!=null?String(it.q):"1",u:it.u||"pc",mrp:(it.mrp!=null&&it.mrp!=="")?String(it.mrp):"",p:it.p!=null?String(it.p):"",disc:(it.disc!=null&&it.disc!=="")?String(it.disc):"",s:grocItemSub(it,editing)})):[];for(const it of(start&&start.items)||[])b.push({n:it.n,q:String(it.q),u:it.u,mrp:it.mrp?String(it.mrp):"",p:String(it.p),disc:"",s:it.s||""});b.push(blank());return b});
   const[scanBusy,sScanBusy]=useState(false);
   const[scanErr,sScanErr]=useState(null);
   const[review,sReview]=useState(null);
   const[scanned,sScanned]=useState(false);const[dupAsk,sDupAsk]=useState(null);
-  const[pasteOpen,sPasteOpen]=useState(false);
+  const[pasteOpen,sPasteOpen]=useState(!!(start&&start.paste));
   const[pasteText,sPasteText]=useState("");
   const[pasteBusy,sPasteBusy]=useState(false);
   const[nw,sNw]=useState(iE&&editing.needWant?editing.needWant:"need");
@@ -55,6 +55,7 @@ function GroceryEditor({data,editing,itemNames,onSave,onDelete,onClose,itemsOnly
       sReview(r=>({...r,b:nb,n:nb.bad.length,ai:ai+Object.keys(fix).length,total:nb.total,adds:nb.adds,items:r.items.map(x=>fix[x.li]&&by[x.li]?{...by[x.li],include:x.include}:x)}))}
     catch(e){sRdErr(friendlyAPIError(e))}sRdBusy(false)};
   const runScanAI=async(file)=>{if(!file)return;if(!gAK()){sScanErr("Add an AI API key in Settings → AI Assistant first.");return}const pv=AI_PROVIDERS[gProv()]||AI_PROVIDERS.anthropic;if(!pv.vision){sScanErr(`${pv.name} can't read images — switch to Anthropic, OpenAI, Gemini or DeepSeek in Settings.`);return}sScanBusy(true);sScanErr(null);try{const parsed=await grocScanBill(file,grocSubsFor(cat));const rows=parsed.items.map((it,i)=>{const r=grocScanToRow(it);return{...r,s:grocSnapSub(r.s,cat,data),include:true,_id:i}}).filter(r=>r.n);if(!rows.length)throw new Error("No product lines found on this bill.");sReview({store:(parsed.store||"").trim(),date:(parsed.date||"").trim(),time:SNAP_TIME(parsed.time),items:rows,byAI:true})}catch(e){const m=e&&e.message?e.message:friendlyAPIError(e);sScanErr(m);sRdErr(m)}sScanBusy(false)};
+  useEffect(()=>{if(start&&start.file)runScan(start.file)},[]);
   const scanAttached=async()=>{if(!iE)return;sScanBusy(true);sScanErr(null);try{const f=await grocPhotoFile(editing);if(!f){sScanErr("No readable bill photo on this expense.");sScanBusy(false);return}await runScan(f)}catch(e){sScanErr(friendlyAPIError(e));sScanBusy(false)}};
   const applyReview=()=>{const inc=review.items.filter(x=>x.include).map(({include,_id,li,bad,ai,...r})=>r);sItems(prev=>{const kept=prev.filter(it=>(it.n||"").trim());return[...kept,...inc,blank(grocDefSub(data,cat))]});if(!store.trim()&&review.store)sStore(review.store);if(review.date){const d=parseAIDate(review.date);if(!isNaN(d.getTime()))sDt(d.getTime())}if(review.time)sGtm(review.time);sScanned(true);sReview(null)};
   const setRev=(i,k,v)=>sReview(r=>({...r,items:r.items.map((it,j)=>j===i?{...it,[k]:v}:it)}));
